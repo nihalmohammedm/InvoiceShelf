@@ -5,30 +5,33 @@
 
 services:
   webapp:
-    container_name: invoiceshelf-variant-sqlite
     build:
       context: ../../
       dockerfile: docker/production/Dockerfile
-    ports:
-      - "8090:8080" # 8090 is the public port.
+    # No host port: Dokploy's Traefik routes to container port 8080
+    # (Domains tab -> service "webapp", port 8080).
+    expose:
+      - "8080"
     volumes:
       - invoiceshelf_storage:/var/www/html/storage
       - invoiceshelf_modules:/var/www/html/Modules
     networks:
       - invoiceshelf
+      - dokploy-network
     environment:
       - APP_NAME=Nihals Invoicer
       - INVOICESHELF_POWERED_BY_NAME=Nihals Invoicer
       - INVOICESHELF_POWERED_BY_URL=https://nihaal.in
       - APP_ENV=production
       - APP_DEBUG=false
-      - APP_URL=http://localhost:8090
+      - APP_KEY=${APP_KEY}
+      - APP_URL=${APP_URL:-http://localhost:8090}
       - DB_CONNECTION=sqlite
       - DB_DATABASE=/var/www/html/storage/app/database.sqlite # please don't touch this!
       - CACHE_STORE=file
       - SESSION_DRIVER=file
       - SESSION_LIFETIME=240
-      - SESSION_DOMAIN=localhost
+      - SESSION_DOMAIN=${SESSION_DOMAIN:-localhost}
       # The image runs Laravel's scheduler itself, which is what generates
       # recurring invoices and flags overdue documents. Set this to false only
       # if you run the schedule elsewhere, for example a second container with
@@ -37,7 +40,8 @@ services:
       #   healthcheck: {test: ["CMD", "healthcheck-schedule"], start_period: 10s}
       # or more than one replica of this one.
       # - SCHEDULER_ENABLED=true
-      - SANCTUM_STATEFUL_DOMAINS=localhost:8090
+      - SANCTUM_STATEFUL_DOMAINS=${SANCTUM_STATEFUL_DOMAINS:-localhost:8090}
+      - TRUSTED_PROXIES=*
       # WhatsApp delivery through GOWA. Values come from docker/production/.env
       # (not committed) or, on Dokploy, the app's environment. Empty = email only.
       - GOWA_URL=${GOWA_URL:-}
@@ -47,6 +51,8 @@ services:
     restart: unless-stopped
 networks:
   invoiceshelf:
+  dokploy-network:
+    external: true
 volumes:
   invoiceshelf_storage:
   invoiceshelf_modules:
