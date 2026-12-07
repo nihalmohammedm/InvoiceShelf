@@ -25,7 +25,6 @@
           </BaseInputGroup>
           <BaseInputGroup
             :label="$t('general.to')"
-            required
             :error="v$.to.$error && v$.to.$errors[0].$message"
           >
             <BaseInput
@@ -213,7 +212,6 @@ const rules = {
     email: helpers.withMessage(t('validation.email_incorrect'), email),
   },
   to: {
-    required: helpers.withMessage(t('validation.required'), required),
     email: helpers.withMessage(t('validation.email_incorrect'), email),
   },
   cc: {

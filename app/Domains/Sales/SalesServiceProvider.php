@@ -6,6 +6,9 @@ use App\Adapters\Sales\LaravelEstimateEmailSender;
 use App\Adapters\Sales\LaravelInvoiceEmailSender;
 use App\Adapters\Sales\ModuleInvoicePdfAttachments;
 use App\Adapters\Sales\MoneyDocumentExchangeRateRecorder;
+use App\Adapters\WhatsApp\WhatsAppFirstEstimateSender;
+use App\Adapters\WhatsApp\WhatsAppFirstInvoiceSender;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use App\Domains\Sales\Application\EstimateService;
 use App\Domains\Sales\Application\InvoiceService;
 use App\Domains\Sales\Console\CheckEstimateStatus;
@@ -48,8 +51,14 @@ class SalesServiceProvider extends ServiceProvider
         $this->app->bind(EstimatePdfDataProvider::class, EstimateService::class);
         $this->app->bind(InvoicePdfDataProvider::class, InvoiceService::class);
         $this->app->bind(DocumentExchangeRateRecorder::class, MoneyDocumentExchangeRateRecorder::class);
-        $this->app->bind(EstimateEmailSender::class, LaravelEstimateEmailSender::class);
-        $this->app->bind(InvoiceEmailSender::class, LaravelInvoiceEmailSender::class);
+        $this->app->bind(EstimateEmailSender::class, fn ($app) => new WhatsAppFirstEstimateSender(
+            $app->make(LaravelEstimateEmailSender::class),
+            $app->make(WhatsAppDelivery::class),
+        ));
+        $this->app->bind(InvoiceEmailSender::class, fn ($app) => new WhatsAppFirstInvoiceSender(
+            $app->make(LaravelInvoiceEmailSender::class),
+            $app->make(WhatsAppDelivery::class),
+        ));
         $this->app->bind(InvoicePdfAttachments::class, ModuleInvoicePdfAttachments::class);
     }
 

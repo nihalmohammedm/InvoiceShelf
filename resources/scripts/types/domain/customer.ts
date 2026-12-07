@@ -37,6 +37,7 @@ export interface Customer {
   account_balance?: number | null
   prefix: string | null
   tax_id: string | null
+  terms_and_conditions?: string | null
   billing?: Address
   shipping?: Address
   fields?: CustomFieldValue[]
@@ -53,6 +54,7 @@ export interface CreateCustomerPayload {
   confirm_password?: string
   currency_id: number | null
   website?: string | null
+  terms_and_conditions?: string | null
   billing?: Partial<Address>
   shipping?: Partial<Address>
   enable_portal?: boolean

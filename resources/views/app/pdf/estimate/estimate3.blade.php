@@ -445,6 +445,10 @@
                     </div>
                     {!! $notes !!}
                 @endif
+
+                @include('app.pdf.partials.bank-details')
+
+                @include('app.pdf.partials.terms-and-conditions')
             </div>
         </div>
     </div>

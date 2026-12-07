@@ -41,6 +41,7 @@ class CustomerRequest extends FormRequest
         'website',
         'enable_portal',
         'reminders_paused',
+        'terms_and_conditions',
         'estimate_prefix',
         'payment_prefix',
         'invoice_prefix',
@@ -99,6 +100,7 @@ class CustomerRequest extends FormRequest
         $rules['enable_portal'] = ['boolean'];
         $rules['reminders_paused'] = ['sometimes', 'boolean'];
         $rules['currency_id'] = ['nullable'];
+        $rules['terms_and_conditions'] = ['nullable', 'string', 'max:5000'];
 
         foreach (['billing', 'shipping'] as $block) {
             foreach (self::ADDRESS_FIELDS as $field) {

@@ -1,7 +1,22 @@
 #!/bin/bash
 function replace_or_insert() {
+    local value="$2"
+
+    # A value with whitespace or a # must be quoted in .env, or the dotenv
+    # parser refuses the whole file ("Nihals Invoicer" as APP_NAME, say).
+    if [[ "$value" =~ [[:space:]\#] ]]; then
+        value="${value//\\/\\\\}"
+        value="${value//\"/\\\"}"
+        value="${value//\$/\\\$}"
+        value="\"${value}\""
+    fi
+
+    # Escape what sed treats specially in a replacement.
+    local escaped
+    escaped=$(printf '%s' "$value" | sed -e 's/[&|\\]/\\&/g')
+
     # Voodoo magic: https://superuser.com/a/976712
-    grep -q "^${1}=" /var/www/html/.env && sed "s|^${1}=.*|${1}=${2}|" -i /var/www/html/.env || sed "$ a\\${1}=${2}" -i /var/www/html/.env
+    grep -q "^${1}=" /var/www/html/.env && sed "s|^${1}=.*|${1}=${escaped}|" -i /var/www/html/.env || sed "$ a\\${1}=${escaped}" -i /var/www/html/.env
 }
 
 replace_or_insert "CONTAINERIZED" "true"

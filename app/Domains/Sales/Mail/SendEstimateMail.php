@@ -76,6 +76,18 @@ class SendEstimateMail extends Mailable
     }
 
     /**
+     * The public link to this document, logged like an email would be. Used
+     * when the message goes out some other way (WhatsApp) but the customer
+     * should still land on the same page.
+     */
+    public function publicUrl(): string
+    {
+        return CustomerUrl::route('estimate', [
+            'email_log' => $this->logDelivery(),
+        ]);
+    }
+
+    /**
      * Record the outgoing message and give back the token that identifies it
      * in a public link.
      */

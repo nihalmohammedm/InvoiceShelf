@@ -31,7 +31,33 @@ class SendCreditNoteMail extends Mailable
         $this->data = $data;
     }
 
+    /**
+     * The public link to this credit note, logged like an email would be.
+     */
+    public function publicUrl(): string
+    {
+        return CustomerUrl::route('invoice', ['email_log' => $this->logDelivery()]);
+    }
+
     public function build()
+    {
+        $this->data['url'] = $this->publicUrl();
+
+        $mailContent = OutgoingSender::apply($this, $this->data['from'], config('mail.from.name'))
+            ->subject($this->data['subject'])
+            ->markdown('emails.send.credit-note', ['data' => $this->data]);
+
+        if ($this->data['attach']['data']) {
+            $mailContent->attachData(
+                $this->data['attach']['data']->output(),
+                $this->data['attach']['filename'] ?? $this->data['invoice']['invoice_number'].'.pdf'
+            );
+        }
+
+        return $mailContent;
+    }
+
+    private function logDelivery(): string
     {
         $log = EmailLog::create([
             'from' => $this->data['from'],
@@ -47,19 +73,6 @@ class SendCreditNoteMail extends Mailable
         $log->token = PublicToken::make();
         $log->save();
 
-        $this->data['url'] = CustomerUrl::route('invoice', ['email_log' => $log->token]);
-
-        $mailContent = OutgoingSender::apply($this, $this->data['from'], config('mail.from.name'))
-            ->subject($this->data['subject'])
-            ->markdown('emails.send.credit-note', ['data' => $this->data]);
-
-        if ($this->data['attach']['data']) {
-            $mailContent->attachData(
-                $this->data['attach']['data']->output(),
-                $this->data['attach']['filename'] ?? $this->data['invoice']['invoice_number'].'.pdf'
-            );
-        }
-
-        return $mailContent;
+        return $log->token;
     }
 }

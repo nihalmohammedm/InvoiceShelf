@@ -5,6 +5,9 @@ import { useInvoiceStore } from '@/scripts/features/company/invoices/store'
 import NumberCustomizer from './NumberCustomizer.vue'
 import InvoicesTabDueDate from './InvoicesTabDueDate.vue'
 import InvoicesTabPaymentLink from './InvoicesTabPaymentLink.vue'
+import BankDetailsSettings from './BankDetailsSettings.vue'
+import UpiPaymentSettings from './UpiPaymentSettings.vue'
+import WhatsAppSettings from './WhatsAppSettings.vue'
 import InvoicesTabRetrospective from './InvoicesTabRetrospective.vue'
 import InvoicesTabDefaultFormats from './InvoicesTabDefaultFormats.vue'
 import PdfFilenameCustomizer from './PdfFilenameCustomizer.vue'
@@ -69,6 +72,18 @@ const sendAsAttachmentField = computed<boolean>({
   <BaseDivider class="mt-6 mb-2" />
 
   <InvoicesTabPaymentLink />
+
+  <BaseDivider class="mt-6 mb-2" />
+
+  <BankDetailsSettings />
+
+  <BaseDivider class="mt-6 mb-2" />
+
+  <UpiPaymentSettings />
+
+  <BaseDivider class="mt-6 mb-2" />
+
+  <WhatsAppSettings />
 
   <BaseDivider class="mt-6 mb-2" />
 

@@ -1,6 +1,6 @@
 {
-    "name": "InvoiceShelf",
-    "short_name": "InvoiceShelf",
+    "name": "Nihals Invoicer",
+    "short_name": "Nihals Invoicer",
     "icons": [
         {
             "src": "/favicons/android-chrome-192x192.png",

@@ -3,6 +3,8 @@
 namespace App\Domains\Receivables;
 
 use App\Adapters\Receivables\LaravelPaymentEmailSender;
+use App\Adapters\WhatsApp\WhatsAppFirstPaymentSender;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use App\Adapters\Receivables\MoneyPaymentExchangeRateRecorder;
 use App\Adapters\Receivables\SalesInvoiceBalanceUpdater;
 use App\Adapters\Receivables\SalesPaymentNumberAssigner;
@@ -28,7 +30,10 @@ class ReceivablesServiceProvider extends ServiceProvider
         $this->app->bind(InvoiceBalanceUpdater::class, SalesInvoiceBalanceUpdater::class);
         $this->app->bind(PaymentNumberAssigner::class, SalesPaymentNumberAssigner::class);
         $this->app->bind(PaymentExchangeRateRecorder::class, MoneyPaymentExchangeRateRecorder::class);
-        $this->app->bind(PaymentEmailSender::class, LaravelPaymentEmailSender::class);
+        $this->app->bind(PaymentEmailSender::class, fn ($app) => new WhatsAppFirstPaymentSender(
+            $app->make(LaravelPaymentEmailSender::class),
+            $app->make(WhatsAppDelivery::class),
+        ));
     }
 
     public function boot(): void

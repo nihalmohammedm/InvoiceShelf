@@ -53,6 +53,7 @@ class CustomerResource extends JsonResource
             'base_account_balance' => $this->base_account_balance,
             'prefix' => $this->prefix,
             'tax_id' => $this->tax_id,
+            'terms_and_conditions' => $this->terms_and_conditions,
             'billing' => $this->when(
                 $this->billingAddress()->exists(),
                 fn () => new AddressResource($this->billingAddress)

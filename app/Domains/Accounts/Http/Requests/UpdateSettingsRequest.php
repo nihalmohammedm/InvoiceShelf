@@ -4,6 +4,8 @@ namespace App\Domains\Accounts\Http\Requests;
 
 use App\Domains\Accounts\Application\MemberVisibleSettings;
 use App\Domains\Sales\Application\InvoicePaymentLinks;
+use App\Domains\Sales\Application\UpiPayments;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use App\Rules\PaymentLink;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -48,6 +50,11 @@ class UpdateSettingsRequest extends FormRequest
                 },
             ],
             'settings.pdf_filename_format' => ['nullable', 'string', 'max:255'],
+            'settings.'.WhatsAppDelivery::ENABLED_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
+            'settings.'.WhatsAppDelivery::COUNTRY_CODE_SETTING => ['nullable', 'string', 'regex:/^\+?\d{1,4}$/'],
+            'settings.bank_details' => ['nullable', 'string', 'max:1000'],
+            'settings.'.UpiPayments::ID_SETTING => ['nullable', 'string', 'regex:'.UpiPayments::ID_PATTERN],
+            'settings.'.UpiPayments::NAME_SETTING => ['nullable', 'string', 'max:100'],
             'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
             'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
         ];
@@ -61,6 +68,9 @@ class UpdateSettingsRequest extends FormRequest
         return [
             'settings.'.InvoicePaymentLinks::SETTING => 'payment link',
             'settings.'.InvoicePaymentLinks::QR_SETTING => 'QR code setting',
+            'settings.'.WhatsAppDelivery::COUNTRY_CODE_SETTING => 'WhatsApp country code',
+            'settings.'.UpiPayments::ID_SETTING => 'UPI ID',
+            'settings.'.UpiPayments::NAME_SETTING => 'UPI payee name',
         ];
     }
 
@@ -95,7 +105,7 @@ class UpdateSettingsRequest extends FormRequest
     {
         $settings = $this->input('settings');
 
-        foreach ([InvoicePaymentLinks::SETTING, 'pdf_filename_format'] as $option) {
+        foreach ([InvoicePaymentLinks::SETTING, 'pdf_filename_format', 'bank_details', WhatsAppDelivery::COUNTRY_CODE_SETTING, UpiPayments::ID_SETTING, UpiPayments::NAME_SETTING] as $option) {
             if (array_key_exists($option, $settings) && $settings[$option] === null) {
                 $settings[$option] = '';
             }

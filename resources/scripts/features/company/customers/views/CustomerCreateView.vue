@@ -339,6 +339,20 @@ async function submitCustomerData(): Promise<void> {
                 name="tax_id"
               />
             </BaseInputGroup>
+
+            <BaseInputGroup
+              :label="$t('customers.terms_and_conditions')"
+              :content-loading="isFetchingInitialData"
+              class="md:col-span-2"
+            >
+              <BaseTextarea
+                v-model="customerStore.currentCustomer.terms_and_conditions"
+                :content-loading="isFetchingInitialData"
+                rows="5"
+                maxlength="5000"
+                :placeholder="$t('customers.terms_and_conditions_placeholder')"
+              />
+            </BaseInputGroup>
           </BaseInputGrid>
         </div>
 

@@ -343,6 +343,8 @@
     "title": "Customers",
     "prefix": "Prefix",
     "tax_id": "Tax ID",
+    "terms_and_conditions": "Terms & Conditions",
+    "terms_and_conditions_placeholder": "Printed at the bottom of this customer's invoices and estimates (Template 3).",
     "add_customer": "Add Customer",
     "contacts_list": "Customer List",
     "name": "Name",
@@ -976,14 +978,14 @@
     "sso_no_account": "Your SSO account does not match a user here. Ask an administrator to add a user with your email address.",
     "sso_cancelled": "Signing in with SSO was cancelled.",
     "sso_email_unverified": "Your identity provider has not confirmed your email address, so it cannot be matched to a user here. Ask your administrator to verify it there, then try again.",
-    "sso_app_title": "Sign in to the InvoiceShelf app on {device}?",
-    "sso_app_notice": "Continue only if you just started this sign-in in the InvoiceShelf app yourself. If someone sent you this link, cancel: continuing would sign their device in to your account.",
+    "sso_app_title": "Sign in to the Nihals Invoicer app on {device}?",
+    "sso_app_notice": "Continue only if you just started this sign-in in the Nihals Invoicer app yourself. If someone sent you this link, cancel: continuing would sign their device in to your account.",
     "sso_app_continue": "Continue",
     "sso_app_cancel": "Cancel"
   },
   "client": {
     "connect_heading": "Connect to your server",
-    "connect_description": "Enter the address of the InvoiceShelf server you want to use.",
+    "connect_description": "Enter the address of the Nihals Invoicer server you want to use.",
     "server_address": "Server address",
     "connect": "Connect",
     "connect_anyway": "Connect anyway",
@@ -1006,8 +1008,8 @@
     "app_lock_toggle": "Require Face ID or fingerprint to open the app",
     "app_lock_toggle_description": "The app locks when you open it, and when you come back to it after a while.",
     "app_lock_enable_failed": "The app lock was not turned on: this device did not confirm it is you.",
-    "app_lock_reason": "Unlock InvoiceShelf",
-    "app_lock_locked_heading": "InvoiceShelf is locked",
+    "app_lock_reason": "Unlock Nihals Invoicer",
+    "app_lock_locked_heading": "Nihals Invoicer is locked",
     "app_lock_locked_description": "Confirm it is you to get back to your account.",
     "app_lock_unlock": "Unlock",
     "app_lock_sign_out": "Sign out instead"
@@ -1100,7 +1102,7 @@
     "consent": {
       "page_title": "Connect an app",
       "title": "Connect {client}",
-      "subtitle": "{client} is asking to use your InvoiceShelf account.",
+      "subtitle": "{client} is asking to use your Nihals Invoicer account.",
       "redirect_notice": "After you decide, you will be sent back to {host}. Only continue if you started this from there.",
       "signed_in_as": "Signed in as {email}",
       "company": "Company",
@@ -1117,9 +1119,9 @@
     },
     "connected_apps": {
       "title": "Connected apps",
-      "description": "AI assistants you have connected to InvoiceShelf. Each works in one of your companies, with the access you gave it.",
+      "description": "AI assistants you have connected to Nihals Invoicer. Each works in one of your companies, with the access you gave it.",
       "connect_title": "Connect an assistant",
-      "connect_description": "Add this server to an assistant that supports MCP. It opens InvoiceShelf in your browser, where you sign in and choose the company and what the assistant may do.",
+      "connect_description": "Add this server to an assistant that supports MCP. It opens Nihals Invoicer in your browser, where you sign in and choose the company and what the assistant may do.",
       "server_url": "Server address",
       "unavailable_title": "Not switched on",
       "unavailable_description": "An administrator has to allow AI assistants first, under Administration, Settings, AI connections.",
@@ -1151,12 +1153,12 @@
     "admin": {
       "menu_title": "AI connections",
       "title": "AI connections",
-      "description": "Let AI assistants such as Claude or ChatGPT work with InvoiceShelf through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
+      "description": "Let AI assistants such as Claude or ChatGPT work with Nihals Invoicer through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
       "enable": "Allow AI assistants to connect",
       "enable_description": "When off, the server and its sign-in pages are closed and connected apps stop working. Turning it on again restores them.",
       "server_url": "Server address",
       "insecure_title": "This site is not served over HTTPS",
-      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve InvoiceShelf over HTTPS before allowing assistants.",
+      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve Nihals Invoicer over HTTPS before allowing assistants.",
       "connections": "No connected apps yet | One connected app | {count} connected apps",
       "keys_title": "Signing keys",
       "keys_description": "The keys that sign every connected app's access.",
@@ -1443,7 +1445,7 @@
       "tax_id": "Tax Identification Number",
       "vat_id": "VAT Identification Number",
       "company_logo": "Company Logo",
-      "section_description": "Information about your company that will be displayed on invoices, estimates and other documents created by InvoiceShelf.",
+      "section_description": "Information about your company that will be displayed on invoices, estimates and other documents created by Nihals Invoicer.",
       "phone": "Phone",
       "country": "Country",
       "state": "State",
@@ -1611,7 +1613,25 @@
         "payment_link_placeholders": "Placeholders filled in for each invoice:",
         "payment_link_invalid": "Enter a full web address starting with https:// or http://.",
         "payment_link_qr": "Print a QR code",
-        "payment_link_qr_description": "Adds a QR code of the link to the invoice PDF, so a printed invoice can be paid from a phone."
+        "payment_link_qr_description": "Adds a QR code of the link to the invoice PDF, so a printed invoice can be paid from a phone.",
+        "whatsapp": "WhatsApp Delivery",
+        "whatsapp_description": "Send invoices, estimates, payment receipts and payment reminders to customers on WhatsApp instead of email, with the PDF attached. It uses the customer's phone number; a customer without a usable number, or a message WhatsApp fails to deliver, gets the email as before. The WhatsApp server (GOWA) is set up by whoever runs this installation.",
+        "whatsapp_enable": "Send on WhatsApp",
+        "whatsapp_enable_description": "Applies to every customer who has a phone number saved.",
+        "whatsapp_country_code": "Default country code",
+        "whatsapp_country_code_placeholder": "91",
+        "whatsapp_country_code_help": "Added to phone numbers saved without a country code, such as 98765 43210. Numbers starting with + or 00 are used as they are.",
+        "whatsapp_country_code_invalid": "Enter digits only, like 91.",
+        "upi": "UPI Payment QR",
+        "upi_description": "Prints a \"Pay with UPI\" QR code on Template 3 invoices that are in INR and still have a balance. The amount and invoice number are filled in, so a customer scans it with any UPI app. Payments made this way are not recorded automatically. Leave the UPI ID empty to turn it off.",
+        "upi_id": "UPI ID",
+        "upi_id_placeholder": "yourname{'@'}bank",
+        "upi_id_invalid": "Enter a valid UPI ID, like yourname{'@'}bank.",
+        "upi_payee_name": "Payee name",
+        "upi_payee_name_placeholder": "Name shown in the customer's UPI app",
+        "bank_details": "Bank Details",
+        "bank_details_description": "Printed at the bottom left of invoice and estimate PDFs that use Template 3. Type one line per detail as Label: value. Leave empty to print nothing.",
+        "bank_details_placeholder": "Account Name: Acme Inc\nBank: Example Bank\nAccount Number: 12345678\nIBAN: DE00 0000 0000 0000 0000 00\nSWIFT/BIC: EXAMPLEXXX\nBranch: Main Street"
       },
       "credit_notes": {
         "title": "Credit Notes",
@@ -1817,7 +1837,7 @@
     "exchange_rate": {
       "exchange_rate": "Exchange Rate",
       "title": "Fix Currency Exchange issues",
-      "description": "Please enter exchange rate of all the currencies mentioned below to help InvoiceShelf properly calculate the amounts in {currency}.",
+      "description": "Please enter exchange rate of all the currencies mentioned below to help Nihals Invoicer properly calculate the amounts in {currency}.",
       "drivers": "Drivers",
       "new_driver": "Add New Provider",
       "edit_driver": "Edit Provider",
@@ -1853,7 +1873,7 @@
       "title": "Tax Types",
       "add_tax": "Add Tax",
       "edit_tax": "Edit Tax",
-      "description": "You can add or Remove Taxes as you please. InvoiceShelf supports Taxes on Individual Items as well as on the invoice.",
+      "description": "You can add or Remove Taxes as you please. Nihals Invoicer supports Taxes on Individual Items as well as on the invoice.",
       "add_new_tax": "Add New Tax",
       "tax_settings": "Tax Settings",
       "tax_per_item": "Tax Per Item",
@@ -1970,9 +1990,9 @@
     },
     "update_app": {
       "title": "Update App",
-      "description": "You can easily update InvoiceShelf by checking for a new update by clicking the button below",
+      "description": "You can easily update Nihals Invoicer by checking for a new update by clicking the button below",
       "client_title": "Server Update",
-      "client_description": "Check the server this app is connected to for a new InvoiceShelf release and install it. The app itself is updated through your device's app store.",
+      "client_description": "Check the server this app is connected to for a new Nihals Invoicer release and install it. The app itself is updated through your device's app store.",
       "client_versions": "Connected to {server}, server {serverVersion}, app {appVersion}",
       "check_update": "Check for updates",
       "insider_consent": "Opt-in for Insider releases. Recommended for testing purposes only.",
@@ -2026,7 +2046,7 @@
     },
     "disk": {
       "title": "File Disks | File Disks",
-      "description": "By default, InvoiceShelf will use your local disk for saving backups, avatar and other image files. You can configure more than one disk drivers like DigitalOcean, S3 and Dropbox according to your preference.",
+      "description": "By default, Nihals Invoicer will use your local disk for saving backups, avatar and other image files. You can configure more than one disk drivers like DigitalOcean, S3 and Dropbox according to your preference.",
       "created_at": "created at",
       "dropbox": "dropbox",
       "name": "Name",
@@ -2077,7 +2097,7 @@
       "disk_setting_description": "Enable this, if you wish to save a copy of each Invoice, Estimate & Payment Receipt PDF on your default disk automatically. Turning this option will decrease the load-time when viewing the PDFs.",
       "select_disk": "Select Disk",
       "disk_settings": "Disk Settings",
-      "confirm_delete": "Your existing files & folders in the specified disk will not be affected but your disk configuration will be deleted from InvoiceShelf",
+      "confirm_delete": "Your existing files & folders in the specified disk will not be affected but your disk configuration will be deleted from Nihals Invoicer",
       "action": "Action",
       "edit_file_disk": "Edit File Disk",
       "success_create": "Disk added successfully",
@@ -2149,7 +2169,7 @@
     "skip": "Skip",
     "install_language": {
       "title": "Choose your language",
-      "description": "Select language wizard to install InvoiceShelf"
+      "description": "Select language wizard to install Nihals Invoicer"
     },
     "database": {
       "database": "Site URL & Database",
@@ -2174,7 +2194,7 @@
     },
     "verify_domain": {
       "title": "Domain Verification",
-      "desc": "InvoiceShelf uses Session based authentication which requires domain verification for security purposes. Please enter the domain on which you will be accessing your web application.",
+      "desc": "Nihals Invoicer uses Session based authentication which requires domain verification for security purposes. Please enter the domain on which you will be accessing your web application.",
       "app_domain": "App Domain",
       "verify_now": "Verify Now",
       "success": "Domain Verify Successfully.",
@@ -2233,7 +2253,7 @@
       "system_req": "System Requirements",
       "php_req_version": "Php (version {version} required)",
       "check_req": "Check Requirements",
-      "system_req_desc": "InvoiceShelf has a few server requirements. Make sure that your server has the required php version and all the extensions mentioned below."
+      "system_req_desc": "Nihals Invoicer has a few server requirements. Make sure that your server has the required php version and all the extensions mentioned below."
     },
     "errors": {
       "migrate_failed": "Migrate Failed",
@@ -2466,6 +2486,10 @@
   "pdf_amount_credited": "Amount Credited",
   "pdf_amount_paid": "Amount Paid",
   "pdf_amount_due": "Amount Due",
+  "pdf_bank_details": "Bank Details",
+  "pdf_terms_and_conditions": "Terms & Conditions",
+  "pdf_pay_with_upi": "Pay with UPI",
+  "pdf_pay_with_upi_description": "Scan with any UPI app to pay the amount due.",
   "pdf_pay_online": "Pay Online",
   "pdf_pay_online_description": "Scan the code or open the link to pay this invoice online.",
   "pdf_pay_online_link_description": "Open the link to pay this invoice online.",
@@ -2527,7 +2551,7 @@
     "info": "Note"
   },
   "demo": {
-    "banner": "This is the InvoiceShelf demo. Everyone shares it, and changes are wiped at every reset.",
+    "banner": "This is the Nihals Invoicer demo. Everyone shares it, and changes are wiped at every reset.",
     "resets_in_hours": "Next reset in {hours} h {minutes} min.",
     "resets_in_minutes": "Next reset in {minutes} min.",
     "short": "Shared demo",
@@ -2830,7 +2854,7 @@
     "empty_title": "You're all caught up",
     "empty_description": "Notices about your invoices, estimates and schedules show up here.",
     "empty_unread_description": "There is nothing you have not read yet.",
-    "open": "Open in InvoiceShelf",
+    "open": "Open in Nihals Invoicer",
     "mail_footer": "Choose which notifications you get by email",
     "deleted": "Notification deleted",
     "just_now": "Just now",
@@ -2964,7 +2988,7 @@
         "label": "Module switched off",
         "description": "A module is switched off after an upgrade because it does not fit this version.",
         "title": "Module {module} was switched off",
-        "body": "{module} does not fit this version of InvoiceShelf and was switched off after the upgrade. {problems}"
+        "body": "{module} does not fit this version of Nihals Invoicer and was switched off after the upgrade. {problems}"
       },
       "backup_failed": {
         "label": "Backup failed",

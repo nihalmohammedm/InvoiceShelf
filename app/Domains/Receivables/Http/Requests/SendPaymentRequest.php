@@ -2,6 +2,8 @@
 
 namespace App\Domains\Receivables\Http\Requests;
 
+use App\Platform\WhatsApp\WhatsAppDelivery;
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -27,7 +29,7 @@ class SendPaymentRequest extends FormRequest
             'subject' => ['required'],
             'body' => ['required'],
             'from' => ['required'],
-            'to' => ['required'],
+            'to' => [Rule::requiredIf(fn () => ! app(WhatsAppDelivery::class)->canReach($this->route('payment')?->customer?->toArray()))],
             'cc' => ['nullable'],
             'bcc' => ['nullable'],
         ];

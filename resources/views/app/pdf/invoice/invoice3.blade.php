@@ -412,6 +412,12 @@
             @endif
 
             @include('app.pdf.partials.payment-link')
+
+            @include('app.pdf.partials.upi-payment')
+
+            @include('app.pdf.partials.bank-details')
+
+            @include('app.pdf.partials.terms-and-conditions')
         </div>
     </div>
 </body>

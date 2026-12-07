@@ -10,6 +10,7 @@ use App\Domains\Sales\Events\InvoiceReminderSent;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceReminder;
 use App\Platform\Mail\Contracts\MailConfigurator;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -114,7 +115,7 @@ class InvoiceReminderService
     public function sendNow(Invoice $invoice, ?User $by = null): InvoiceReminder
     {
         $this->ensure($this->isRemindable($invoice), 'invoice_reminder_not_due');
-        $this->ensure((bool) $invoice->customer?->email, 'invoice_reminder_no_email');
+        $this->ensure($this->canDeliver($invoice), 'invoice_reminder_no_email');
 
         $settings = ReminderSettings::for((int) $invoice->company_id);
         $reminder = $invoice->reminders()->create([
@@ -265,13 +266,23 @@ class InvoiceReminderService
             }
         }
 
-        if (! $invoice->customer?->email) {
+        if (! $this->canDeliver($invoice)) {
             $reminder->update(['status' => InvoiceReminder::STATUS_SKIPPED, 'error' => 'invoice_reminder_no_email']);
 
             return false;
         }
 
         return $this->deliver($invoice, $settings, $reminder);
+    }
+
+    /**
+     * Whether a reminder has somewhere to go: an email address, or a phone
+     * number WhatsApp delivery would use.
+     */
+    private function canDeliver(Invoice $invoice): bool
+    {
+        return (bool) $invoice->customer?->email
+            || app(WhatsAppDelivery::class)->canReach($invoice->customer?->toArray());
     }
 
     /**

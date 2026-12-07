@@ -45,6 +45,11 @@ export interface CompanySettingsMap {
   invoice_email_attachment: 'YES' | 'NO'
   invoice_payment_link: string
   invoice_payment_link_qr: 'YES' | 'NO'
+  bank_details: string
+  whatsapp_enabled: 'YES' | 'NO'
+  whatsapp_default_country_code: string
+  upi_id: string
+  upi_payee_name: string
   estimate_email_attachment: 'YES' | 'NO'
   payment_email_attachment: 'YES' | 'NO'
   retrospective_edits: string

@@ -2,6 +2,8 @@
 
 namespace App\Domains\Sales\Http\Requests;
 
+use App\Platform\WhatsApp\WhatsAppDelivery;
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -27,7 +29,7 @@ class SendInvoiceRequest extends FormRequest
             'body' => 'required',
             'subject' => 'required',
             'from' => 'required',
-            'to' => 'required',
+            'to' => [Rule::requiredIf(fn () => ! app(WhatsAppDelivery::class)->canReach($this->route('invoice')?->customer?->toArray()))],
             'cc' => 'nullable',
             'bcc' => 'nullable',
         ];

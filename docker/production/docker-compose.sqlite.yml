@@ -17,7 +17,9 @@ services:
     networks:
       - invoiceshelf
     environment:
-      - APP_NAME=InvoiceShelf
+      - APP_NAME=Nihals Invoicer
+      - INVOICESHELF_POWERED_BY_NAME=Nihals Invoicer
+      - INVOICESHELF_POWERED_BY_URL=https://nihaal.in
       - APP_ENV=production
       - APP_DEBUG=false
       - APP_URL=http://localhost:8090
@@ -36,6 +38,12 @@ services:
       # or more than one replica of this one.
       # - SCHEDULER_ENABLED=true
       - SANCTUM_STATEFUL_DOMAINS=localhost:8090
+      # WhatsApp delivery through GOWA. Values come from docker/production/.env
+      # (not committed) or, on Dokploy, the app's environment. Empty = email only.
+      - GOWA_URL=${GOWA_URL:-}
+      - GOWA_USERNAME=${GOWA_USERNAME:-}
+      - GOWA_PASSWORD=${GOWA_PASSWORD:-}
+      - GOWA_DEVICE_ID=${GOWA_DEVICE_ID:-}
     restart: unless-stopped
 networks:
   invoiceshelf:

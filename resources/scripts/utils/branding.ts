@@ -9,8 +9,8 @@ export interface PoweredBy {
 }
 
 const DEFAULT_POWERED_BY: PoweredBy = {
-  name: 'InvoiceShelf',
-  url: 'https://invoiceshelf.com',
+  name: 'Nihals Invoicer',
+  url: 'https://nihaal.in',
 }
 
 /**

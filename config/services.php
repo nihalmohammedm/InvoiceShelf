@@ -16,6 +16,20 @@ return [
     |
     */
 
+    /*
+    | GOWA (go-whatsapp-web-multidevice): the WhatsApp gateway used to send
+    | invoice, estimate, receipt and reminder messages instead of email. The
+    | connection is deployment configuration; each company turns delivery on
+    | in Settings. See App\Platform\WhatsApp.
+    */
+    'gowa' => [
+        'url' => env('GOWA_URL'),
+        'username' => env('GOWA_USERNAME'),
+        'password' => env('GOWA_PASSWORD'),
+        'device_id' => env('GOWA_DEVICE_ID'),
+        'timeout' => (int) env('GOWA_TIMEOUT', 30),
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),

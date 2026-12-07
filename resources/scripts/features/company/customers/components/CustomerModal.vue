@@ -325,6 +325,15 @@ function closeCustomerModal(): void {
                   class="mt-1 md:mt-0"
                 />
               </BaseInputGroup>
+
+              <BaseInputGroup :label="$t('customers.terms_and_conditions')">
+                <BaseTextarea
+                  v-model="customerStore.currentCustomer.terms_and_conditions"
+                  rows="4"
+                  maxlength="5000"
+                  :placeholder="$t('customers.terms_and_conditions_placeholder')"
+                />
+              </BaseInputGroup>
             </BaseInputGrid>
           </BaseTab>
 

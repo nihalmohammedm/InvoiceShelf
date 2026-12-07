@@ -352,6 +352,9 @@ class InvoiceService implements InvoicePdfDataProvider
             'notes' => $invoice->getNotes(),
             'logo' => $logo ?? null,
             'taxes' => $taxes,
+            'upi_payment' => app(UpiPayments::class)->forInvoice($invoice),
+            'customer_terms' => $invoice->customer?->terms_and_conditions,
+            'bank_details' => CompanySetting::getSetting('bank_details', $company->id),
             'payment_link' => $paymentLink === null ? null : [
                 'url' => $paymentLink,
                 'qr' => $this->paymentLinks->printsQrCode($invoice->company_id) ? QrCode::svgDataUri($paymentLink) : null,
