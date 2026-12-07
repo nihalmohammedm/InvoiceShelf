@@ -399,6 +399,26 @@ class Invoice extends Model implements HasMedia
     }
 
     /**
+     * The company's currency when this invoice was issued in another one, so a
+     * printed copy can show what the amounts come to in the books. Null for an
+     * invoice in the company's own currency or one without a stored rate.
+     */
+    public function companyCurrencyWhenForeign(): ?Currency
+    {
+        if (! $this->currency_id || ! $this->exchange_rate) {
+            return null;
+        }
+
+        $companyCurrencyId = (int) CompanySetting::getSetting('currency', $this->company_id);
+
+        if (! $companyCurrencyId || $companyCurrencyId === (int) $this->currency_id) {
+            return null;
+        }
+
+        return Currency::find($companyCurrencyId);
+    }
+
+    /**
      * Outstanding balance rendered for print, in the document's currency, or
      * in the company's for a document that never got one.
      *

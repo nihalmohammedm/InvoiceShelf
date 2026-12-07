@@ -187,6 +187,18 @@
         </tr>
 
         @php
+            $baseCurrency = $invoice->companyCurrencyWhenForeign();
+        @endphp
+        @if($baseCurrency)
+            <tr>
+                <td class="border-0"></td>
+                <td class="border-0" style="text-align: right; padding-right: 10px; font-size: 10px; font-weight: normal; color: #6b7280;">
+                    &asymp; {!! format_money_pdf($invoice->base_total, $baseCurrency) !!}
+                </td>
+            </tr>
+        @endif
+
+        @php
             // What settled the invoice is split between money and credit, because
             // paid_status alone cannot tell them apart: a credited invoice reads as
             // paid without a cent having been received. The credited figure is the
@@ -231,6 +243,14 @@
                     {!! format_money_pdf($invoice->due_amount, $invoice->customer->currency)!!}
                 </td>
             </tr>
+            @if($baseCurrency)
+                <tr>
+                    <td class="border-0"></td>
+                    <td class="border-0" style="text-align: right; padding-right: 10px; font-size: 10px; font-weight: normal; color: #6b7280;">
+                        &asymp; {!! format_money_pdf($invoice->base_due_amount, $baseCurrency) !!}
+                    </td>
+                </tr>
+            @endif
         @endif
 
     </table>

@@ -258,6 +258,10 @@
               :amount="row.data.total"
               :currency="row.data.customer.currency"
             />
+            <CompanyCurrencyEquivalent
+              :amount="row.data.base_total"
+              :currency-id="row.data.currency_id"
+            />
           </template>
 
           <template #cell-status="{ row }">
@@ -482,6 +486,7 @@ import { useRecurringInvoiceStore } from '../../recurring-invoices/store'
 import InvoiceDropdown from '../components/InvoiceDropdown.vue'
 import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
+import CompanyCurrencyEquivalent from '../components/CompanyCurrencyEquivalent.vue'
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'

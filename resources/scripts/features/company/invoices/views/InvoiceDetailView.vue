@@ -76,9 +76,17 @@
       <BaseStatStrip :columns="5">
         <BaseStat :label="$t('dashboard.recent_invoices_card.amount_due')" emphasis>
           <BaseFormatMoney :amount="invoiceData.due_amount" :currency="documentCurrency" />
+          <CompanyCurrencyEquivalent
+            :amount="invoiceData.base_due_amount"
+            :currency-id="invoiceData.currency_id"
+          />
         </BaseStat>
         <BaseStat :label="$t('invoices.total')">
           <BaseFormatMoney :amount="invoiceData.total" :currency="documentCurrency" />
+          <CompanyCurrencyEquivalent
+            :amount="invoiceData.base_total"
+            :currency-id="invoiceData.currency_id"
+          />
         </BaseStat>
         <BaseStat :label="$t('invoices.customer')">
           <router-link
@@ -291,6 +299,7 @@ import InvoiceDropdown from '../components/InvoiceDropdown.vue'
 import InvoiceRemindersCard from '../components/InvoiceRemindersCard.vue'
 import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
+import CompanyCurrencyEquivalent from '../components/CompanyCurrencyEquivalent.vue'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import BasePdfPreview from '@/scripts/components/base/BasePdfPreview.vue'
