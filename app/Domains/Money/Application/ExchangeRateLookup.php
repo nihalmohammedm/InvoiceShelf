@@ -4,6 +4,7 @@ namespace App\Domains\Money\Application;
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\ExchangeRates\ExchangeRateException;
+use App\Domains\Money\ExchangeRates\FrankfurterDriver;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Money\Models\ExchangeRateLog;
 use App\Domains\Money\Models\ExchangeRateProvider;
@@ -14,7 +15,9 @@ use App\Domains\Money\Models\ExchangeRateProvider;
  * pays in something else.
  *
  * A live quote from an active provider that lists the currency comes first,
- * the last rate logged for the pair second. The provider is picked from every
+ * a keyless public quote (Frankfurter, ECB rates; switch off with
+ * EXCHANGE_RATE_PUBLIC_FALLBACK=false) second, the last rate logged for the
+ * pair third. The provider is picked from every
  * company's providers, not only the asking company's: that is what the rate
  * endpoint has always done, and it is kept as is here.
  */
@@ -38,6 +41,12 @@ class ExchangeRateLookup
 
         if ($live !== null) {
             return $live;
+        }
+
+        $public = $this->publicRate($currency, $baseCurrency);
+
+        if ($public !== null) {
+            return $public;
         }
 
         // Note the column naming: base_currency_id carries the document
@@ -66,6 +75,22 @@ class ExchangeRateLookup
         $settings = CompanySetting::getSettings(['currency'], $companyId);
 
         return Currency::findOrFail($settings['currency']);
+    }
+
+    /**
+     * @return array<int, mixed>|null
+     */
+    private function publicRate(Currency $currency, Currency $baseCurrency): ?array
+    {
+        if (! config('invoiceshelf.exchange_rate_public_fallback')) {
+            return null;
+        }
+
+        try {
+            return (new FrankfurterDriver(''))->getExchangeRate($currency->code, $baseCurrency->code);
+        } catch (ExchangeRateException) {
+            return null;
+        }
     }
 
     /**

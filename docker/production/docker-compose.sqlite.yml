@@ -17,7 +17,7 @@ services:
       - invoiceshelf_modules:/var/www/html/Modules
     networks:
       - invoiceshelf
-      - dokploy-network
+      # - dokploy-network
     environment:
       - APP_NAME=Nihals Invoicer
       - INVOICESHELF_POWERED_BY_NAME=Nihals Invoicer

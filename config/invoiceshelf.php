@@ -779,6 +779,13 @@ return [
     */
 
     /*
+    * With no active provider for a currency, quote the European Central Bank's
+    * reference rate through the public Frankfurter API (no key needed). Set to
+    * false on installs that must not call out.
+    */
+    'exchange_rate_public_fallback' => env('EXCHANGE_RATE_PUBLIC_FALLBACK', true),
+
+    /*
     * List of Custom field supported models
     */
     'custom_field_models' => [

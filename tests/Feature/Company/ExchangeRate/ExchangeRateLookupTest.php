@@ -97,3 +97,44 @@ test('an inactive provider is not asked', function () {
     Http::assertNothingSent();
     expect(app(ExchangeRateLookup::class)->rate($this->eur, $this->companyId))->toBeNull();
 });
+
+test('with no provider the public fallback quotes the rate', function () {
+    config(['invoiceshelf.exchange_rate_public_fallback' => true]);
+    Http::fake(['api.frankfurter.dev/*' => Http::response(['rates' => ['USD' => 1.0912]])]);
+
+    getJson("api/v1/currencies/{$this->eur->id}/exchange-rate")
+        ->assertOk()
+        ->assertExactJson(['exchangeRate' => [1.0912]]);
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'base=EUR')
+        && str_contains($request->url(), 'symbols=USD'));
+});
+
+test('a configured provider wins over the public fallback', function () {
+    config(['invoiceshelf.exchange_rate_public_fallback' => true]);
+    openExchangeRateProvider(['EUR']);
+    Http::fake(['*' => Http::response(['rates' => ['USD' => 1.0843]])]);
+
+    expect(app(ExchangeRateLookup::class)->rate($this->eur, $this->companyId))->toBe(1.0843);
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'frankfurter'));
+});
+
+test('when the public fallback fails the log answers', function () {
+    config(['invoiceshelf.exchange_rate_public_fallback' => true]);
+    Http::fake(['*' => Http::response([], 500)]);
+    ExchangeRateLog::query()->create([
+        'company_id' => $this->companyId,
+        'base_currency_id' => $this->eur->id,
+        'currency_id' => $this->usd->id,
+        'exchange_rate' => 1.05,
+    ]);
+
+    expect(app(ExchangeRateLookup::class)->rate($this->eur, $this->companyId))->toBe(1.05);
+});
+
+test('the public fallback does nothing when switched off', function () {
+    Http::fake();
+
+    expect(app(ExchangeRateLookup::class)->rate($this->eur, $this->companyId))->toBeNull();
+    Http::assertNothingSent();
+});
