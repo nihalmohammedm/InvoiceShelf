@@ -159,25 +159,9 @@ class PaymentsController extends Controller
     {
         $this->authorize('send payment', $payment);
 
-        $response = $this->paymentService->send($payment, $request->all());
+        $response = $this->paymentService->sendFromDialog($payment, $request->all());
 
         return response()->json($response);
-    }
-
-    /**
-     * Render the receipt mail body the composer is currently holding, so the
-     * SPA can show it before anything is sent.
-     */
-    public function sendPreview(Request $request, Payment $payment)
-    {
-        $this->authorize('send payment', $payment);
-
-        $markdown = new Markdown(view(), config('mail.markdown'));
-
-        $data = $this->paymentService->sendPaymentData($payment, $request->all());
-        $data['url'] = $payment->paymentPdfUrl;
-
-        return $markdown->render('emails.send.payment', ['data' => $data]);
     }
 
     /**

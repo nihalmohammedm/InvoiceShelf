@@ -189,10 +189,6 @@ export const usePaymentStore = defineStore('payment', {
       return paymentService.send(data)
     },
 
-    async previewPayment(params: { id: number } & Record<string, unknown>): Promise<unknown> {
-      return paymentService.sendPreview(params.id, params)
-    },
-
     async getNextNumber(
       params?: Record<string, unknown>,
       setState = false,

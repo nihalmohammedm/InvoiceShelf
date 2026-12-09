@@ -2,13 +2,10 @@
 
 namespace App\Domains\Receivables\Http\Requests;
 
-use App\Platform\WhatsApp\WhatsAppDelivery;
-use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The composed receipt mail: an envelope and a body, both written by the
- * sender. Copies are optional.
+ * The receipt message. Every field is optional; see PaymentService::sendFromDialog.
  */
 class SendPaymentRequest extends FormRequest
 {
@@ -21,15 +18,18 @@ class SendPaymentRequest extends FormRequest
     }
 
     /**
+     * Everything is optional: the receipt goes to the customer on WhatsApp,
+     * and the service fills in the message when none is given.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'subject' => ['required'],
-            'body' => ['required'],
-            'from' => ['required'],
-            'to' => [Rule::requiredIf(fn () => ! app(WhatsAppDelivery::class)->canReach($this->route('payment')?->customer?->toArray()))],
+            'subject' => ['nullable'],
+            'body' => ['nullable'],
+            'from' => ['nullable'],
+            'to' => ['nullable', 'email'],
             'cc' => ['nullable'],
             'bcc' => ['nullable'],
         ];

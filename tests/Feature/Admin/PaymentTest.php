@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Receivables\Application\PaymentAllocationService;
 use App\Domains\Receivables\Http\Controllers\Company\PaymentsController;
@@ -9,6 +10,7 @@ use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Application\CreditNoteService;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
@@ -530,4 +532,32 @@ test('accepts a payment worth exactly the balance a partial credit note left', f
     expect((int) $invoice->due_amount)->toBe(0)
         ->and($invoice->paid_status)->toBe(Invoice::STATUS_PAID)
         ->and($invoice->status)->toBe(Invoice::STATUS_COMPLETED);
+});
+
+test('the receipt dialog sends only a message, and it goes to the customer on WhatsApp', function () {
+    Mail::fake();
+    Http::fake(['gowa.test/*' => Http::response(['code' => 'SUCCESS'])]);
+    config(['services.gowa.url' => 'http://gowa.test']);
+    $payment = Payment::factory()->create();
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $payment->company_id);
+    $payment->customer->update(['phone' => '+919876543210', 'email' => null]);
+
+    postJson("api/v1/payments/{$payment->id}/send", ['body' => 'Thanks {CONTACT_DISPLAY_NAME}, payment {PAYMENT_NUMBER}.'])
+        ->assertOk()
+        ->assertJson(['success' => true]);
+
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send/file'));
+    Mail::assertNothingSent();
+});
+
+test('the receipt dialog says so when the customer cannot be reached on WhatsApp', function () {
+    Mail::fake();
+    $payment = Payment::factory()->create();
+    $payment->customer->update(['phone' => null]);
+
+    postJson("api/v1/payments/{$payment->id}/send", ['body' => 'Hello'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.payment.0', 'payment_send_no_whatsapp');
+
+    Mail::assertNothingSent();
 });

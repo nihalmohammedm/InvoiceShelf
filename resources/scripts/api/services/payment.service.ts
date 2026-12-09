@@ -70,11 +70,6 @@ export const paymentService = {
     return data
   },
 
-  async sendPreview(id: number, params?: Record<string, unknown>): Promise<ApiResponse<string>> {
-    const { data } = await client.get(`${API.PAYMENTS}/${id}/send/preview`, { params })
-    return data
-  },
-
   async getNextNumber(params?: { key?: string }): Promise<NextNumberResponse> {
     const { data } = await client.get(API.NEXT_NUMBER, { params: { key: 'payment', ...params } })
     return data

@@ -17,11 +17,13 @@ use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use App\Support\PublicToken;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class PaymentService implements PaymentPdfDataProvider
 {
@@ -33,6 +35,7 @@ class PaymentService implements PaymentPdfDataProvider
         private readonly PaymentExchangeRateRecorder $paymentExchangeRateRecorder,
         private readonly PaymentEmailSender $paymentEmailSender,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly WhatsAppDelivery $whatsApp,
     ) {}
 
     /**
@@ -168,6 +171,44 @@ class PaymentService implements PaymentPdfDataProvider
         ];
 
         return $data;
+    }
+
+    /**
+     * Send a receipt from the dialog: WhatsApp to the customer's phone, the
+     * message defaulting to the company's receipt text. An explicit `to` still
+     * goes by email.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException when the customer cannot be reached on WhatsApp, or WhatsApp fails
+     */
+    public function sendFromDialog(Payment $payment, array $data): array
+    {
+        $payment->loadMissing('customer');
+        $byEmail = filled($data['to'] ?? null);
+
+        if (! $byEmail && ! $this->whatsApp->canReach($payment->customer?->toArray())) {
+            throw ValidationException::withMessages(['payment' => ['payment_send_no_whatsapp']]);
+        }
+
+        $data['body'] = filled($data['body'] ?? null)
+            ? $data['body']
+            : (string) CompanySetting::getSetting('payment_mail_body', $payment->company_id);
+        $data['subject'] = filled($data['subject'] ?? null) ? $data['subject'] : 'Payment {PAYMENT_NUMBER}';
+        $data['from'] = filled($data['from'] ?? null) ? $data['from'] : (string) (config('mail.from.address') ?: 'whatsapp');
+
+        try {
+            return $this->send($payment, $data);
+        } catch (RuntimeException $error) {
+            if ($byEmail) {
+                throw $error;
+            }
+
+            report($error);
+
+            throw ValidationException::withMessages(['payment' => ['payment_send_failed']]);
+        }
     }
 
     public function send(Payment $payment, array $data): array

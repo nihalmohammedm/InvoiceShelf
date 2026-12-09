@@ -77,7 +77,6 @@ test('the receivables domain preserves company payment routes and middleware', f
         'GET|HEAD api/v1/payment-methods/{payment_method}',
         'GET|HEAD api/v1/payments',
         'GET|HEAD api/v1/payments/{payment}',
-        'GET|HEAD api/v1/payments/{payment}/send/preview',
         'POST api/v1/customers/{customer}/credit-allocations',
         'POST api/v1/payment-methods',
         'POST api/v1/payments',

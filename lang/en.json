@@ -881,6 +881,9 @@
     "confirm_mark_as_sent": "This estimate will be marked as sent",
     "confirm_send_payment": "This payment will be sent via email to the customer",
     "send_payment_successfully": "Payment sent successfully",
+    "payment_sent_successfully": "Payment receipt sent successfully",
+    "send_whatsapp_to": "The payment receipt PDF and this message go to {name} on WhatsApp ({phone}).",
+    "send_no_phone": "This customer has no phone number saved, so there is nowhere to send the receipt.",
     "something_went_wrong": "something went wrong",
     "confirm_delete": "You will not be able to recover this Payment | You will not be able to recover these Payments",
     "created_message": "Payment created successfully",
@@ -2407,6 +2410,8 @@
     "invoice_reminder_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, so there is nowhere to send a reminder.",
     "invoice_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, so the invoice cannot be sent.",
     "invoice_send_failed": "The invoice could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
+    "payment_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, so the receipt cannot be sent.",
+    "payment_send_failed": "The receipt could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "invoice_reminder_failed": "The reminder could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden."
   },
