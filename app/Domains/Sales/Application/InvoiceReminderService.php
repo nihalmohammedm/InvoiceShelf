@@ -2,14 +2,12 @@
 
 namespace App\Domains\Sales\Application;
 
-use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
-use App\Domains\Sales\Contracts\InvoiceEmailSender;
 use App\Domains\Sales\Events\InvoiceReminderSent;
+use App\Domains\Sales\Mail\SendInvoiceMail;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceReminder;
-use App\Platform\Mail\Contracts\MailConfigurator;
 use App\Platform\WhatsApp\WhatsAppDelivery;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,12 +16,13 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Payment reminders: emails to customers about invoices they have not paid,
- * on the days the company chose around the due date, or sent by hand.
+ * Payment reminders: WhatsApp messages to customers about invoices they have
+ * not paid, on the days the company chose around the due date, or sent by hand.
  *
- * A reminder goes out through the same path as the invoice itself (the
- * company's mail server, a fresh public link, the PDF when asked for), and
- * never changes the invoice's status. Each scheduled one is sent once.
+ * A reminder goes to the customer's WhatsApp number only, never by email: the
+ * message carries a fresh public link, the payment link when there is one and
+ * the PDF when asked for. It never changes the invoice's status. Each
+ * scheduled one is sent once.
  */
 class InvoiceReminderService
 {
@@ -34,7 +33,7 @@ class InvoiceReminderService
     public const CATCH_UP_DAYS = 2;
 
     /**
-     * A scheduled reminder whose email failed is tried again on a later run,
+     * A scheduled reminder that failed to send is tried again on a later run,
      * this many times in all, at least RETRY_AFTER_HOURS apart, while it is
      * still within the catch-up window.
      */
@@ -44,8 +43,7 @@ class InvoiceReminderService
 
     public function __construct(
         private readonly InvoiceService $invoiceService,
-        private readonly InvoiceEmailSender $emailSender,
-        private readonly MailConfigurator $mailConfigurator,
+        private readonly WhatsAppDelivery $whatsApp,
         private readonly InvoicePaymentLinks $paymentLinks,
     ) {}
 
@@ -110,12 +108,12 @@ class InvoiceReminderService
      * Send a reminder now, whatever the schedule says.
      *
      * @throws ValidationException when the invoice is not one to remind about,
-     *                             or the email could not be sent (the failure stays in the history)
+     *                             or the message could not be sent (the failure stays in the history)
      */
     public function sendNow(Invoice $invoice, ?User $by = null): InvoiceReminder
     {
         $this->ensure($this->isRemindable($invoice), 'invoice_reminder_not_due');
-        $this->ensure($this->canDeliver($invoice), 'invoice_reminder_no_email');
+        $this->ensure($this->canDeliver($invoice), 'invoice_reminder_no_whatsapp');
 
         $settings = ReminderSettings::for((int) $invoice->company_id);
         $reminder = $invoice->reminders()->create([
@@ -267,7 +265,7 @@ class InvoiceReminderService
         }
 
         if (! $this->canDeliver($invoice)) {
-            $reminder->update(['status' => InvoiceReminder::STATUS_SKIPPED, 'error' => 'invoice_reminder_no_email']);
+            $reminder->update(['status' => InvoiceReminder::STATUS_SKIPPED, 'error' => 'invoice_reminder_no_whatsapp']);
 
             return false;
         }
@@ -276,13 +274,12 @@ class InvoiceReminderService
     }
 
     /**
-     * Whether a reminder has somewhere to go: an email address, or a phone
-     * number WhatsApp delivery would use.
+     * Whether a reminder has somewhere to go: WhatsApp is set up and turned
+     * on for the company, and the customer has a phone number it can use.
      */
-    private function canDeliver(Invoice $invoice): bool
+    public function canDeliver(Invoice $invoice): bool
     {
-        return (bool) $invoice->customer?->email
-            || app(WhatsAppDelivery::class)->canReach($invoice->customer?->toArray());
+        return $this->whatsApp->canReach($invoice->customer?->toArray());
     }
 
     /**
@@ -307,33 +304,32 @@ class InvoiceReminderService
     }
 
     /**
-     * Email the reminder and note how it went. A mail server that is down
-     * marks this reminder failed and leaves the others to go ahead.
+     * Send the reminder on WhatsApp and note how it went. A WhatsApp server
+     * that is down marks this reminder failed and leaves the others to go ahead.
      */
     private function deliver(Invoice $invoice, ReminderSettings $settings, InvoiceReminder $reminder): bool
     {
         try {
-            $this->mailConfigurator->applyCompanyConfig($invoice->company_id);
-
-            $this->emailSender->send([
-                'from' => config('mail.from.address'),
-                'to' => $invoice->customer->email,
-                'subject' => $invoice->getEmailString($settings->subject),
+            $sent = $this->whatsApp->deliver([
+                // These two only label the public link's log entry.
+                'from' => 'whatsapp',
+                'subject' => $invoice->getEmailString('Reminder: invoice {INVOICE_NUMBER}'),
                 'body' => $invoice->getEmailString($settings->body),
                 'invoice' => $invoice->toArray(),
                 'customer' => $invoice->customer->toArray(),
-                'company' => Company::query()->find($invoice->company_id),
                 'attach' => $this->invoiceService->attachment($invoice, $settings->attachPdf),
                 'payment_link' => $this->paymentLinks->forInvoice($invoice),
-            ], false);
+            ], fn (array $payload): string => (new SendInvoiceMail($payload))->publicUrl());
         } catch (Throwable $error) {
             report($error);
-            $reminder->update(['status' => InvoiceReminder::STATUS_FAILED, 'error' => mb_substr($error->getMessage(), 0, 250)]);
+            $sent = false;
+        }
+
+        if (! $sent) {
+            $reminder->update(['status' => InvoiceReminder::STATUS_FAILED, 'error' => 'invoice_reminder_failed']);
 
             return false;
         }
-
-        $reminder->update(['email_log_id' => $invoice->emailLogs()->latest('id')->value('id')]);
 
         InvoiceReminderSent::dispatch((int) $invoice->id, (int) $invoice->company_id, $reminder->offset_days);
 

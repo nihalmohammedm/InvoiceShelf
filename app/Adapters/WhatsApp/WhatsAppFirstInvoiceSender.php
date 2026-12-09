@@ -11,7 +11,7 @@ use App\Platform\WhatsApp\WhatsAppDelivery;
 use RuntimeException;
 
 /**
- * Sends invoices (and credit notes) and payment reminders over WhatsApp when
+ * Sends invoices (and credit notes) over WhatsApp when
  * the company turned that on and the customer has a phone number; otherwise,
  * or when WhatsApp fails, by email as before.
  */

@@ -14,9 +14,8 @@ final class ReminderSettings
 
     public const DEFAULT_SEND_HOUR = 9;
 
-    public const DEFAULT_SUBJECT = 'Reminder: invoice {INVOICE_NUMBER}';
-
-    public const DEFAULT_BODY = 'Hello {CONTACT_DISPLAY_NAME},<br><br>This is a friendly reminder that invoice <b>{INVOICE_NUMBER}</b> from <b>{COMPANY_NAME}</b> was due on {INVOICE_DUE_DATE}. <b>{INVOICE_DUE_AMOUNT}</b> is still open.<br><br>If you have already paid, please ignore this message. Thank you!';
+    /** Plain text: WhatsApp shows no formatting beyond its own, so HTML is stripped. */
+    public const DEFAULT_BODY = "Hello {CONTACT_DISPLAY_NAME},\n\nThis is a friendly reminder that invoice {INVOICE_NUMBER} from {COMPANY_NAME} was due on {INVOICE_DUE_DATE}. {INVOICE_DUE_AMOUNT} is still open.\n\nIf you have already paid, please ignore this message. Thank you!";
 
     /** The furthest before or after the due date a reminder may be scheduled. */
     public const MAX_OFFSET = 365;
@@ -27,7 +26,6 @@ final class ReminderSettings
         'reminders_enabled',
         'reminders_offsets',
         'reminders_send_hour',
-        'reminders_subject',
         'reminders_body',
         'reminders_attach_pdf',
     ];
@@ -39,7 +37,6 @@ final class ReminderSettings
         public readonly bool $enabled,
         public readonly array $offsets,
         public readonly int $sendHour,
-        public readonly string $subject,
         public readonly string $body,
         public readonly bool $attachPdf,
     ) {}
@@ -54,7 +51,6 @@ final class ReminderSettings
             enabled: ($stored['reminders_enabled'] ?? 'NO') === 'YES',
             offsets: is_array($offsets) ? self::normalise($offsets) : self::DEFAULT_OFFSETS,
             sendHour: is_numeric($hour) ? max(0, min(23, (int) $hour)) : self::DEFAULT_SEND_HOUR,
-            subject: (string) (($stored['reminders_subject'] ?? '') ?: self::DEFAULT_SUBJECT),
             body: (string) (($stored['reminders_body'] ?? '') ?: self::DEFAULT_BODY),
             attachPdf: ($stored['reminders_attach_pdf'] ?? 'NO') === 'YES',
         );
@@ -63,7 +59,7 @@ final class ReminderSettings
     /**
      * Store the given values; anything left out keeps its current value.
      *
-     * @param  array{enabled?: bool, offsets?: list<int>, send_hour?: int, subject?: string, body?: string, attach_pdf?: bool}  $values
+     * @param  array{enabled?: bool, offsets?: list<int>, send_hour?: int, body?: string, attach_pdf?: bool}  $values
      */
     public static function save(int $companyId, array $values): void
     {
@@ -77,9 +73,6 @@ final class ReminderSettings
         }
         if (array_key_exists('send_hour', $values)) {
             $settings['reminders_send_hour'] = (int) $values['send_hour'];
-        }
-        if (array_key_exists('subject', $values)) {
-            $settings['reminders_subject'] = (string) $values['subject'];
         }
         if (array_key_exists('body', $values)) {
             $settings['reminders_body'] = (string) $values['body'];
@@ -102,7 +95,6 @@ final class ReminderSettings
             'enabled' => $this->enabled,
             'offsets' => $this->offsets,
             'send_hour' => $this->sendHour,
-            'subject' => $this->subject,
             'body' => $this->body,
             'attach_pdf' => $this->attachPdf,
         ];

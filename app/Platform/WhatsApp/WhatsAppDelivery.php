@@ -7,7 +7,7 @@ use Throwable;
 
 /**
  * Sends a document message (invoice, estimate, receipt, reminder) over
- * WhatsApp instead of email, when the company has turned that on and the
+ * WhatsApp instead of email (payment reminders never fall back to email), when the company has turned that on and the
  * customer has a phone number.
  *
  * It takes the same payload the mail senders get, so the message is the

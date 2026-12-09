@@ -6,14 +6,14 @@ use App\Domains\Sales\Application\InvoiceReminderService;
 use Illuminate\Console\Command;
 
 /**
- * Hourly: email the payment reminders that have come due, in each company
+ * Hourly: send the payment reminders on WhatsApp that have come due, in each company
  * once its local time reaches the hour it chose.
  */
 class SendInvoiceReminders extends Command
 {
     protected $signature = 'invoices:send-reminders';
 
-    protected $description = 'Email customers the payment reminders that are due';
+    protected $description = 'Send customers the payment reminders that are due on WhatsApp';
 
     public function handle(InvoiceReminderService $reminders): int
     {

@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
       <h2 class="font-semibold text-section text-heading">{{ $t('reminders.card_title') }}</h2>
       <BaseButton
-        v-if="canSend && reminders.remindable && reminders.has_email"
+        v-if="canSend && reminders.remindable && reminders.can_whatsapp"
         variant="primary-outline"
         size="sm"
         :loading="sending"
@@ -29,7 +29,7 @@
         </router-link>
       </p>
       <p v-else-if="reminders.customer_paused" class="text-muted">{{ $t('reminders.customer_paused') }}</p>
-      <p v-else-if="!reminders.has_email" class="text-muted">{{ $t('reminders.no_email') }}</p>
+      <p v-else-if="!reminders.can_whatsapp" class="text-muted">{{ $t('reminders.no_whatsapp') }}</p>
       <template v-else>
         <BaseSwitchSection
           :model-value="reminders.paused"

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One payment reminder for an invoice: sent, skipped (the customer has no
- * address) or failed. A scheduled one names its offset from the due date and
+ * WhatsApp number) or failed. A scheduled one names its offset from the due date and
  * exists once per invoice; one sent by hand has none.
  */
 class InvoiceReminder extends Model

@@ -6,14 +6,12 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Sales\Application\InvoiceReminderService;
 use App\Domains\Sales\Application\ReminderSettings;
-use App\Domains\Sales\Contracts\InvoiceEmailSender;
-use App\Domains\Sales\Mail\SendInvoiceMail;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceReminder;
-use App\Platform\Mail\Models\EmailLog;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
@@ -30,9 +28,25 @@ beforeEach(function () {
     $this->usd = (int) Currency::query()->where('code', 'USD')->value('id');
     CompanySetting::setSettings(['currency' => $this->usd, 'time_zone' => 'UTC'], $this->companyId);
     ReminderSettings::save($this->companyId, ['enabled' => true]);
-    $this->customer = Customer::factory()->create(['company_id' => $this->companyId, 'currency_id' => $this->usd, 'email' => 'pay@globex.test', 'name' => 'Globex']);
+    $this->customer = Customer::factory()->create([
+        'company_id' => $this->companyId,
+        'currency_id' => $this->usd,
+        'email' => 'pay@globex.test',
+        'phone' => '+919876543210',
+        'name' => 'Globex',
+    ]);
+
+    // Reminders go out on WhatsApp only: a GOWA server, WhatsApp turned on for the company.
+    config(['services.gowa.url' => 'http://gowa.test']);
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $this->companyId);
 
     Mail::fake();
+
+    // GOWA answers from a per-test queue, then with success. (Http::fake keeps the
+    // first stub that matches, so a test cannot add a second one.)
+    $this->gowaQueue = [];
+    $this->gowaDefault = Http::response(['code' => 'SUCCESS']);
+    Http::fake(['gowa.test/*' => fn () => array_shift($this->gowaQueue) ?? $this->gowaDefault]);
 });
 
 afterEach(fn () => Carbon::setTestNow());
@@ -57,6 +71,26 @@ function unpaidInvoice($test, string $dueDate, array $attributes = []): Invoice
     ]);
 }
 
+/**
+ * The WhatsApp messages GOWA was asked to send, oldest first.
+ *
+ * @return list<array{phone: string, text: string}>
+ */
+function whatsAppMessages(): array
+{
+    return Http::recorded()
+        ->map(fn (array $pair) => $pair[0])
+        ->filter(fn ($request) => str_contains($request->url(), '/send/'))
+        ->map(function ($request) {
+            $data = collect($request->data());
+            $field = fn (string $name) => $data->firstWhere('name', $name)['contents'] ?? $data->get($name);
+
+            return ['phone' => (string) $field('phone'), 'text' => (string) ($field('message') ?? $field('caption'))];
+        })
+        ->values()
+        ->all();
+}
+
 function runReminders(string $at): int
 {
     Carbon::setTestNow($at);
@@ -75,7 +109,8 @@ test('reminders go out on the scheduled days around the due date, once each', fu
         ->and(runReminders('2026-06-17 10:00:00'))->toBe(1); // a week after
 
     expect($invoice->reminders()->orderBy('offset_days')->pluck('offset_days')->all())->toBe([-3, 1, 7]);
-    Mail::assertSent(SendInvoiceMail::class, 3);
+    expect(whatsAppMessages())->toHaveCount(3);
+    Mail::assertNothingSent();
 });
 
 test('nothing goes out before the send hour, in the company time zone', function () {
@@ -112,49 +147,71 @@ test('a paused invoice, a paused customer, a draft, a paid invoice and a switche
     Mail::assertNothingSent();
 });
 
-test('a customer with no email is skipped once and not tried again', function () {
-    $this->customer->update(['email' => null]);
+test('a customer with no phone number is skipped once and not tried again, and is never emailed', function () {
+    $this->customer->update(['phone' => null]);
     $invoice = unpaidInvoice($this, '2026-06-10');
 
     runReminders('2026-06-11 10:00:00');
     runReminders('2026-06-11 11:00:00');
 
-    expect($invoice->reminders()->pluck('status')->all())->toBe([InvoiceReminder::STATUS_SKIPPED]);
+    expect($invoice->reminders()->get()->map->only(['status', 'error'])->all())
+        ->toBe([['status' => InvoiceReminder::STATUS_SKIPPED, 'error' => 'invoice_reminder_no_whatsapp']]);
+    expect(whatsAppMessages())->toBe([]);
     Mail::assertNothingSent();
 });
 
-test('the email names the amount still open after a part payment, with a working link', function () {
+test('with WhatsApp Delivery off nothing is sent, not even an email', function () {
+    CompanySetting::setSettings(['whatsapp_enabled' => 'NO'], $this->companyId);
+    $invoice = unpaidInvoice($this, '2026-06-10');
+
+    expect(runReminders('2026-06-11 10:00:00'))->toBe(0)
+        ->and($invoice->reminders()->sole()->status)->toBe(InvoiceReminder::STATUS_SKIPPED);
+    expect(whatsAppMessages())->toBe([]);
+    Mail::assertNothingSent();
+});
+
+test('the reminder is a WhatsApp message to the customer\'s number, with the PDF only when asked for', function () {
+    $invoice = unpaidInvoice($this, '2026-06-10');
+
+    runReminders('2026-06-11 10:00:00');
+
+    $messages = whatsAppMessages();
+    expect($messages)->toHaveCount(1)
+        ->and($messages[0]['phone'])->toBe('919876543210@s.whatsapp.net')
+        ->and($messages[0]['text'])->toContain($invoice->invoice_number);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send/message'));
+    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/send/file'));
+
+    ReminderSettings::save($this->companyId, ['attach_pdf' => true]);
+    $second = unpaidInvoice($this, '2026-06-10');
+
+    runReminders('2026-06-11 11:00:00');
+
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send/file'));
+});
+
+test('the message names the amount still open after a part payment, with a working link', function () {
     ReminderSettings::save($this->companyId, [
-        'subject' => 'Invoice {INVOICE_NUMBER}: {INVOICE_DUE_AMOUNT} due {UNKNOWN}',
-        'body' => 'Paid {INVOICE_PAID_AMOUNT} of {INVOICE_TOTAL}, {INVOICE_DAYS_OVERDUE} days late.',
+        'body' => 'Paid {INVOICE_PAID_AMOUNT} of {INVOICE_TOTAL}, {INVOICE_DAYS_OVERDUE} days late, {UNKNOWN}.',
     ]);
     $invoice = unpaidInvoice($this, '2026-06-10', ['paid_status' => Invoice::STATUS_PARTIALLY_PAID, 'due_amount' => 2500]);
 
     runReminders('2026-06-17 10:00:00');
 
-    Mail::assertSent(SendInvoiceMail::class, function (SendInvoiceMail $mail) use ($invoice) {
-        $mail->build();
+    $text = whatsAppMessages()[0]['text'];
+    expect($text)->toStartWith('Paid $75.00 of $100.00, 7 days late, .');
 
-        return $mail->hasTo('pay@globex.test')
-            && $mail->data['subject'] === "Invoice {$invoice->invoice_number}: \$25.00 due "
-            && $mail->data['body'] === 'Paid $75.00 of $100.00, 7 days late.'
-            && $mail->data['attach']['data'] === null;
-    });
-
-    // Faked mail is built by the assertion above, which is when the log and
-    // its link token are written.
-    $log = EmailLog::query()->where('mailable_id', $invoice->id)->latest('id')->firstOrFail();
-    $this->getJson('/customer/invoices/'.$log->token)->assertOk();
+    preg_match('#/customer/invoices/view/(\S+)#', $text, $link);
+    expect($link)->not->toBeEmpty();
+    $this->getJson('/customer/invoices/'.$link[1])->assertOk();
     expect($invoice->fresh()->status)->toBe(Invoice::STATUS_SENT);
+    Mail::assertNothingSent();
 });
 
-test('a mail failure marks that reminder failed and the next invoice still goes', function () {
+test('a WhatsApp failure marks that reminder failed and the next invoice still goes', function () {
     $first = unpaidInvoice($this, '2026-06-10');
     $second = unpaidInvoice($this, '2026-06-10');
-    $sender = Mockery::mock(InvoiceEmailSender::class);
-    $sender->shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP is down'));
-    $sender->shouldReceive('send')->once();
-    app()->instance(InvoiceEmailSender::class, $sender);
+    $this->gowaQueue = [Http::response('down', 500)];
 
     expect(runReminders('2026-06-11 10:00:00'))->toBe(1);
 
@@ -162,12 +219,9 @@ test('a mail failure marks that reminder failed and the next invoice still goes'
     expect($statuses)->toBe([$first->id => InvoiceReminder::STATUS_FAILED, $second->id => InvoiceReminder::STATUS_SENT]);
 });
 
-test('a failed reminder goes out on a later run once the mail server is back', function () {
+test('a failed reminder goes out on a later run once WhatsApp is back', function () {
     $invoice = unpaidInvoice($this, '2026-06-10');
-    $sender = Mockery::mock(InvoiceEmailSender::class);
-    $sender->shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP is down'));
-    $sender->shouldReceive('send')->once();
-    app()->instance(InvoiceEmailSender::class, $sender);
+    $this->gowaQueue = [Http::response('down', 500)];
 
     expect(runReminders('2026-06-11 10:00:00'))->toBe(0)
         ->and(runReminders('2026-06-11 11:00:00'))->toBe(0) // too soon to try again
@@ -179,9 +233,7 @@ test('a failed reminder goes out on a later run once the mail server is back', f
 
 test('a reminder that keeps failing is tried three times at most', function () {
     $invoice = unpaidInvoice($this, '2026-06-10');
-    $sender = Mockery::mock(InvoiceEmailSender::class);
-    $sender->shouldReceive('send')->times(3)->andThrow(new RuntimeException('SMTP is down'));
-    app()->instance(InvoiceEmailSender::class, $sender);
+    $this->gowaDefault = Http::response('down', 500);
 
     foreach (['2026-06-11 10:00:00', '2026-06-11 16:00:00', '2026-06-11 22:00:00', '2026-06-12 10:00:00'] as $at) {
         expect(runReminders($at))->toBe(0);
@@ -189,13 +241,13 @@ test('a reminder that keeps failing is tried three times at most', function () {
 
     expect($invoice->reminders()->sole()->only(['status', 'attempts']))
         ->toBe(['status' => InvoiceReminder::STATUS_FAILED, 'attempts' => 3]);
+    expect(whatsAppMessages())->toHaveCount(3);
+    Mail::assertNothingSent();
 });
 
-test('a reminder sent by hand says so when the email fails, and keeps it in the history', function () {
+test('a reminder sent by hand says so when WhatsApp fails, and keeps it in the history', function () {
     $invoice = unpaidInvoice($this, '2026-06-10');
-    $sender = Mockery::mock(InvoiceEmailSender::class);
-    $sender->shouldReceive('send')->once()->andThrow(new RuntimeException('SMTP is down'));
-    app()->instance(InvoiceEmailSender::class, $sender);
+    $this->gowaDefault = Http::response('down', 500);
 
     $this->postJson("/api/v1/invoices/{$invoice->id}/reminders")
         ->assertUnprocessable()
@@ -203,6 +255,19 @@ test('a reminder sent by hand says so when the email fails, and keeps it in the 
 
     $this->getJson("/api/v1/invoices/{$invoice->id}/reminders")
         ->assertJsonPath('data.history.0.status', InvoiceReminder::STATUS_FAILED);
+    Mail::assertNothingSent();
+});
+
+test('a reminder cannot be sent by hand to a customer WhatsApp cannot reach', function () {
+    $this->customer->update(['phone' => null]);
+    $invoice = unpaidInvoice($this, '2026-06-10');
+
+    $this->postJson("/api/v1/invoices/{$invoice->id}/reminders")
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.invoice.0', 'invoice_reminder_no_whatsapp');
+
+    $this->getJson("/api/v1/invoices/{$invoice->id}/reminders")->assertJsonPath('data.can_whatsapp', false);
+    Mail::assertNothingSent();
 });
 
 test('staff can see, pause and send reminders for an invoice', function () {
@@ -212,6 +277,7 @@ test('staff can see, pause and send reminders for an invoice', function () {
     $this->getJson("/api/v1/invoices/{$invoice->id}/reminders")
         ->assertOk()
         ->assertJsonPath('data.enabled', true)
+        ->assertJsonPath('data.can_whatsapp', true)
         ->assertJsonPath('data.paused', false)
         ->assertJsonPath('data.next', ['date' => '2026-06-11', 'offset' => 1])
         ->assertJsonPath('data.history', []);
@@ -229,7 +295,8 @@ test('staff can see, pause and send reminders for an invoice', function () {
         ->assertJsonPath('data.next', null);
 
     expect(runReminders('2026-06-11 11:00:00'))->toBe(0);
-    Mail::assertSent(SendInvoiceMail::class, 2);
+    expect(whatsAppMessages())->toHaveCount(2);
+    Mail::assertNothingSent();
 });
 
 test('a reminder cannot be sent for a draft or a paid invoice', function () {
@@ -257,7 +324,8 @@ test('the owner edits the reminder settings, and the days are checked', function
     $this->getJson('/api/v1/company/payment-reminders')
         ->assertOk()
         ->assertJsonPath('data.offsets', [-3, 1, 7, 14])
-        ->assertJsonPath('data.send_hour', 9);
+        ->assertJsonPath('data.send_hour', 9)
+        ->assertJsonMissingPath('data.subject');
 
     $this->putJson('/api/v1/company/payment-reminders', ['offsets' => [30, -1, 5], 'send_hour' => 7, 'attach_pdf' => true])
         ->assertOk()

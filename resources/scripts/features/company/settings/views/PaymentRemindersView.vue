@@ -150,13 +150,10 @@ async function save(): Promise<void> {
       <BaseDivider />
 
       <section class="space-y-4">
-        <h3 class="text-sm font-semibold text-heading">{{ $t('reminders.email') }}</h3>
+        <h3 class="text-sm font-semibold text-heading">{{ $t('reminders.whatsapp') }}</h3>
+        <p class="text-sm text-muted">{{ $t('reminders.whatsapp_help') }}</p>
 
-        <BaseInputGroup :label="$t('reminders.subject')" required>
-          <BaseInput v-model="form.subject" type="text" />
-        </BaseInputGroup>
-
-        <BaseInputGroup :label="$t('reminders.body')" required>
+        <BaseInputGroup :label="$t('reminders.body')" :help-text="$t('reminders.body_help')" required>
           <BaseCustomInput v-model="form.body" :fields="['customer', 'company', 'invoice']" />
         </BaseInputGroup>
 

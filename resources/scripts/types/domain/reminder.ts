@@ -3,7 +3,6 @@ export interface ReminderSettings {
   enabled: boolean
   offsets: number[]
   send_hour: number
-  subject: string
   body: string
   attach_pdf: boolean
 }
@@ -26,7 +25,7 @@ export interface InvoiceReminders {
   remindable: boolean
   paused: boolean
   customer_paused: boolean
-  has_email: boolean
+  can_whatsapp: boolean
   next: { date: string; offset: number } | null
   history: InvoiceReminderEntry[]
 }

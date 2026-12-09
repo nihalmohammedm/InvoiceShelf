@@ -15,6 +15,7 @@ use App\Platform\Mail\Contracts\EmailLogWriter;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 
@@ -208,6 +209,10 @@ test('the invoice email has a Pay Online button', function () {
 
 test('a payment reminder carries the link too', function () {
     Mail::fake();
+    Http::fake(['gowa.test/*' => Http::response(['code' => 'SUCCESS'])]);
+    config(['services.gowa.url' => 'http://gowa.test']);
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES'], $this->companyId);
+    $this->customer->update(['phone' => '+919876543210']);
     setCompanyPaymentLink($this, PAYMENT_TEMPLATE_LINK);
     ReminderSettings::save($this->companyId, ['enabled' => true]);
     invoiceWithBalance($this, ['due_date' => '2026-06-10', 'sent' => true]);
@@ -215,7 +220,9 @@ test('a payment reminder carries the link too', function () {
     Carbon::setTestNow('2026-06-11 10:00:00');
     expect(app(InvoiceReminderService::class)->sendDue(CarbonImmutable::now()))->toBe(1);
 
-    Mail::assertSent(SendInvoiceMail::class, fn (SendInvoiceMail $mail) => $mail->data['payment_link'] === PAYMENT_FILLED_LINK);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send/message')
+        && str_contains(collect($request->data())->get('message', ''), PAYMENT_FILLED_LINK));
+    Mail::assertNothingSent();
 });
 
 test('the customer gets the filled link on the public page and in the portal', function () {

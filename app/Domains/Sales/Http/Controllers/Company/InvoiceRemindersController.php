@@ -57,7 +57,7 @@ class InvoiceRemindersController extends Controller
             'remindable' => $this->reminders->isRemindable($invoice),
             'paused' => (bool) $invoice->reminders_paused,
             'customer_paused' => (bool) $invoice->customer?->reminders_paused,
-            'has_email' => (bool) $invoice->customer?->email,
+            'can_whatsapp' => $this->reminders->canDeliver($invoice),
             'next' => $this->reminders->next($invoice),
             'history' => $invoice->reminders()->latest('id')->limit(50)->get()
                 ->map(fn (InvoiceReminder $reminder): array => [
