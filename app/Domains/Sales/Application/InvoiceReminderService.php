@@ -44,7 +44,6 @@ class InvoiceReminderService
     public function __construct(
         private readonly InvoiceService $invoiceService,
         private readonly WhatsAppDelivery $whatsApp,
-        private readonly InvoicePaymentLinks $paymentLinks,
     ) {}
 
     /**
@@ -318,7 +317,6 @@ class InvoiceReminderService
                 'invoice' => $invoice->toArray(),
                 'customer' => $invoice->customer->toArray(),
                 'attach' => $this->invoiceService->attachment($invoice, $settings->attachPdf),
-                'payment_link' => $this->paymentLinks->forInvoice($invoice),
             ], fn (array $payload): string => (new SendInvoiceMail($payload))->publicUrl());
         } catch (Throwable $error) {
             report($error);

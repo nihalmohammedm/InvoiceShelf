@@ -3,10 +3,8 @@
 namespace App\Domains\Accounts\Http\Requests;
 
 use App\Domains\Accounts\Application\MemberVisibleSettings;
-use App\Domains\Sales\Application\InvoicePaymentLinks;
 use App\Domains\Sales\Application\UpiPayments;
 use App\Platform\WhatsApp\WhatsAppDelivery;
-use App\Rules\PaymentLink;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -55,8 +53,6 @@ class UpdateSettingsRequest extends FormRequest
             'settings.bank_details' => ['nullable', 'string', 'max:1000'],
             'settings.'.UpiPayments::ID_SETTING => ['nullable', 'string', 'regex:'.UpiPayments::ID_PATTERN],
             'settings.'.UpiPayments::NAME_SETTING => ['nullable', 'string', 'max:100'],
-            'settings.'.InvoicePaymentLinks::SETTING => ['nullable', 'string', 'max:'.InvoicePaymentLinks::MAX_LENGTH, new PaymentLink],
-            'settings.'.InvoicePaymentLinks::QR_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
         ];
     }
 
@@ -66,8 +62,6 @@ class UpdateSettingsRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'settings.'.InvoicePaymentLinks::SETTING => 'payment link',
-            'settings.'.InvoicePaymentLinks::QR_SETTING => 'QR code setting',
             'settings.'.WhatsAppDelivery::COUNTRY_CODE_SETTING => 'WhatsApp country code',
             'settings.'.UpiPayments::ID_SETTING => 'UPI ID',
             'settings.'.UpiPayments::NAME_SETTING => 'UPI payee name',
@@ -97,15 +91,15 @@ class UpdateSettingsRequest extends FormRequest
     }
 
     /**
-     * An emptied payment link or PDF filename format arrives as null
+     * An emptied PDF filename format or bank details arrives as null
      * (ConvertEmptyStringsToNull), and a setting cannot hold null, so it is
-     * stored as an empty string: no link, and PDFs named by their number.
+     * stored as an empty string: PDFs named by their number, no bank details.
      */
     protected function passedValidation(): void
     {
         $settings = $this->input('settings');
 
-        foreach ([InvoicePaymentLinks::SETTING, 'pdf_filename_format', 'bank_details', WhatsAppDelivery::COUNTRY_CODE_SETTING, UpiPayments::ID_SETTING, UpiPayments::NAME_SETTING] as $option) {
+        foreach (['pdf_filename_format', 'bank_details', WhatsAppDelivery::COUNTRY_CODE_SETTING, UpiPayments::ID_SETTING, UpiPayments::NAME_SETTING] as $option) {
             if (array_key_exists($option, $settings) && $settings[$option] === null) {
                 $settings[$option] = '';
             }

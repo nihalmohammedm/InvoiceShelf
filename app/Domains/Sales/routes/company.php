@@ -14,7 +14,6 @@ use Illuminate\Support\Facades\Route;
 Route::get('/next-number', [SerialNumberController::class, 'nextNumber']);
 Route::get('/number-placeholders', [SerialNumberController::class, 'placeholders']);
 
-Route::get('/invoices/{invoice}/send/preview', [InvoicesController::class, 'sendPreview']);
 Route::post('/invoices/{invoice}/send', [InvoicesController::class, 'send']);
 Route::post('/invoices/{invoice}/clone', [InvoicesController::class, 'clone']);
 Route::post('/invoices/{invoice}/convert-to-estimate', [InvoicesController::class, 'convertToEstimate']);

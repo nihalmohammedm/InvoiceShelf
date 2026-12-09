@@ -13,6 +13,8 @@ use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Taxation\Models\Tax;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
@@ -870,3 +872,54 @@ test('the other retrospective edit modes still allow editing a sent unpaid invoi
         ->assertOk()
         ->assertJsonPath('data.allow_edit', true);
 })->with(['allow', 'disable_on_invoice_partial_paid', 'disable_on_invoice_paid']);
+
+test('the send dialog sends only a message, and it goes to the customer on WhatsApp', function () {
+    Mail::fake();
+    Http::fake(['gowa.test/*' => Http::response(['code' => 'SUCCESS'])]);
+    config(['services.gowa.url' => 'http://gowa.test']);
+    $invoice = Invoice::factory()->hasItems(1)->create(['status' => Invoice::STATUS_DRAFT]);
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $invoice->company_id);
+    $invoice->customer->update(['phone' => '+919876543210', 'email' => null]);
+
+    postJson("api/v1/invoices/{$invoice->id}/send", ['body' => 'Hello {CONTACT_DISPLAY_NAME}, invoice {INVOICE_NUMBER}.'])
+        ->assertOk()
+        ->assertJson(['success' => true]);
+
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send/file'));
+    Mail::assertNothingSent();
+    expect($invoice->fresh()->status)->toBe(Invoice::STATUS_SENT);
+});
+
+test('the send dialog says so when the customer cannot be reached on WhatsApp', function () {
+    Mail::fake();
+    $invoice = Invoice::factory()->hasItems(1)->create();
+    $invoice->customer->update(['phone' => null]);
+
+    postJson("api/v1/invoices/{$invoice->id}/send", ['body' => 'Hello'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.invoice.0', 'invoice_send_no_whatsapp');
+
+    Mail::assertNothingSent();
+});
+
+test('the send dialog reports a WhatsApp failure and leaves the invoice as it was', function () {
+    Mail::fake();
+    Http::fake(['gowa.test/*' => Http::response('down', 500)]);
+    config(['services.gowa.url' => 'http://gowa.test']);
+    $invoice = Invoice::factory()->hasItems(1)->create(['status' => Invoice::STATUS_DRAFT]);
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $invoice->company_id);
+    $invoice->customer->update(['phone' => '+919876543210', 'email' => null]);
+
+    postJson("api/v1/invoices/{$invoice->id}/send", ['body' => 'Hello'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.invoice.0', 'invoice_send_failed');
+
+    expect($invoice->fresh()->status)->toBe(Invoice::STATUS_DRAFT);
+    Mail::assertNothingSent();
+});
+
+test('there is no email preview for an invoice any more', function () {
+    $invoice = Invoice::factory()->hasItems(1)->create();
+
+    getJson("api/v1/invoices/{$invoice->id}/send/preview")->assertStatus(404);
+});

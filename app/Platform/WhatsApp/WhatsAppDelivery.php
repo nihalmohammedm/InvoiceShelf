@@ -167,10 +167,6 @@ class WhatsAppDelivery
             $text .= "\n\n".$data['url'];
         }
 
-        if (! empty($data['payment_link'])) {
-            $text .= "\n\n".$data['payment_link'];
-        }
-
         return $text;
     }
 }

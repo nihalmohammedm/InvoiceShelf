@@ -2,13 +2,13 @@
 
 namespace App\Domains\Sales\Http\Requests;
 
-use App\Platform\WhatsApp\WhatsAppDelivery;
-use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The envelope of an invoice mail: the message itself, who it comes from, who
- * it goes to, and the optional carbon copies.
+ * What sending an invoice takes: only the message, which defaults to the
+ * company's invoice message. The invoice goes to the customer's WhatsApp
+ * number; an API client may still name an email address (`to`) with a sender,
+ * subject and carbon copies, and it is then sent by email.
  */
 class SendInvoiceRequest extends FormRequest
 {
@@ -26,10 +26,10 @@ class SendInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'body' => 'required',
-            'subject' => 'required',
-            'from' => 'required',
-            'to' => [Rule::requiredIf(fn () => ! app(WhatsAppDelivery::class)->canReach($this->route('invoice')?->customer?->toArray()))],
+            'body' => 'nullable|string',
+            'subject' => 'nullable|string',
+            'from' => 'nullable|string',
+            'to' => 'nullable|string',
             'cc' => 'nullable',
             'bcc' => 'nullable',
         ];

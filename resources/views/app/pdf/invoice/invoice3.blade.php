@@ -411,7 +411,6 @@
                 {!! $notes !!}
             @endif
 
-            @include('app.pdf.partials.payment-link')
 
             @include('app.pdf.partials.upi-payment')
 

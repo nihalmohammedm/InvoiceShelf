@@ -47,16 +47,6 @@ export interface InvoiceStatusPayload {
   status: string
 }
 
-export interface SendPreviewParams {
-  id: number
-  from?: string | null
-  to?: string | null
-  cc?: string | null
-  bcc?: string | null
-  subject?: string | null
-  body?: string | null
-}
-
 export interface InvoiceTemplate {
   name: string
   path: string
@@ -94,11 +84,6 @@ export const invoiceService = {
 
   async send(payload: SendInvoicePayload): Promise<ApiResponse<Invoice>> {
     const { data } = await client.post(`${API.INVOICES}/${payload.id}/send`, payload)
-    return data
-  },
-
-  async sendPreview(params: SendPreviewParams): Promise<ApiResponse<string>> {
-    const { data } = await client.get(`${API.INVOICES}/${params.id}/send/preview`, { params })
     return data
   },
 

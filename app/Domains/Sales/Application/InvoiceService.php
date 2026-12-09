@@ -19,13 +19,14 @@ use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
-use App\Platform\Pdf\Rendering\QrCode;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 
 class InvoiceService implements InvoicePdfDataProvider
@@ -43,8 +44,8 @@ class InvoiceService implements InvoicePdfDataProvider
         private readonly DocumentExchangeRateRecorder $exchangeRateRecorder,
         private readonly InvoiceEmailSender $invoiceEmailSender,
         private readonly InvoicePdfAttachments $pdfAttachments,
-        private readonly InvoicePaymentLinks $paymentLinks,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly WhatsAppDelivery $whatsApp,
     ) {}
 
     /**
@@ -237,7 +238,6 @@ class InvoiceService implements InvoicePdfDataProvider
         $data['subject'] = $invoice->getEmailString($data['subject']);
         $data['body'] = $invoice->getEmailString($data['body']);
         $data['attach'] = $this->attachment($invoice, $invoice->getEmailAttachmentSetting());
-        $data['payment_link'] = $this->paymentLinks->forInvoice($invoice);
 
         return $data;
     }
@@ -260,6 +260,45 @@ class InvoiceService implements InvoicePdfDataProvider
         $data = $this->sendInvoiceData($invoice, $data);
 
         return ['type' => 'preview', 'view' => new SendInvoiceMail($data)];
+    }
+
+    /**
+     * Send from the Send Invoice dialog, which asks only for the message: the
+     * invoice goes to the customer's WhatsApp number, and the sender, subject
+     * and a blank message come from the company's defaults. A request that
+     * names an email address (an API client) is still sent by email.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException when the customer cannot be reached on WhatsApp, or WhatsApp fails
+     */
+    public function sendFromDialog(Invoice $invoice, array $data): array
+    {
+        $invoice->loadMissing('customer');
+        $byEmail = filled($data['to'] ?? null);
+
+        if (! $byEmail && ! $this->whatsApp->canReach($invoice->customer?->toArray())) {
+            throw ValidationException::withMessages(['invoice' => ['invoice_send_no_whatsapp']]);
+        }
+
+        $data['body'] = filled($data['body'] ?? null)
+            ? $data['body']
+            : (string) CompanySetting::getSetting('invoice_mail_body', $invoice->company_id);
+        $data['subject'] = filled($data['subject'] ?? null) ? $data['subject'] : 'Invoice {INVOICE_NUMBER}';
+        $data['from'] = filled($data['from'] ?? null) ? $data['from'] : (string) (config('mail.from.address') ?: 'whatsapp');
+
+        try {
+            return $this->send($invoice, $data);
+        } catch (RuntimeException $error) {
+            if ($byEmail) {
+                throw $error;
+            }
+
+            report($error);
+
+            throw ValidationException::withMessages(['invoice' => ['invoice_send_failed']]);
+        }
     }
 
     public function send(Invoice $invoice, array $data): array
@@ -340,8 +379,6 @@ class InvoiceService implements InvoicePdfDataProvider
         // Absent for a company that never uploaded one; the templates cope.
         $logo = $company->logo_path;
 
-        $paymentLink = $this->paymentLinks->forInvoice($invoice);
-
         View::share([
             'invoice' => $invoice,
             'customFields' => $customFields,
@@ -355,10 +392,6 @@ class InvoiceService implements InvoicePdfDataProvider
             'upi_payment' => app(UpiPayments::class)->forInvoice($invoice),
             'customer_terms' => $invoice->customer?->terms_and_conditions,
             'bank_details' => CompanySetting::getSetting('bank_details', $company->id),
-            'payment_link' => $paymentLink === null ? null : [
-                'url' => $paymentLink,
-                'qr' => $this->paymentLinks->printsQrCode($invoice->company_id) ? QrCode::svgDataUri($paymentLink) : null,
-            ],
         ]);
 
         $templatePath = PdfTemplateUtils::resolveView('invoice', $invoiceTemplate, 'invoice1');

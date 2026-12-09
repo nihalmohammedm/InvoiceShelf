@@ -1307,31 +1307,6 @@ test('sending a regular invoice still uses the invoice mailable', function () {
     Mail::assertNotSent(SendCreditNoteMail::class);
 });
 
-test('previews the credit note email template, not the invoice one', function () {
-    $invoice = creditableInvoice();
-
-    $creditNoteId = postJson("api/v1/invoices/{$invoice->id}/credit-note")
-        ->assertStatus(201)
-        ->json('data.id');
-
-    // The two templates render near-identical markup, so the assertion hooks
-    // the view that actually gets composed rather than its output.
-    $rendered = [];
-    View::composer(['emails.send.credit-note', 'emails.send.invoice'], function ($view) use (&$rendered) {
-        $rendered[] = $view->name();
-    });
-
-    getJson("api/v1/invoices/{$creditNoteId}/send/preview?".http_build_query([
-        'subject' => 'Your credit note',
-        'body' => 'Please find your credit note attached.',
-        'from' => 'john@example.com',
-        'to' => 'doe@example.com',
-    ]))->assertOk();
-
-    expect($rendered)->toContain('emails.send.credit-note');
-    expect($rendered)->not->toContain('emails.send.invoice');
-});
-
 test('a credit note cannot be edited', function () {
     $invoice = creditableInvoice();
 

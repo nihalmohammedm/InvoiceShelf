@@ -5,7 +5,7 @@
     ID in Settings and the invoice is in INR with a balance left. Included by
     invoice3 inside its notes block.
 
-    Inline styles for the same reason as payment-link.blade.php.
+    Inline styles, since dompdf ignores much of a stylesheet.
 --}}
 @if (! empty($upi_payment))
     <div style="padding-top: 24px; page-break-inside: avoid;">

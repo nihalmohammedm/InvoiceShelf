@@ -18,7 +18,6 @@ use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Markdown;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -158,25 +157,9 @@ class InvoicesController extends Controller
     {
         $this->authorize('send invoice', $invoice);
 
-        $this->invoiceService->send($invoice, $request->all());
+        $this->invoiceService->sendFromDialog($invoice, $request->all());
 
         return response()->json(['success' => true]);
-    }
-
-    public function sendPreview(SendInvoiceRequest $request, Invoice $invoice)
-    {
-        $this->authorize('send invoice', $invoice);
-
-        $markdown = new Markdown(app('view'), config('mail.markdown'));
-
-        $data = $this->invoiceService->sendInvoiceData($invoice, $request->all());
-        $data['url'] = $invoice->invoice_pdf_url;
-
-        // Preview the template that will actually be sent: a credit note goes
-        // out through SendCreditNoteMail, so it must preview as one.
-        $view = $invoice->isCreditNote() ? 'emails.send.credit-note' : 'emails.send.invoice';
-
-        return $markdown->render($view, ['data' => $data]);
     }
 
     public function clone(Request $request, Invoice $invoice)
