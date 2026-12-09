@@ -24,9 +24,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One sellable entry in a company's catalogue: a name, an optional
  * description, and a price kept in minor currency units.
  *
- * The currency is not part of the payload -- it is stamped at creation from
- * the company's base-currency setting, so every price in a catalogue is
- * denominated the same way. An item may additionally carry its own default
+ * The price is in the item's own currency, the company's base currency unless
+ * the item was given another; a document line in a third currency converts it. An item may additionally carry its own default
  * taxes (see taxes()), which serve as the template copied onto a document
  * line whenever the item is put on an invoice or an estimate.
  */
@@ -68,8 +67,8 @@ class Item extends Model
     }
 
     /**
-     * The currency the price is expressed in, taken from the company setting
-     * at creation time and left alone afterwards.
+     * The currency the price is expressed in: the one chosen for the item, or
+     * the company's base currency when none was.
      */
     public function currency(): BelongsTo
     {

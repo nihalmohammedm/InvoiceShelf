@@ -14,6 +14,7 @@ import { useCustomFields } from '@/scripts/features/shared/custom-fields/use-cus
 import { useItemStore } from '../store'
 import { useTaxTypes } from '../use-tax-types'
 import { useCompanyStore } from '../../../../stores/company.store'
+import { useGlobalStore } from '../../../../stores/global.store'
 import { useModalStore } from '../../../../stores/modal.store'
 import { useUserStore } from '../../../../stores/user.store'
 import ItemUnitModal from '@/scripts/features/company/settings/components/ItemUnitModal.vue'
@@ -37,6 +38,7 @@ const itemStore = useItemStore()
 const { taxTypes, fetchTaxTypes } = useTaxTypes()
 const modalStore = useModalStore()
 const companyStore = useCompanyStore()
+const globalStore = useGlobalStore()
 const userStore = useUserStore()
 
 const { t } = useI18n()
@@ -59,6 +61,13 @@ const customFields = useCustomFields({
 
 itemStore.resetCurrentItem()
 loadData()
+
+/** The currency the price is entered in: the item's own, else the company's. */
+const itemCurrency = computed(
+  () =>
+    globalStore.currencies.find((c) => c.id === itemStore.currentItem.currency_id) ??
+    companyStore.selectedCompanyCurrency,
+)
 
 const price = computed<number>({
   get: () => itemStore.currentItem.price / 100,
@@ -151,6 +160,7 @@ async function loadData(): Promise<void> {
   isFetchingInitialData.value = true
 
   await itemStore.fetchItemUnits({ limit: 'all' })
+  await globalStore.fetchCurrencies()
   if (userStore.hasAbilities(ABILITIES.VIEW_TAX_TYPE)) {
     await fetchTaxTypes()
   }
@@ -184,6 +194,7 @@ async function submitItem(): Promise<void> {
     const data: Record<string, unknown> = {
       id: route.params.id,
       ...itemStore.currentItem,
+      currency_id: itemStore.currentItem.currency_id ?? companyStore.selectedCompanyCurrency?.id ?? null,
     }
 
     if (itemStore.currentItem.taxes) {
@@ -268,11 +279,32 @@ async function submitItem(): Promise<void> {
           </BaseInputGroup>
 
           <BaseInputGroup
+            :label="$t('items.currency')"
+            :help-text="$t('items.currency_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseMultiselect
+              :model-value="itemCurrency?.id"
+              value-prop="id"
+              label="name"
+              track-by="name"
+              :content-loading="isFetchingInitialData"
+              :options="globalStore.currencies"
+              searchable
+              :can-deselect="false"
+              class="w-full"
+              @update:model-value="(id: number) => (itemStore.currentItem.currency_id = id)"
+            />
+          </BaseInputGroup>
+
+          <BaseInputGroup
             :label="$t('items.price')"
             :content-loading="isFetchingInitialData"
           >
             <BaseMoney
+              :key="itemCurrency?.id"
               v-model="price"
+              :currency="itemCurrency"
               :content-loading="isFetchingInitialData"
             />
           </BaseInputGroup>

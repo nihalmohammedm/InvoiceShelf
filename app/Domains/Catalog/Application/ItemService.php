@@ -23,7 +23,7 @@ class ItemService
     {
         $attributes['company_id'] = $companyId;
         $attributes['creator_id'] = $creatorId;
-        $attributes['currency_id'] = CompanySetting::getSetting('currency', $companyId);
+        $attributes['currency_id'] = $attributes['currency_id'] ?? CompanySetting::getSetting('currency', $companyId);
 
         $item = Item::create($attributes);
 
@@ -43,7 +43,8 @@ class ItemService
      */
     public function update(Item $item, array $attributes, array $taxes, int $companyId, ?iterable $customFields = null): Item
     {
-        $item->update($attributes);
+        // An update that names no currency keeps the one the price is in.
+        $item->update(array_filter($attributes, fn ($value, $key) => $key !== 'currency_id' || $value !== null, ARRAY_FILTER_USE_BOTH));
 
         $this->itemTaxManager->replace($item, $taxes, $companyId);
 

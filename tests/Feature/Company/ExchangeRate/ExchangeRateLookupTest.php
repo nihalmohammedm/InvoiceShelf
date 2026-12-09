@@ -138,3 +138,16 @@ test('the public fallback does nothing when switched off', function () {
     expect(app(ExchangeRateLookup::class)->rate($this->eur, $this->companyId))->toBeNull();
     Http::assertNothingSent();
 });
+
+test('a currency the ECB does not publish, such as AED, is quoted by the second public source', function () {
+    config(['invoiceshelf.exchange_rate_public_fallback' => true]);
+    $aed = Currency::where('code', 'AED')->first();
+    CompanySetting::setSettings(['currency' => Currency::where('code', 'INR')->value('id')], $this->companyId);
+    Http::fake([
+        'api.frankfurter.dev/*' => Http::response(['message' => 'not found'], 404),
+        'open.er-api.com/*' => Http::response(['result' => 'success', 'rates' => ['INR' => 22.74]]),
+    ]);
+
+    expect(app(ExchangeRateLookup::class)->rate($aed, $this->companyId))->toBe(22.74);
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'open.er-api.com/v6/latest/AED'));
+});

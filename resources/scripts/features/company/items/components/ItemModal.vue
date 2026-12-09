@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useModalStore } from '../../../../stores/modal.store'
 import { useCompanyStore } from '../../../../stores/company.store'
+import { useGlobalStore } from '../../../../stores/global.store'
 import { useUserStore } from '../../../../stores/user.store'
 import { useItemStore } from '../store'
 import { useTaxTypes } from '../use-tax-types'
@@ -27,6 +28,7 @@ interface ItemFormState {
   name: string
   description: string
   price: number
+  currency_id: number | null
   unit_id: string | number | null
   taxes: TaxOption[]
 }
@@ -44,6 +46,7 @@ const emit = defineEmits<Emits>()
 const modalStore = useModalStore()
 const itemStore = useItemStore()
 const companyStore = useCompanyStore()
+const globalStore = useGlobalStore()
 const userStore = useUserStore()
 const notificationStore = useNotificationStore()
 const { taxTypes, fetchTaxTypes } = useTaxTypes()
@@ -68,6 +71,7 @@ const form = reactive<ItemFormState>({
   name: '',
   description: '',
   price: 0,
+  currency_id: null,
   unit_id: '',
   taxes: [],
 })
@@ -92,6 +96,13 @@ const descriptionError = computed<string>(() => {
 
 const isFormValid = computed<boolean>(
   () => !nameError.value && !descriptionError.value
+)
+
+/** The currency the price is entered in: the one picked, else the company's. */
+const itemCurrency = computed(
+  () =>
+    globalStore.currencies.find((c) => c.id === form.currency_id) ??
+    companyStore.selectedCompanyCurrency,
 )
 
 const price = computed<number>({
@@ -153,6 +164,7 @@ watch(modalActive, (active) => {
     name: data?.name ?? '',
     description: '',
     price: 0,
+    currency_id: null,
     unit_id: '',
     taxes: [],
   })
@@ -161,6 +173,7 @@ watch(modalActive, (active) => {
 
 onMounted(async () => {
   await itemStore.fetchItemUnits({ limit: 'all' })
+  await globalStore.fetchCurrencies()
 
   if (userStore.hasAbilities(ABILITIES.VIEW_TAX_TYPE)) {
     await fetchTaxTypes()
@@ -182,6 +195,7 @@ async function submitItemData(): Promise<void> {
     name: form.name,
     description: form.description,
     price: form.price,
+    currency_id: form.currency_id ?? companyStore.selectedCompanyCurrency?.id ?? null,
     unit_id: form.unit_id || null,
     taxes: (form.taxes ?? []).map((tax) => ({
       tax_type_id: tax.id,
@@ -257,11 +271,25 @@ function closeItemModal(): void {
               />
             </BaseInputGroup>
 
+            <BaseInputGroup :label="$t('items.currency')" :help-text="$t('items.currency_help')">
+              <BaseMultiselect
+                :model-value="itemCurrency?.id"
+                value-prop="id"
+                label="name"
+                track-by="name"
+                :options="globalStore.currencies"
+                searchable
+                :can-deselect="false"
+                class="w-full"
+                @update:model-value="(id: number) => (form.currency_id = id)"
+              />
+            </BaseInputGroup>
+
             <BaseInputGroup :label="$t('items.price')">
               <BaseMoney
-                :key="companyStore.selectedCompanyCurrency?.id"
+                :key="itemCurrency?.id"
                 v-model="price"
-                :currency="companyStore.selectedCompanyCurrency"
+                :currency="itemCurrency"
                 class="
                   relative
                   w-full

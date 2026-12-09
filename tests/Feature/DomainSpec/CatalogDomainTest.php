@@ -19,15 +19,18 @@ beforeEach(function () {
     Sanctum::actingAs($user, ['*']);
 });
 
-it('stamps the item currency from the company setting, ignoring the payload', function () {
+it('prices an item in the company currency unless the payload picks another', function () {
     $companyCurrency = (int) DB::table('company_settings')->where('company_id', $this->companyId)
         ->where('option', 'currency')->value('value');
     $other = DB::table('currencies')->where('id', '!=', $companyCurrency)->value('id');
 
-    $item = postJson('/api/v1/items', ['name' => 'Widget', 'price' => 500, 'currency_id' => $other])
+    $default = postJson('/api/v1/items', ['name' => 'Widget', 'price' => 500])
+        ->assertSuccessful()->json('data');
+    $chosen = postJson('/api/v1/items', ['name' => 'Gadget', 'price' => 500, 'currency_id' => $other])
         ->assertSuccessful()->json('data');
 
-    expect((int) $item['currency_id'])->toBe($companyCurrency);
+    expect((int) $default['currency_id'])->toBe($companyCurrency)
+        ->and((int) $chosen['currency_id'])->toBe((int) $other);
 });
 
 it('raises the per-item-tax flag on attach and never lowers it', function () {

@@ -412,6 +412,7 @@ import {
 } from '@/scripts/features/shared/custom-fields/use-custom-fields'
 import DragIcon from '@/scripts/components/icons/DragIcon.vue'
 import { generateClientId } from '../../../utils'
+import { convertItemPrice } from './use-item-price-conversion'
 import { announce } from '@/scripts/utils/page-focus'
 import type { Currency } from '../../../types/domain/currency'
 import type { TaxType } from '../../../types/domain/tax'
@@ -708,6 +709,23 @@ watch(
   { deep: true, immediate: true }
 )
 
+/**
+ * The catalogue item this line's price came from, and the price the line was
+ * given, so that a line nobody has edited follows the document when its
+ * currency or rate changes (a new customer, a rate that arrives late).
+ */
+const priceSource = ref<{ price: number; currencyId: number | null; applied: number } | null>(null)
+
+function documentConversion(price: number, itemCurrencyId: number | null) {
+  return {
+    price,
+    itemCurrencyId,
+    documentCurrencyId: formData.value.currency_id,
+    documentRate: formData.value.exchange_rate,
+    companyCurrencyId: companyCurrency.value?.id,
+  }
+}
+
 function onSelectItem(itm: Record<string, unknown>): void {
   props.store.$patch((state: Record<string, unknown>) => {
     const form = state[props.storeProp] as DocumentFormData
@@ -728,18 +746,50 @@ function onSelectItem(itm: Record<string, unknown>): void {
         idx++
       })
     }
-
-    if (form.exchange_rate) {
-      item.price = Math.round(item.price / form.exchange_rate)
-    }
-
-
   })
+
+  priceSource.value = {
+    price: itm.price as number,
+    currencyId: (itm.currency_id as number | null | undefined) ?? null,
+    applied: itm.price as number,
+  }
 
   seedLineCustomFields((itm.fields as CustomFieldItem[]) ?? [])
 
   syncItemToStore()
+  void convertLinePrice()
 }
+
+/**
+ * Put the item's price in the document's currency. Does nothing for a line
+ * that was not picked from the catalogue, or whose price was typed over since.
+ */
+async function convertLinePrice(): Promise<void> {
+  const source = priceSource.value
+
+  if (!source || props.itemData.price !== source.applied) {
+    return
+  }
+
+  const converted = await convertItemPrice(documentConversion(source.price, source.currencyId))
+
+  // The line may have been edited, or the item changed, while the rate loaded.
+  if (converted === null || priceSource.value !== source || props.itemData.price !== source.applied) {
+    return
+  }
+
+  if (converted !== props.itemData.price) {
+    updateItemAttribute('price', converted)
+    syncItemToStore()
+  }
+
+  source.applied = converted
+}
+
+watch(
+  () => [formData.value.currency_id, formData.value.exchange_rate, companyCurrency.value?.id],
+  () => void convertLinePrice(),
+)
 
 function selectFixed(): void {
   if (props.itemData.discount_type === 'fixed') return

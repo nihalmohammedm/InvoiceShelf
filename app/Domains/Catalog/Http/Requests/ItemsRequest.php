@@ -10,10 +10,11 @@ use Illuminate\Validation\Validator;
 /**
  * Incoming payload for creating or editing a catalog item.
  *
- * Only what describes the item is taken from the client. The owning company,
- * the creator and the currency are stamped from the request context further
- * down, so they are absent from the rules and never survive validation even
- * when a client sends them. Item taxes ride along outside these rules and are
+ * Only what describes the item is taken from the client. The owning company
+ * and the creator are stamped from the request context further down, so they
+ * are absent from the rules and never survive validation even when a client
+ * sends them. The currency is the client's to choose: it defaults to the
+ * company's, and a line on a document in another currency is converted from it. Item taxes ride along outside these rules and are
  * read straight off the request by the controller.
  */
 class ItemsRequest extends FormRequest
@@ -40,6 +41,7 @@ class ItemsRequest extends FormRequest
         return [
             'name' => ['required'],
             'price' => ['required'],
+            'currency_id' => ['nullable', 'integer', 'exists:currencies,id'],
             'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
             'description' => ['nullable'],
             ...$this->customFieldRules(),

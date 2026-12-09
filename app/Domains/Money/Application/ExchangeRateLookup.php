@@ -5,6 +5,7 @@ namespace App\Domains\Money\Application;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Money\ExchangeRates\ExchangeRateException;
 use App\Domains\Money\ExchangeRates\FrankfurterDriver;
+use App\Domains\Money\ExchangeRates\OpenErApiDriver;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Money\Models\ExchangeRateLog;
 use App\Domains\Money\Models\ExchangeRateProvider;
@@ -15,7 +16,8 @@ use App\Domains\Money\Models\ExchangeRateProvider;
  * pays in something else.
  *
  * A live quote from an active provider that lists the currency comes first,
- * a keyless public quote (Frankfurter, ECB rates; switch off with
+ * a keyless public quote (Frankfurter's ECB rates, then open.er-api.com for
+ * currencies the ECB lacks, such as AED; switch off with
  * EXCHANGE_RATE_PUBLIC_FALLBACK=false) second, the last rate logged for the
  * pair third. The provider is picked from every
  * company's providers, not only the asking company's: that is what the rate
@@ -86,11 +88,15 @@ class ExchangeRateLookup
             return null;
         }
 
-        try {
-            return (new FrankfurterDriver(''))->getExchangeRate($currency->code, $baseCurrency->code);
-        } catch (ExchangeRateException) {
-            return null;
+        foreach ([new FrankfurterDriver(''), new OpenErApiDriver('')] as $driver) {
+            try {
+                return $driver->getExchangeRate($currency->code, $baseCurrency->code);
+            } catch (ExchangeRateException) {
+                // Try the next source.
+            }
         }
+
+        return null;
     }
 
     /**

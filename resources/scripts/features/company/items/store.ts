@@ -19,6 +19,8 @@ export interface ItemForm {
   name: string
   description: string
   price: number
+  /** The currency the price is in; null means the company's currency */
+  currency_id?: number | null
   unit_id: string | number | null
   unit: Unit | null
   taxes: Tax[]
@@ -43,6 +45,7 @@ function createItemStub(): ItemForm {
     name: '',
     description: '',
     price: 0,
+    currency_id: null,
     unit_id: '',
     unit: null,
     taxes: [],

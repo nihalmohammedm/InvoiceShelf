@@ -1,9 +1,11 @@
 <?php
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Catalog\Http\Controllers\ItemsController;
 use App\Domains\Catalog\Http\Requests\ItemsRequest;
 use App\Domains\Catalog\Models\Item;
+use App\Domains\Money\Models\Currency;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
 use Illuminate\Support\Facades\Artisan;
@@ -191,4 +193,37 @@ test('create item with fixed amount tax', function () {
         'calculation_type' => 'fixed',
         'fixed_amount' => 5000,
     ]);
+});
+
+test('an item is priced in the company currency unless another is chosen', function () {
+    $company = User::find(1)->companies()->first();
+    $inr = Currency::where('code', 'INR')->first();
+    $usd = Currency::where('code', 'USD')->first();
+    CompanySetting::setSettings(['currency' => $inr->id], $company->id);
+
+    postJson('api/v1/items', ['name' => 'Consulting', 'price' => 500000])
+        ->assertOk()
+        ->assertJsonPath('data.currency_id', $inr->id);
+
+    postJson('api/v1/items', ['name' => 'Hosting', 'price' => 2000, 'currency_id' => $usd->id])
+        ->assertOk()
+        ->assertJsonPath('data.currency_id', $usd->id);
+
+    postJson('api/v1/items', ['name' => 'Bad', 'price' => 1, 'currency_id' => 999999])
+        ->assertUnprocessable();
+});
+
+test('an item changes currency on update and keeps it when none is sent', function () {
+    $company = User::find(1)->companies()->first();
+    $aed = Currency::where('code', 'AED')->first();
+    $usd = Currency::where('code', 'USD')->first();
+    $item = Item::factory()->create(['currency_id' => $usd->id, 'company_id' => $company->id]);
+
+    putJson('api/v1/items/'.$item->id, ['name' => 'Renamed', 'price' => 100])
+        ->assertOk()
+        ->assertJsonPath('data.currency_id', $usd->id);
+
+    putJson('api/v1/items/'.$item->id, ['name' => 'Renamed', 'price' => 100, 'currency_id' => $aed->id])
+        ->assertOk()
+        ->assertJsonPath('data.currency_id', $aed->id);
 });

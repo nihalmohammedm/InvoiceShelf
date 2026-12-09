@@ -373,7 +373,7 @@ function removeMultipleItems(): void {
         <template #cell-price="{ row }">
           <BaseFormatMoney
             :amount="row.data.price"
-            :currency="companyStore.selectedCompanyCurrency"
+            :currency="row.data.currency ?? companyStore.selectedCompanyCurrency"
           />
         </template>
 

@@ -446,6 +446,8 @@
     "unit": "Unit",
     "description": "Description",
     "added_on": "Added On",
+    "currency": "Currency",
+    "currency_help": "The currency this price is in. On an invoice in another currency, it is converted at the invoice's exchange rate.",
     "price": "Price",
     "date_of_creation": "Date Of Creation",
     "not_selected": "No item selected",
