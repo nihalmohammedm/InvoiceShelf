@@ -30,6 +30,7 @@ Route::put('/company/payment-reminders', [ReminderSettingsController::class, 'up
 // read as an {invoice} key.
 Route::prefix('invoices')->group(function (): void {
     Route::post('delete', [InvoicesController::class, 'delete']);
+    Route::post('restore', [InvoicesController::class, 'restore']);
     Route::get('templates', InvoiceTemplatesController::class);
 });
 Route::apiResources(['invoices' => InvoicesController::class]);

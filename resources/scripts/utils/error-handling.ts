@@ -82,6 +82,7 @@ const ERROR_TRANSLATION_MAP: Record<string, string> = {
   'payment_customer_change_requires_unallocated_credit':
     'errors.payment_customer_change_requires_unallocated_credit',
   'invoice_has_payment_allocations': 'errors.payment_attached',
+  'original_invoice_deleted': 'errors.original_invoice_deleted',
   'credit_item_not_on_invoice': 'errors.credit_item_not_on_invoice',
   'credit_quantity_invalid': 'errors.credit_quantity_invalid',
   'a_credit_note_cannot_be_cloned': 'errors.credit_note_cannot_be_cloned',

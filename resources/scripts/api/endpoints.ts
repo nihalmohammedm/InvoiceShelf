@@ -54,6 +54,7 @@ export const API = {
   // Invoices
   INVOICES: '/api/v1/invoices',
   INVOICES_DELETE: '/api/v1/invoices/delete',
+  INVOICES_RESTORE: '/api/v1/invoices/restore',
   INVOICE_TEMPLATES: '/api/v1/invoices/templates',
 
   // Recurring Invoices

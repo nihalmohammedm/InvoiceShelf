@@ -879,8 +879,8 @@ test('deleting the original invoice and its credit note together succeeds', func
         ->assertOk()
         ->assertJson(['success' => true]);
 
-    $this->assertDatabaseMissing('invoices', ['id' => $invoice->id]);
-    $this->assertDatabaseMissing('invoices', ['id' => $creditNoteId]);
+    $this->assertSoftDeleted('invoices', ['id' => $invoice->id]);
+    $this->assertSoftDeleted('invoices', ['id' => $creditNoteId]);
 });
 
 test('cannot delete an invoice while a credit note still reverses it', function () {
@@ -1473,4 +1473,21 @@ describe('credit note numbering', function () {
                 'nextNumber' => 'CN-000002',
             ]);
     });
+});
+
+test('a credit note cannot come back without the invoice it reverses', function () {
+    $invoice = creditableInvoice();
+
+    $creditNoteId = postJson("api/v1/invoices/{$invoice->id}/credit-note")
+        ->assertStatus(201)
+        ->json('data.id');
+
+    postJson('api/v1/invoices/delete', ['ids' => [$invoice->id, $creditNoteId]])->assertOk();
+
+    postJson('api/v1/invoices/restore', ['ids' => [$creditNoteId]])->assertStatus(422);
+    expect(Invoice::find($creditNoteId))->toBeNull();
+
+    postJson('api/v1/invoices/restore', ['ids' => [$invoice->id, $creditNoteId]])->assertOk();
+    expect(Invoice::find($creditNoteId))->not->toBeNull()
+        ->and(Invoice::find($invoice->id))->not->toBeNull();
 });

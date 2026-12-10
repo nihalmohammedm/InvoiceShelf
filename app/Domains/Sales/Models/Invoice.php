@@ -560,6 +560,7 @@ class Invoice extends Model implements HasMedia
             'paid_status' => fn ($value) => $query->wherePaidStatus($value),
             'invoice_id' => fn ($value) => $query->whereInvoice($value),
             'invoice_number' => fn ($value) => $query->whereInvoiceNumber($value),
+            'trashed' => fn ($value) => $value === 'only' ? $query->onlyTrashed() : $query,
         ];
 
         foreach ($clauses as $filter => $clause) {

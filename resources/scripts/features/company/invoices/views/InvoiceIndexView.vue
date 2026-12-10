@@ -180,6 +180,7 @@
           <BaseTab :title="$t('general.draft')" filter="DRAFT" />
           <BaseTab :title="$t('general.sent')" filter="SENT" />
           <BaseTab :title="$t('general.due')" filter="DUE" />
+          <BaseTab v-if="canDelete" :title="$t('invoices.deleted_tab')" filter="TRASHED" />
         </BaseTabGroup>
 
         <BaseTable
@@ -189,11 +190,22 @@
           :data="fetchData"
           :columns="invoiceColumns"
           :placeholder-count="invoiceStore.invoiceTotalCount >= 20 ? 10 : 5"
-          :row-to="invoiceLink"
+          :row-to="isTrashedView ? undefined : invoiceLink"
           :selected-count="canDelete ? invoiceStore.selectedInvoices.length : 0"
         >
           <template #bulk-actions>
-            <BaseButton size="xs" variant="white" @click="removeMultipleInvoices">
+            <BaseButton
+              v-if="isTrashedView"
+              size="xs"
+              variant="white"
+              @click="restoreSelectedInvoices"
+            >
+              <template #left="slotProps">
+                <BaseIcon name="ArrowUturnLeftIcon" :class="slotProps.class" />
+              </template>
+              {{ $t('invoices.restore') }}
+            </BaseButton>
+            <BaseButton v-else size="xs" variant="white" @click="removeMultipleInvoices">
               <template #left="slotProps">
                 <BaseIcon name="TrashIcon" :class="slotProps.class" />
               </template>
@@ -235,7 +247,11 @@
           </template>
 
           <template #cell-invoice_number="{ row }">
+            <span v-if="isTrashedView" class="font-medium text-heading">
+              {{ row.data.invoice_number }}
+            </span>
             <router-link
+              v-else
               :to="{ path: `invoices/${row.data.id}/view` }"
               class="font-medium text-primary-600 hover:text-primary-700"
             >
@@ -326,7 +342,16 @@
             </BasePaidStatusBadge>
           </template>
 
-          <template v-if="hasAtLeastOneAbility" #cell-actions="{ row }">
+          <template v-if="isTrashedView" #cell-actions="{ row }">
+            <BaseButton size="xs" variant="white" @click.stop="restoreInvoices([row.data.id])">
+              <template #left="slotProps">
+                <BaseIcon name="ArrowUturnLeftIcon" :class="slotProps.class" />
+              </template>
+              {{ $t('invoices.restore') }}
+            </BaseButton>
+          </template>
+
+          <template v-else-if="hasAtLeastOneAbility" #cell-actions="{ row }">
             <InvoiceDropdown
               :row="row.data"
               :table="tableRef"
@@ -490,6 +515,7 @@ import CompanyCurrencyEquivalent from '../components/CompanyCurrencyEquivalent.v
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
+import { useNotificationStore } from '../../../../stores/notification.store'
 import type { Invoice } from '../../../../types/domain/invoice'
 import type { RecurringInvoice } from '../../../../types/domain/recurring-invoice'
 
@@ -528,6 +554,7 @@ const invoiceStore = useInvoiceStore()
 const recurringInvoiceStore = useRecurringInvoiceStore()
 const userStore = useUserStore()
 const dialogStore = useDialogStore()
+const notificationStore = useNotificationStore()
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -618,6 +645,8 @@ interface InvoiceFilters {
   from_date: string
   to_date: string
   invoice_number: string
+  /** 'only' lists the deleted invoices. */
+  trashed: '' | 'only'
 }
 
 const filters = reactive<InvoiceFilters>({
@@ -626,7 +655,10 @@ const filters = reactive<InvoiceFilters>({
   from_date: '',
   to_date: '',
   invoice_number: '',
+  trashed: '',
 })
+
+const isTrashedView = computed<boolean>(() => filters.trashed === 'only')
 
 const showEmptyScreen = computed<boolean>(
   () => !invoiceStore.invoiceTotalCount && !isRequestOngoing.value,
@@ -758,6 +790,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
     from_date: filters.from_date || undefined,
     to_date: filters.to_date || undefined,
     invoice_number: filters.invoice_number || undefined,
+    trashed: filters.trashed || undefined,
     orderByField: sort.fieldName || 'created_at',
     orderBy: (sort.order || 'desc') as 'asc' | 'desc',
     page,
@@ -781,6 +814,7 @@ async function fetchData({ page, sort }: FetchParams): Promise<FetchResult> {
 function setStatusFilter(val: { title: string }): void {
   if (activeTab.value === val.title) return
   activeTab.value = val.title
+  filters.trashed = val.title === t('invoices.deleted_tab') ? 'only' : ''
 
   switch (val.title) {
     case t('general.draft'):
@@ -813,7 +847,28 @@ function clearFilter(): void {
   filters.from_date = ''
   filters.to_date = ''
   filters.invoice_number = ''
+  filters.trashed = ''
   activeTab.value = t('general.all')
+}
+
+async function restoreInvoices(ids: number[]): Promise<void> {
+  const response = await invoiceStore.restoreInvoices(ids)
+
+  if (response.data.success) {
+    notificationStore.showNotification({
+      type: 'success',
+      message: t('invoices.restored_message', ids.length),
+    })
+    invoiceStore.$patch((state) => {
+      state.selectedInvoices = []
+      state.selectAllField = false
+    })
+    refreshTable()
+  }
+}
+
+function restoreSelectedInvoices(): void {
+  void restoreInvoices([...invoiceStore.selectedInvoices])
 }
 
 function removeMultipleInvoices(): void {

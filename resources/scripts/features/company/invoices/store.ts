@@ -353,6 +353,12 @@ export const useInvoiceStore = defineStore('invoice', {
       return { data: response }
     },
 
+    async restoreInvoices(ids: number[]): Promise<{ data: { success: boolean } }> {
+      const response = await invoiceService.restore({ ids })
+      this.selectedInvoices = []
+      return { data: response }
+    },
+
     async updateInvoice(data: Record<string, unknown>): Promise<{ data: { data: Invoice } }> {
       const response = await invoiceService.update(data.id as number, data as never)
       const pos = this.invoices.findIndex((inv) => inv.id === response.data.id)

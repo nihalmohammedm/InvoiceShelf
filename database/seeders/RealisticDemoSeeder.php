@@ -248,7 +248,7 @@ class RealisticDemoSeeder extends Seeder
         PaymentAllocation::whereIn('payment_id', $paymentIds)->delete();
         Payment::whereIn('id', $paymentIds)->delete();
         InvoiceItem::where('company_id', $this->companyId)->delete();
-        Invoice::where('company_id', $this->companyId)->delete();
+        Invoice::withTrashed()->where('company_id', $this->companyId)->forceDelete();
         EstimateItem::where('company_id', $this->companyId)->delete();
         Estimate::where('company_id', $this->companyId)->delete();
         Expense::where('company_id', $this->companyId)->delete();

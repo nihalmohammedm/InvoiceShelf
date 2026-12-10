@@ -17,6 +17,8 @@ import type {
 export interface InvoiceListParams extends ListParams, DateRangeParams {
   status?: string
   customer_id?: number
+  /** 'only' lists the deleted invoices instead of the live ones. */
+  trashed?: 'only'
 }
 
 export interface InvoiceListMeta {
@@ -79,6 +81,11 @@ export const invoiceService = {
 
   async delete(payload: DeletePayload): Promise<{ success: boolean }> {
     const { data } = await client.post(API.INVOICES_DELETE, payload)
+    return data
+  },
+
+  async restore(payload: DeletePayload): Promise<{ success: boolean }> {
+    const { data } = await client.post(API.INVOICES_RESTORE, payload)
     return data
   },
 

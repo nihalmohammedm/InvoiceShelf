@@ -950,3 +950,30 @@ test('a deleted invoice number is never given out again', function () {
     expect($next()->nextSequenceNumber)->toBe(43)
         ->and($next()->nextCustomerSequenceNumber)->toBe(9);
 });
+
+test('a deleted invoice is listed under trashed and can be restored', function () {
+    $invoice = Invoice::factory()->create([
+        'invoice_date' => '1988-07-18',
+        'due_date' => '1988-08-18',
+    ]);
+
+    postJson('api/v1/invoices/delete', ['ids' => [$invoice->id]])->assertOk();
+
+    getJson('api/v1/invoices?limit=50')
+        ->assertOk()
+        ->assertJsonMissing(['id' => $invoice->id]);
+
+    getJson('api/v1/invoices?trashed=only&limit=50')
+        ->assertOk()
+        ->assertJsonFragment(['id' => $invoice->id]);
+
+    postJson('api/v1/invoices/restore', ['ids' => [$invoice->id]])
+        ->assertOk()
+        ->assertJson(['success' => true]);
+
+    expect(Invoice::find($invoice->id))->not->toBeNull();
+
+    getJson('api/v1/invoices?trashed=only&limit=50')
+        ->assertOk()
+        ->assertJsonMissing(['id' => $invoice->id]);
+});

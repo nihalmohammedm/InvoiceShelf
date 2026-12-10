@@ -8,6 +8,7 @@ use App\Domains\Sales\Http\Requests\ChangeInvoiceStatusRequest;
 use App\Domains\Sales\Http\Requests\CreateCreditNoteRequest;
 use App\Domains\Sales\Http\Requests\DeleteInvoiceRequest;
 use App\Domains\Sales\Http\Requests\InvoicesRequest;
+use App\Domains\Sales\Http\Requests\RestoreInvoiceRequest;
 use App\Domains\Sales\Http\Requests\SendInvoiceRequest;
 use App\Domains\Sales\Http\Resources\CreditNoteResource;
 use App\Domains\Sales\Http\Resources\EstimateResource;
@@ -40,6 +41,11 @@ class InvoicesController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewAny', Invoice::class);
+
+        // The deleted invoices are only for those who may delete them.
+        if ($request->input('trashed') === 'only') {
+            $this->authorize('delete multiple invoices');
+        }
 
         $limit = $request->input('limit', 10);
         $filters = $request->all();
@@ -149,6 +155,26 @@ class InvoicesController extends Controller
             ->pluck('id');
 
         $this->invoiceService->delete($ids);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Bring deleted invoices back. Ids that are not deleted invoices of the
+     * active company are silently skipped.
+     *
+     * @return JsonResponse
+     */
+    public function restore(RestoreInvoiceRequest $request)
+    {
+        $this->authorize('delete multiple invoices');
+
+        $ids = Invoice::onlyTrashed()
+            ->whereCompany()
+            ->whereIn('id', $request->input('ids'))
+            ->pluck('id');
+
+        $this->invoiceService->restore($ids);
 
         return response()->json(['success' => true]);
     }

@@ -234,6 +234,34 @@ class InvoiceService implements InvoicePdfDataProvider
         return true;
     }
 
+    /**
+     * Bring deleted invoices back, with their lines and taxes (which a delete
+     * never touches). A credit note comes back only together with the invoice
+     * it reverses, or once that invoice is live again.
+     */
+    public function restore(Collection $ids): bool
+    {
+        $invoices = Invoice::onlyTrashed()->whereIn('id', $ids)->get();
+
+        foreach ($invoices as $invoice) {
+            $originalId = $invoice->related_invoice_id;
+
+            if ($invoice->isCreditNote() && $originalId
+                && ! $ids->contains($originalId)
+                && Invoice::onlyTrashed()->whereKey($originalId)->exists()) {
+                throw ValidationException::withMessages([
+                    'invoice' => ['original_invoice_deleted'],
+                ]);
+            }
+        }
+
+        foreach ($invoices as $invoice) {
+            $invoice->restore();
+        }
+
+        return true;
+    }
+
     public function sendInvoiceData(Invoice $invoice, array $data): array
     {
         $data['invoice'] = $invoice->toArray();

@@ -61,8 +61,8 @@ class InvoicePolicy
     }
 
     /**
-     * Restoring and erasing answer to the delete ability as well; invoices are
-     * not soft-deleted, so neither is reachable in practice.
+     * Restoring and erasing answer to the delete ability as well. Invoices are
+     * soft-deleted; restoring is reachable, erasing for good is not.
      */
     public function restore(User $user, Invoice $invoice): bool
     {
