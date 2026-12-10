@@ -133,7 +133,12 @@
                         <td>{{ $bill->number }}</td>
                         <td>{{ $bill->supplier?->name }}</td>
                         <td>{{ $bill->due_date ? \Carbon\CarbonImmutable::parse($bill->due_date)->translatedFormat($date_pattern) : '-' }}</td>
-                        <td class="report-amount">{!! format_money_pdf($bill->due_amount, $bill->currency) !!}</td>
+                        <td class="report-amount">
+                            {!! format_money_pdf($bill->base_due_amount, $currency) !!}
+                            @if ($bill->currency_id !== $currency->id)
+                                <br><span class="report-muted">{!! format_money_pdf($bill->due_amount, $bill->currency) !!}</span>
+                            @endif
+                        </td>
                     </tr>
                 @empty
                     <tr>

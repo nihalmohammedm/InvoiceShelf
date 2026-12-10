@@ -87,3 +87,36 @@ test('no metadata leaves the markup alone', function () {
 
     expect($method->invoke(new DompdfDriver, $html, null))->toBe($html);
 });
+
+/**
+ * Without a charset declaration dompdf reads the markup as Latin-1, so the
+ * three UTF-8 bytes of the rupee sign printed as "???" on every report.
+ */
+test('dompdf declares UTF-8 when the template does not', function () {
+    $method = new ReflectionMethod(DompdfDriver::class, 'withCharset');
+
+    $result = $method->invoke(
+        new DompdfDriver,
+        '<html><head><title>Report</title></head><body>₹1</body></html>'
+    );
+
+    expect($result)->toContain('<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8">')
+        ->and($result)->toContain('<title>Report</title>');
+});
+
+test('dompdf keeps the charset a template declares', function (string $declaration) {
+    $method = new ReflectionMethod(DompdfDriver::class, 'withCharset');
+    $html = "<html><head>{$declaration}</head><body></body></html>";
+
+    expect($method->invoke(new DompdfDriver, $html))->toBe($html);
+})->with([
+    'meta charset' => ['<meta charset="utf-8">'],
+    'http-equiv' => ['<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />'],
+]);
+
+test('dompdf declares UTF-8 on markup that has no head', function () {
+    $method = new ReflectionMethod(DompdfDriver::class, 'withCharset');
+
+    expect($method->invoke(new DompdfDriver, '<p>₹1</p>'))
+        ->toStartWith('<meta http-equiv="Content-Type" content="text/html; charset=utf-8">');
+});

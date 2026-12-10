@@ -3,6 +3,7 @@
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Application\PurchaseDocumentService;
 use App\Domains\Purchases\Application\SupplierSettlementService;
 use App\Domains\Purchases\Models\Bill;
@@ -153,4 +154,20 @@ test('the tax report asks for a complete period', function () {
 
     $this->getJson($url.'?to_date=2026-09-30&preview=true')->assertUnprocessable()->assertJsonValidationErrors('from_date');
     $this->getJson($url.'?from_date=2026-09-30&to_date=2026-09-01&preview=true')->assertUnprocessable()->assertJsonValidationErrors('to_date');
+});
+
+test('open bills in another currency are stated in the company currency with the original beneath', function () {
+    CarbonImmutable::setTestNow('2026-10-05');
+    $eur = Currency::where('code', 'EUR')->firstOrFail();
+    $company = Currency::findOrFail($this->currencyId);
+    app(PurchaseDocumentService::class)->saveBill(null, $this->companyId, $this->user->id, [
+        ...purchaseBillPayload($this, 10000),
+        'currency_id' => $eur->id,
+        'exchange_rate' => 2,
+    ]);
+
+    $this->get('/reports/purchases/'.$this->company->unique_hash.'?from_date=2026-09-01&to_date=2026-09-30&preview=true')
+        ->assertOk()
+        ->assertSee(format_money_pdf(20000, $company), false)
+        ->assertSee('<span class="report-muted">'.format_money_pdf(10000, $eur).'</span>', false);
 });

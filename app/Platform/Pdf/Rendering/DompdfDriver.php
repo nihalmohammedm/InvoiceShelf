@@ -30,6 +30,7 @@ class DompdfDriver implements PdfDriver
 
         $html = $this->withPageMargins(view($template)->render(), $page);
         $html = $this->withDocumentTitle($html, $metadata['Title'] ?? null);
+        $html = $this->withCharset($html);
 
         $pdf = $this->wrapper();
         $pdf->setPaper($page->dompdfPaper(), $page->orientation);
@@ -58,6 +59,28 @@ class DompdfDriver implements PdfDriver
         $injected = preg_replace('/(<head\b[^>]*>)/i', '$1'.$style, $html, 1, $count);
 
         return $count ? $injected : $style.$html;
+    }
+
+    /**
+     * dompdf reads a string as ISO-8859-1 unless the markup says otherwise, so a
+     * template with no charset declaration turns every multi-byte character into
+     * one "?" per byte: "₹" printed as "???". The invoice templates declare
+     * UTF-8 themselves; the report layout and custom templates may not.
+     *
+     * Added at the top of <head> only when the template has no declaration of
+     * its own, which then keeps whatever it chose.
+     */
+    private function withCharset(string $html): string
+    {
+        if (preg_match('/<meta\b[^>]*charset\s*=/i', $html) === 1) {
+            return $html;
+        }
+
+        $meta = '<meta http-equiv="Content-Type" content="text/html; charset=utf-8">';
+
+        $injected = preg_replace('/(<head\b[^>]*>)/i', '$1'.$meta, $html, 1, $count);
+
+        return $count ? $injected : $meta.$html;
     }
 
     /**
