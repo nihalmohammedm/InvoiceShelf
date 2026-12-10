@@ -54,11 +54,11 @@ class EloquentCompanyDataPurger implements CompanyDataPurger
         $company->customFieldValues()->delete();
         $company->customFields()->delete();
 
-        $company->invoices->each(function (Model $invoice): void {
+        $company->invoices()->withTrashed()->get()->each(function (Model $invoice): void {
             $this->clearDocumentData($invoice);
             $invoice->transactions()->delete();
         });
-        $company->invoices()->delete();
+        $company->invoices()->withTrashed()->forceDelete();
 
         $company->recurringInvoices->each(fn (Model $invoice) => $this->clearDocumentData($invoice));
         $company->recurringInvoices()->delete();

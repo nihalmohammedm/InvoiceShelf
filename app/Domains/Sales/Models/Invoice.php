@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 use Nwidart\Modules\Facades\Module;
 use Spatie\MediaLibrary\HasMedia;
@@ -56,6 +57,7 @@ class Invoice extends Model implements HasMedia
     use HasCustomFields;
     use HasFactory;
     use InteractsWithMedia;
+    use SoftDeletes;
 
     /**
      * Raised but not yet handed to the customer.

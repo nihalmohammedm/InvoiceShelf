@@ -517,7 +517,10 @@ test('delete multiple invoices', function () {
         ]);
 
     foreach ($invoices as $invoice) {
-        $this->assertModelMissing($invoice);
+        // Soft deleted: gone from every listing, but the row is kept.
+        expect(Invoice::find($invoice->id))->toBeNull()
+            ->and(Invoice::withTrashed()->find($invoice->id)?->deleted_at)->not->toBeNull();
+        $this->assertSoftDeleted($invoice);
     }
 });
 

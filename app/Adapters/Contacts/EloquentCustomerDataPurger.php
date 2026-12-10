@@ -22,14 +22,14 @@ class EloquentCustomerDataPurger implements CustomerDataPurger
             ->delete();
         $customer->payments->each->delete();
 
-        $invoiceIds = $customer->invoices()->pluck('id');
-        $customer->invoices->each(function (Invoice $invoice): void {
+        $invoiceIds = $customer->invoices()->withTrashed()->pluck('id');
+        $customer->invoices()->withTrashed()->get()->each(function (Invoice $invoice): void {
             $this->clearDocumentData($invoice);
             $invoice->transactions()->delete();
             $invoice->reminders()->delete();
-            $invoice->delete();
+            $invoice->forceDelete();
         });
-        Invoice::query()->whereIn('related_invoice_id', $invoiceIds)->update(['related_invoice_id' => null]);
+        Invoice::withTrashed()->whereIn('related_invoice_id', $invoiceIds)->update(['related_invoice_id' => null]);
 
         $customer->expenses->each->delete();
 
