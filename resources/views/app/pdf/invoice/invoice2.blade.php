@@ -471,6 +471,7 @@
 
         </div>
     </div>
+    @include('app.pdf.partials.document-footer')
 </body>
 
 </html>

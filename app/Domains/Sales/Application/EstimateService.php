@@ -268,6 +268,7 @@ class EstimateService implements EstimatePdfDataProvider
             'taxes' => $taxes,
             'customer_terms' => $estimate->customer?->terms_and_conditions,
             'bank_details' => CompanySetting::getSetting('bank_details', $company->id),
+            'document_footer' => CompanySetting::getSetting('document_footer', $company->id),
         ]);
 
         $templatePath = PdfTemplateUtils::resolveView('estimate', $estimateTemplate, 'estimate1');

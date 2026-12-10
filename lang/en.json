@@ -1632,6 +1632,9 @@
         "upi_payee_name_placeholder": "Name shown in the customer's UPI app",
         "bank_details": "Bank Details",
         "bank_details_description": "Printed at the bottom left of invoice and estimate PDFs that use Template 3. Type one line per detail as Label: value. Leave empty to print nothing.",
+        "document_footer": "Footer Line",
+        "document_footer_description": "A last line printed at the very end of invoice and estimate PDFs, for example a thank-you or a legal note. Leave empty to print nothing.",
+        "document_footer_placeholder": "Thank you for your business!",
         "bank_details_placeholder": "Account Name: Acme Inc\nBank: Example Bank\nAccount Number: 12345678\nIBAN: DE00 0000 0000 0000 0000 00\nSWIFT/BIC: EXAMPLEXXX\nBranch: Main Street"
       },
       "credit_notes": {

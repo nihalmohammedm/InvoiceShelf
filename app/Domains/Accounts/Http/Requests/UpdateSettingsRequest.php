@@ -51,6 +51,7 @@ class UpdateSettingsRequest extends FormRequest
             'settings.'.WhatsAppDelivery::ENABLED_SETTING => ['sometimes', Rule::in(['YES', 'NO'])],
             'settings.'.WhatsAppDelivery::COUNTRY_CODE_SETTING => ['nullable', 'string', 'regex:/^\+?\d{1,4}$/'],
             'settings.bank_details' => ['nullable', 'string', 'max:1000'],
+            'settings.document_footer' => ['nullable', 'string', 'max:300'],
             'settings.'.UpiPayments::ID_SETTING => ['nullable', 'string', 'regex:'.UpiPayments::ID_PATTERN],
             'settings.'.UpiPayments::NAME_SETTING => ['nullable', 'string', 'max:100'],
         ];
@@ -99,7 +100,7 @@ class UpdateSettingsRequest extends FormRequest
     {
         $settings = $this->input('settings');
 
-        foreach (['pdf_filename_format', 'bank_details', WhatsAppDelivery::COUNTRY_CODE_SETTING, UpiPayments::ID_SETTING, UpiPayments::NAME_SETTING] as $option) {
+        foreach (['pdf_filename_format', 'bank_details', 'document_footer', WhatsAppDelivery::COUNTRY_CODE_SETTING, UpiPayments::ID_SETTING, UpiPayments::NAME_SETTING] as $option) {
             if (array_key_exists($option, $settings) && $settings[$option] === null) {
                 $settings[$option] = '';
             }

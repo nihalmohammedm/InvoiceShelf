@@ -396,6 +396,7 @@ class InvoiceService implements InvoicePdfDataProvider
             'upi_payment' => app(UpiPayments::class)->forInvoice($invoice),
             'customer_terms' => $invoice->customer?->terms_and_conditions,
             'bank_details' => CompanySetting::getSetting('bank_details', $company->id),
+            'document_footer' => CompanySetting::getSetting('document_footer', $company->id),
         ]);
 
         $templatePath = PdfTemplateUtils::resolveView('invoice', $invoiceTemplate, 'invoice1');

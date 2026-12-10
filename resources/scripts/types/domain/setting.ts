@@ -44,6 +44,7 @@ export interface CompanySettingsMap {
   payment_from_customer_address_format: string
   invoice_email_attachment: 'YES' | 'NO'
   bank_details: string
+  document_footer: string
   whatsapp_enabled: 'YES' | 'NO'
   whatsapp_default_country_code: string
   upi_id: string

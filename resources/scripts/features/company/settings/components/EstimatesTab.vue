@@ -7,6 +7,7 @@ import EstimatesTabExpiryDate from './EstimatesTabExpiryDate.vue'
 import EstimatesTabConvertEstimate from './EstimatesTabConvertEstimate.vue'
 import EstimatesTabDefaultFormats from './EstimatesTabDefaultFormats.vue'
 import BankDetailsSettings from './BankDetailsSettings.vue'
+import DocumentFooterSettings from './DocumentFooterSettings.vue'
 
 interface Utils {
   mergeSettings: (target: Record<string, unknown>, source: Record<string, unknown>) => void
@@ -57,6 +58,8 @@ const sendAsAttachmentField = computed<boolean>({
   <EstimatesTabDefaultFormats />
   <BaseDivider class="mt-6 mb-2" />
   <BankDetailsSettings />
+
+  <DocumentFooterSettings />
   <BaseDivider class="mt-6 mb-2" />
 
   <div class="divide-y divide-line-default">
