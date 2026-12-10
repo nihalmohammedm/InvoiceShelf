@@ -189,7 +189,7 @@ import PurchaseField from '../components/PurchaseField.vue'
 import { usePurchaseForm } from '../composables/use-purchase-form'
 const { error, setError, clearError } = usePurchaseForm()
 
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { purchaseService } from '@/scripts/api/services/purchase.service'
@@ -201,7 +201,7 @@ import type {
   PurchaseOptions,
   SupplierSnapshot,
 } from '@/scripts/types/domain/purchase'
-import { blankLine, localDate } from '../helpers'
+import { blankLine, exchangeRateFor, localDate } from '../helpers'
 import PurchaseCustomFieldInputs from '../components/PurchaseCustomFieldInputs.vue'
 import {
   purchaseCustomFields,
@@ -249,6 +249,17 @@ const options = ref<PurchaseOptions>({
 const loadedSupplier = ref<PurchaseRecord | null>(null),
   supplierSnapshot = ref<SupplierSnapshot | null>(null)
 const linked = computed(() => !!(form.source_bill_id || form.source_expense_id))
+async function syncExchangeRate() {
+  if (locked.value || linked.value) return
+  const rate = await exchangeRateFor(form.currency_id)
+  if (rate) form.exchange_rate = rate
+}
+watch(
+  () => form.currency_id,
+  () => {
+    if (!loading.value) syncExchangeRate()
+  },
+)
 function selectSupplier(supplier: PurchaseRecord, initialize = false) {
   if ((loading.value && !initialize) || locked.value || linked.value) return
   form.currency_id = supplier.currency_id ?? form.currency_id
@@ -336,6 +347,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  if (!id) syncExchangeRate()
 })
 async function save() {
   clearError()

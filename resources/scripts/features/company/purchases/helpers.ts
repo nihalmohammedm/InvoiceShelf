@@ -3,6 +3,7 @@ import { translate } from '@/scripts/plugins/i18n'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { getErrorTranslationKey } from '@/scripts/utils/error-handling'
 import { scheduleDateIn } from '@/scripts/utils/format-date'
+import { exchangeRateService } from '@/scripts/api/services/exchange-rate.service'
 import type {
   PurchaseKind,
   PurchaseRecord,
@@ -71,4 +72,22 @@ export function recurringAmount(record: PurchaseRecord): {
  */
 export function scheduleDate(moment?: string | null): string | null {
   return scheduleDateIn(moment, useCompanyStore().selectedCompanySettings?.time_zone)
+}
+
+/**
+ * The rate from a document's currency to the company currency: 1 for the
+ * company's own currency, the exchange rate provider's rate otherwise, and
+ * null when none can be had (no active provider, unsupported pair), so the
+ * caller keeps whatever the user can still type.
+ */
+export async function exchangeRateFor(
+  currencyId: number | null | undefined,
+): Promise<number | null> {
+  if (!currencyId) return null
+  if (currencyId === useCompanyStore().selectedCompanyCurrency?.id) return 1
+  try {
+    return (await exchangeRateService.getRate(currencyId)).exchangeRate || null
+  } catch {
+    return null
+  }
 }

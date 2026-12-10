@@ -162,7 +162,7 @@ import PurchaseField from '../components/PurchaseField.vue'
 import { usePurchaseForm } from '../composables/use-purchase-form'
 const { error, setError, clearError } = usePurchaseForm()
 
-import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { purchaseService } from '@/scripts/api/services/purchase.service'
@@ -171,7 +171,7 @@ import type {
   PurchaseRecord,
 } from '@/scripts/types/domain/purchase'
 import SupplierPicker from '../components/SupplierPicker.vue'
-import { localDate } from '../helpers'
+import { exchangeRateFor, localDate } from '../helpers'
 const route = useRoute(),
   router = useRouter(),
   company = useCompanyStore()
@@ -196,6 +196,17 @@ const options = ref<PurchaseOptions>({
   saving = ref(false),
   loading = ref(true)
 const loadedSupplier = ref<PurchaseRecord | null>(null)
+async function syncExchangeRate() {
+  const currencyId = form.currency_id
+  const rate = await exchangeRateFor(currencyId)
+  if (rate && currencyId === form.currency_id) form.exchange_rate = rate
+}
+watch(
+  () => form.currency_id,
+  () => {
+    if (!loading.value) syncExchangeRate()
+  },
+)
 let billRequest = 0
 onUnmounted(() => billRequest++)
 const currency = computed(
@@ -276,6 +287,7 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
+  syncExchangeRate()
 })
 async function save() {
   saving.value = true
