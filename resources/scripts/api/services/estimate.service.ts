@@ -82,11 +82,6 @@ export const estimateService = {
     return data
   },
 
-  async sendPreview(id: number, params?: Record<string, unknown>): Promise<ApiResponse<string>> {
-    const { data } = await client.get(`${API.ESTIMATES}/${id}/send/preview`, { params })
-    return data
-  },
-
   async clone(id: number): Promise<ApiResponse<Estimate>> {
     const { data } = await client.post(`${API.ESTIMATES}/${id}/clone`)
     return data

@@ -228,10 +228,6 @@ export const useEstimateStore = defineStore('estimate', {
       this.newEstimate = createEstimateStub()
     },
 
-    async previewEstimate(params: { id: number }): Promise<unknown> {
-      return estimateService.sendPreview(params.id, params)
-    },
-
     async fetchEstimates(
       params: EstimateListParams & { estimate_number?: string },
     ): Promise<{ data: EstimateListResponse }> {

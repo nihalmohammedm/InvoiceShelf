@@ -13,7 +13,6 @@ use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Mail\Markdown;
 
 /**
  * Company-scoped estimate endpoints: listing, the write surface, bulk removal,
@@ -112,23 +111,8 @@ class EstimatesController extends Controller
         $this->authorize('send estimate', $estimate);
 
         return response()->json(
-            $this->estimateService->send($estimate, $request->all())
+            $this->estimateService->sendFromDialog($estimate, $request->all())
         );
-    }
-
-    /**
-     * Render the mail body the customer would receive, without sending it.
-     */
-    public function sendPreview(SendEstimatesRequest $request, Estimate $estimate)
-    {
-        $this->authorize('send estimate', $estimate);
-
-        $data = $this->estimateService->sendEstimateData($estimate, $request->all());
-        $data['url'] = $estimate->estimatePdfUrl;
-
-        $renderer = new Markdown(view(), config('mail.markdown'));
-
-        return $renderer->render('emails.send.estimate', ['data' => $data]);
     }
 
     public function clone(Request $request, Estimate $estimate)

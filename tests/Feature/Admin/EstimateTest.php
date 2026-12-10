@@ -12,6 +12,7 @@ use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\EstimateItem;
 use App\Domains\Taxation\Models\Tax;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 
 use function Pest\Laravel\getJson;
@@ -637,4 +638,34 @@ test('converting an estimate leaves its own item taxes alone', function () {
     expect(Tax::query()->whereIn('estimate_item_id', $itemIds)->count())->toBe($before)
         ->and(Tax::query()->whereNotNull('estimate_item_id')->whereNotNull('invoice_item_id')->count())->toBe(0)
         ->and(Tax::query()->whereNotNull('estimate_id')->whereNotNull('invoice_id')->count())->toBe(0);
+});
+
+test('the estimate dialog sends only a message, and it goes to the customer on WhatsApp', function () {
+    Mail::fake();
+    Http::fake(['gowa.test/*' => Http::response(['code' => 'SUCCESS'])]);
+    config(['services.gowa.url' => 'http://gowa.test']);
+    $estimate = Estimate::factory()->create(['status' => Estimate::STATUS_DRAFT]);
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $estimate->company_id);
+    $estimate->customer->update(['phone' => '+919876543210', 'email' => null]);
+
+    postJson("api/v1/estimates/{$estimate->id}/send", ['body' => 'Hello {CONTACT_DISPLAY_NAME}.'])
+        ->assertOk()
+        ->assertJson(['success' => true]);
+
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/send/file'));
+    Mail::assertNothingSent();
+    expect($estimate->fresh()->status)->toBe(Estimate::STATUS_SENT);
+});
+
+test('the estimate dialog says so when the customer cannot be reached on WhatsApp', function () {
+    Mail::fake();
+    $estimate = Estimate::factory()->create(['status' => Estimate::STATUS_DRAFT]);
+    $estimate->customer->update(['phone' => null]);
+
+    postJson("api/v1/estimates/{$estimate->id}/send", ['body' => 'Hello'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.estimate.0', 'estimate_send_no_whatsapp');
+
+    Mail::assertNothingSent();
+    expect($estimate->fresh()->status)->toBe(Estimate::STATUS_DRAFT);
 });

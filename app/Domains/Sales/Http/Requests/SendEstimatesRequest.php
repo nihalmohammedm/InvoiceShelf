@@ -2,13 +2,10 @@
 
 namespace App\Domains\Sales\Http\Requests;
 
-use App\Platform\WhatsApp\WhatsAppDelivery;
-use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The envelope of an estimate mail: who it goes to, what it says, and the
- * optional carbon copies.
+ * The estimate message. Every field is optional; see EstimateService::sendFromDialog.
  */
 class SendEstimatesRequest extends FormRequest
 {
@@ -21,15 +18,18 @@ class SendEstimatesRequest extends FormRequest
     }
 
     /**
+     * Everything is optional: the estimate goes to the customer on WhatsApp,
+     * and the service fills in the message when none is given.
+     *
      * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            'subject' => 'required',
-            'body' => 'required',
-            'from' => 'required',
-            'to' => [Rule::requiredIf(fn () => ! app(WhatsAppDelivery::class)->canReach($this->route('estimate')?->customer?->toArray()))],
+            'subject' => 'nullable',
+            'body' => 'nullable',
+            'from' => 'nullable',
+            'to' => ['nullable', 'email'],
             'cc' => 'nullable',
             'bcc' => 'nullable',
         ];

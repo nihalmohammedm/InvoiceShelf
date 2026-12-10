@@ -473,6 +473,9 @@
   },
   "estimates": {
     "title": "Estimates",
+    "estimate_sent_successfully": "Estimate sent successfully",
+    "send_whatsapp_to": "The estimate PDF and this message go to {name} on WhatsApp ({phone}).",
+    "send_no_phone": "This customer has no phone number saved, so there is nowhere to send the estimate.",
     "accept_estimate": "Accept Estimate",
     "reject_estimate": "Reject Estimate",
     "estimate": "Estimate | Estimates",
@@ -2411,6 +2414,8 @@
     "invoice_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, so the invoice cannot be sent.",
     "invoice_send_failed": "The invoice could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "payment_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, so the receipt cannot be sent.",
+    "estimate_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, so the estimate cannot be sent.",
+    "estimate_send_failed": "The estimate could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "payment_send_failed": "The receipt could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "invoice_reminder_failed": "The reminder could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden."

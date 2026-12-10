@@ -42,7 +42,6 @@ Route::post('recurring-invoices/{recurringInvoice}/actions', [RecurringInvoiceCo
 // Schedules are deleted in bulk through recurring-invoices/delete.
 Route::apiResource('recurring-invoices', RecurringInvoiceController::class)->except('destroy');
 
-Route::get('/estimates/{estimate}/send/preview', [EstimatesController::class, 'sendPreview']);
 Route::post('/estimates/{estimate}/send', [EstimatesController::class, 'send']);
 Route::post('/estimates/{estimate}/clone', [EstimatesController::class, 'clone']);
 Route::post('/estimates/{estimate}/status', [EstimatesController::class, 'changeStatus']);

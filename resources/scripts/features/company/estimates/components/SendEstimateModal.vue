@@ -2,131 +2,37 @@
   <BaseModal
     :show="modalActive"
     closable
-    @close="closeSendEstimateModal"
+    @close="closeModal"
     @open="setInitialData"
   >
     <template #header>
-      {{ modalStore.title }}
+      {{ modalTitle }}
     </template>
 
-    <form v-if="!isPreview" action="">
+    <form @submit.prevent="submitForm">
       <div class="px-8 py-8 sm:p-6">
-        <BaseInputGrid layout="one-column">
-          <BaseInputGroup
-            :label="$t('general.from')"
-            required
-            :error="v$.from.$error && v$.from.$errors[0].$message"
-          >
-            <BaseInput
-              v-model="estimateMailForm.from"
-              type="text"
-              :invalid="v$.from.$error"
-              @input="v$.from.$touch()"
-            />
-          </BaseInputGroup>
-          <BaseInputGroup
-            :label="$t('general.to')"
-            :error="v$.to.$error && v$.to.$errors[0].$message"
-          >
-            <BaseInput
-              v-model="estimateMailForm.to"
-              type="text"
-              :invalid="v$.to.$error"
-              @input="v$.to.$touch()"
-            />
-          </BaseInputGroup>
-          <BaseInputGroup
-            :label="$t('general.cc')"
-            :error="v$.cc && v$.cc.$error && v$.cc.$errors[0].$message"
-          >
-            <BaseInput
-              v-model="estimateMailForm.cc"
-              type="email"
-              :invalid="v$.cc && v$.cc.$error"
-              placeholder="Optional: CC recipient"
-              @input="v$.cc && v$.cc.$touch()"
-            />
-          </BaseInputGroup>
-          <BaseInputGroup
-            :label="$t('general.bcc')"
-            :error="v$.bcc && v$.bcc.$error && v$.bcc.$errors[0].$message"
-          >
-            <BaseInput
-              v-model="estimateMailForm.bcc"
-              type="email"
-              :invalid="v$.bcc && v$.bcc.$error"
-              placeholder="Optional: BCC recipient"
-              @input="v$.bcc && v$.bcc.$touch()"
-            />
-          </BaseInputGroup>
-          <BaseInputGroup
-            :label="$t('general.subject')"
-            required
-            :error="v$.subject.$error && v$.subject.$errors[0].$message"
-          >
-            <BaseInput
-              v-model="estimateMailForm.subject"
-              type="text"
-              :invalid="v$.subject.$error"
-              @input="v$.subject.$touch()"
-            />
-          </BaseInputGroup>
+        <BaseInputGrid layout="one-column" class="col-span-7">
+          <p v-if="phone" class="text-sm text-body">
+            {{ $t('estimates.send_whatsapp_to', { name: customerName, phone }) }}
+          </p>
+          <p v-else class="text-sm text-status-red">
+            {{ $t('estimates.send_no_phone') }}
+          </p>
+
           <BaseInputGroup
             :label="$t('general.body')"
-            :error="v$.body.$error && v$.body.$errors[0].$message"
             required
+            :error="
+              v$.body.$error ? (v$.body.$errors[0]?.$message as string) : undefined
+            "
           >
             <BaseCustomInput
-              v-model="estimateMailForm.body"
-              :fields="['customer', 'company', 'estimate']"
+              v-model="form.body"
+              :fields="estimateMailFields"
             />
           </BaseInputGroup>
         </BaseInputGrid>
       </div>
-      <div
-        class="z-0 flex justify-end p-4 border-t border-line-default border-solid"
-      >
-        <BaseButton
-          class="me-3"
-          variant="primary-outline"
-          type="button"
-          @click="closeSendEstimateModal"
-        >
-          {{ $t('general.cancel') }}
-        </BaseButton>
-
-        <BaseButton
-          :loading="isLoading"
-          :disabled="isLoading"
-          variant="primary"
-          type="button"
-          class="me-3"
-          @click="submitForm"
-        >
-          <BaseIcon v-if="!isLoading" name="PhotoIcon" class="h-5 me-2" />
-          {{ $t('general.preview') }}
-        </BaseButton>
-      </div>
-    </form>
-    <div v-else>
-      <div class="my-6 mx-4 border border-line-default relative">
-        <BaseButton
-          class="absolute top-4 end-4"
-          :disabled="isLoading"
-          variant="primary-outline"
-          @click="cancelPreview"
-        >
-          <BaseIcon name="PencilIcon" class="h-5 me-2" />
-          {{ $t('general.edit') }}
-        </BaseButton>
-        <iframe
-          :src="templateUrl"
-          :title="$t('general.email_preview')"
-          frameborder="0"
-          class="w-full"
-          style="min-height: 500px"
-        ></iframe>
-      </div>
 
       <div
         class="z-0 flex justify-end p-4 border-t border-line-default border-solid"
@@ -135,147 +41,115 @@
           class="me-3"
           variant="primary-outline"
           type="button"
-          @click="closeSendEstimateModal"
+          @click="closeModal"
         >
           {{ $t('general.cancel') }}
         </BaseButton>
+
         <BaseButton
           :loading="isLoading"
-          :disabled="isLoading"
+          :disabled="isLoading || !phone"
           variant="primary"
-          type="button"
-          @click="submitForm"
+          type="submit"
         >
-          <BaseIcon
-            v-if="!isLoading"
-            name="PaperAirplaneIcon"
-            class="h-5 me-2"
-          />
+          <template #left="slotProps">
+            <BaseIcon
+              v-if="!isLoading"
+              :class="slotProps.class"
+              name="PaperAirplaneIcon"
+            />
+          </template>
           {{ $t('general.send') }}
         </BaseButton>
       </div>
-    </div>
+    </form>
   </BaseModal>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { required, email, helpers } from '@vuelidate/validators'
 import { useVuelidate } from '@vuelidate/core'
+import { required, helpers } from '@vuelidate/validators'
 import { useModalStore } from '../../../../stores/modal.store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
+import { handleApiError } from '@/scripts/utils/error-handling'
 import { useEstimateStore } from '../store'
-import { emailPreviewUrl } from '@/scripts/utils/email-preview'
+
+interface EstimateMessageForm {
+  id: number | string | null
+  body: string | null
+}
+
+type FieldType = 'customer' | 'estimate' | 'company'
 
 const modalStore = useModalStore()
 const companyStore = useCompanyStore()
 const notificationStore = useNotificationStore()
 const estimateStore = useEstimateStore()
-
 const { t } = useI18n()
-const isLoading = ref(false)
-const templateUrl = ref<string>('')
-const isPreview = ref(false)
 
-const emit = defineEmits(['update'])
+const isLoading = ref<boolean>(false)
 
-const estimateMailForm = reactive({
-  id: null as number | null,
-  from: null as string | null,
-  to: null as string | null,
-  cc: null as string | null,
-  bcc: null as string | null,
-  subject: t('estimates.new_estimate'),
-  body: null as string | null,
+const estimateMailFields = ref<FieldType[]>([
+  'customer',
+  'estimate',
+  'company',
+])
+
+const form = reactive<EstimateMessageForm>({
+  id: null,
+  body: null,
 })
 
-const modalActive = computed(() => {
+const modalActive = computed<boolean>(() => {
   return modalStore.active && modalStore.componentName === 'SendEstimateModal'
 })
 
-const modalData = computed(() => {
+const modalTitle = computed<string>(() => {
+  return modalStore.title
+})
+
+const modalData = computed<Record<string, unknown> | null>(() => {
   return modalStore.data as Record<string, unknown> | null
 })
 
-const rules = {
-  from: {
-    required: helpers.withMessage(t('validation.required'), required),
-    email: helpers.withMessage(t('validation.email_incorrect'), email),
-  },
-  to: {
-    email: helpers.withMessage(t('validation.email_incorrect'), email),
-  },
-  cc: {
-    email: helpers.withMessage(t('validation.email_incorrect'), email),
-  },
-  bcc: {
-    email: helpers.withMessage(t('validation.email_incorrect'), email),
-  },
-  subject: {
-    required: helpers.withMessage(t('validation.required'), required),
-  },
+const customer = computed<Record<string, unknown> | null>(() => {
+  return (modalData.value?.customer as Record<string, unknown> | undefined) ?? null
+})
+
+const customerName = computed<string>(() => (customer.value?.name as string) ?? '')
+
+const phone = computed<string>(() => ((customer.value?.phone as string) ?? '').trim())
+
+const rules = computed(() => ({
   body: {
     required: helpers.withMessage(t('validation.required'), required),
   },
+}))
+
+const v$ = useVuelidate(rules, form)
+
+function setInitialData(): void {
+  form.id = modalStore.id
+  form.body = companyStore.selectedCompanySettings.estimate_mail_body ?? null
 }
 
-const v$ = useVuelidate(
-  rules,
-  computed(() => estimateMailForm),
-)
-
-function cancelPreview() {
-  isPreview.value = false
-}
-
-async function setInitialData() {
-  const admin = await companyStore.fetchBasicMailConfig()
-
-  estimateMailForm.id = modalStore.id as number
-
-  if (admin.from_mail) {
-    estimateMailForm.from = admin.from_mail as string
-  }
-
-  if (modalData.value) {
-    const customer = modalData.value.customer as Record<string, string> | undefined
-    if (customer) {
-      estimateMailForm.to = customer.email
-    }
-  }
-
-  estimateMailForm.body =
-    companyStore.selectedCompanySettings.estimate_mail_body
-  estimateMailForm.subject = t('estimates.new_estimate')
-}
-
-async function submitForm() {
+async function submitForm(): Promise<void> {
   v$.value.$touch()
 
   if (v$.value.$invalid) {
-    return true
+    return
   }
 
   try {
     isLoading.value = true
 
-    if (!isPreview.value) {
-      const previewResponse = await estimateStore.previewEstimate(
-        estimateMailForm as unknown as { id: number },
-      )
-      isLoading.value = false
-
-      isPreview.value = true
-      templateUrl.value = emailPreviewUrl(previewResponse)
-
-      return
-    }
-
-    await estimateStore.sendEstimate(
-      estimateMailForm as unknown as Parameters<typeof estimateStore.sendEstimate>[0],
-    )
+    await estimateStore.sendEstimate({
+      id: form.id as number,
+      body: form.body ?? undefined,
+    })
 
     isLoading.value = false
 
@@ -288,25 +162,20 @@ async function submitForm() {
       modalStore.refreshData()
     }
 
-    emit('update')
-    closeSendEstimateModal()
-  } catch (error) {
-    console.error(error)
+    closeModal()
+  } catch (err: unknown) {
     isLoading.value = false
     notificationStore.showNotification({
       type: 'error',
-      message: 'estimates.something_went_wrong',
+      message: handleApiError(err).message || t('estimates.something_went_wrong'),
     })
   }
 }
 
-function closeSendEstimateModal() {
+function closeModal(): void {
   modalStore.closeModal()
-
   setTimeout(() => {
     v$.value.$reset()
-    isPreview.value = false
-    templateUrl.value = ''
   }, 300)
 }
 </script>

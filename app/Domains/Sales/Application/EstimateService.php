@@ -17,11 +17,14 @@ use App\Platform\Pdf\Application\PdfFilenameService;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfTemplateUtils;
+use App\Platform\WhatsApp\WhatsAppDelivery;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\View;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class EstimateService implements EstimatePdfDataProvider
 {
@@ -32,6 +35,7 @@ class EstimateService implements EstimatePdfDataProvider
         private readonly DocumentExchangeRateRecorder $exchangeRateRecorder,
         private readonly EstimateEmailSender $estimateEmailSender,
         private readonly PdfFilenameService $pdfFilenames,
+        private readonly WhatsAppDelivery $whatsApp,
     ) {}
 
     /**
@@ -142,18 +146,56 @@ class EstimateService implements EstimatePdfDataProvider
         return $data;
     }
 
+    /**
+     * Send an estimate from the dialog: WhatsApp to the customer's phone, the
+     * message defaulting to the company's estimate text. An explicit `to`
+     * still goes by email.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException when the customer cannot be reached on WhatsApp, or WhatsApp fails
+     */
+    public function sendFromDialog(Estimate $estimate, array $data): array
+    {
+        $estimate->loadMissing('customer');
+        $byEmail = filled($data['to'] ?? null);
+
+        if (! $byEmail && ! $this->whatsApp->canReach($estimate->customer?->toArray())) {
+            throw ValidationException::withMessages(['estimate' => ['estimate_send_no_whatsapp']]);
+        }
+
+        $data['body'] = filled($data['body'] ?? null)
+            ? $data['body']
+            : (string) CompanySetting::getSetting('estimate_mail_body', $estimate->company_id);
+        $data['subject'] = filled($data['subject'] ?? null) ? $data['subject'] : 'Estimate {ESTIMATE_NUMBER}';
+        $data['from'] = filled($data['from'] ?? null) ? $data['from'] : (string) (config('mail.from.address') ?: 'whatsapp');
+
+        try {
+            return $this->send($estimate, $data);
+        } catch (RuntimeException $error) {
+            if ($byEmail) {
+                throw $error;
+            }
+
+            report($error);
+
+            throw ValidationException::withMessages(['estimate' => ['estimate_send_failed']]);
+        }
+    }
+
     public function send(Estimate $estimate, array $data): array
     {
         $data = $this->sendEstimateData($estimate, $data);
 
         $this->mailConfigurator->applyCompanyConfig($estimate->company_id);
 
+        $this->estimateEmailSender->send($data);
+
         if ($estimate->status == Estimate::STATUS_DRAFT) {
             $estimate->status = Estimate::STATUS_SENT;
             $estimate->save();
         }
-
-        $this->estimateEmailSender->send($data);
 
         return [
             'success' => true,

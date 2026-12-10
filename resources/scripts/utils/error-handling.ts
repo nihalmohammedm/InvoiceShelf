@@ -211,7 +211,7 @@ export function getErrorTranslationKey(errorMessage: string): string | null {
 
   // Purchasing and recurring invoices send codes that name their own key
   // under `errors`.
-  return /^(purchase|recurring_invoice|invoice_reminder|invoice_send|payment_send|announcement)_[a-z_]+$/.test(errorMessage)
+  return /^(purchase|recurring_invoice|invoice_reminder|invoice_send|payment_send|estimate_send|announcement)_[a-z_]+$/.test(errorMessage)
     ? `errors.${errorMessage}`
     : null
 }
