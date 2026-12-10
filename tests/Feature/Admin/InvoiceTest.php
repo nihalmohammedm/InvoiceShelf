@@ -923,3 +923,27 @@ test('there is no email preview for an invoice any more', function () {
 
     getJson("api/v1/invoices/{$invoice->id}/send/preview")->assertStatus(404);
 });
+
+test('a deleted invoice number is never given out again', function () {
+    $first = Invoice::factory()->create(['sequence_number' => 41, 'customer_sequence_number' => 7]);
+    $latest = Invoice::factory()->create([
+        'company_id' => $first->company_id,
+        'customer_id' => $first->customer_id,
+        'sequence_number' => 42,
+        'customer_sequence_number' => 8,
+    ]);
+
+    $next = fn () => (new App\Domains\Sales\Application\SerialNumberService)
+        ->setModel(new Invoice)
+        ->setCompany($first->company_id)
+        ->setCustomer($first->customer_id)
+        ->setSequenceScope(['type' => Invoice::TYPE_INVOICE])
+        ->setNextNumbers();
+
+    expect($next()->nextSequenceNumber)->toBe(43);
+
+    postJson('api/v1/invoices/delete', ['ids' => [$latest->id]])->assertOk();
+
+    expect($next()->nextSequenceNumber)->toBe(43)
+        ->and($next()->nextCustomerSequenceNumber)->toBe(9);
+});

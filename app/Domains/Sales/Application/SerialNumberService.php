@@ -4,6 +4,7 @@ namespace App\Domains\Sales\Application;
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
+use App\Domains\Sales\Models\SerialNumberFloor;
 
 /**
  * Renders document numbers from a per-company format string.
@@ -211,7 +212,7 @@ class SerialNumberService
             ->orderByDesc('sequence_number')
             ->first();
 
-        $this->nextSequenceNumber = $highest ? $highest->sequence_number + 1 : 1;
+        $this->nextSequenceNumber = max($highest ? $highest->sequence_number : 0, $this->floor(0)) + 1;
 
         return $this;
     }
@@ -232,7 +233,10 @@ class SerialNumberService
             ->orderByDesc('customer_sequence_number')
             ->first();
 
-        $this->nextCustomerSequenceNumber = $highest ? $highest->customer_sequence_number + 1 : 1;
+        $this->nextCustomerSequenceNumber = max(
+            $highest ? $highest->customer_sequence_number : 0,
+            $this->floor($this->customer ? $this->customer->id : 1),
+        ) + 1;
 
         return $this;
     }
@@ -380,6 +384,56 @@ class SerialNumberService
             'CUSTOMER_SERIES' => isset($this->customer) ? ($this->customer->prefix ?? 'CST') : 'CST',
             default => $value,
         };
+    }
+
+    /**
+     * The highest number ever used for this kind of document, kept when a
+     * document is deleted so its number is never given out again.
+     */
+    private function floor(int $customerId): int
+    {
+        return (int) SerialNumberFloor::query()
+            ->where('company_id', $this->company)
+            ->where('scope', self::floorScope($this->model, $this->sequenceScope))
+            ->where('customer_id', $customerId)
+            ->value('highest');
+    }
+
+    /**
+     * Remember the numbers a document used, before it is deleted.
+     */
+    public static function remember(object $document, array $scope): void
+    {
+        $key = self::floorScope($document, $scope);
+
+        // Customer 0 is the company-wide sequence.
+        foreach ([
+            [0, $document->sequence_number ?? null],
+            [(int) ($document->customer_id ?? 0), $document->customer_sequence_number ?? null],
+        ] as [$customerId, $number]) {
+            if (! $number) {
+                continue;
+            }
+
+            $floor = SerialNumberFloor::query()->firstOrNew([
+                'company_id' => $document->company_id,
+                'scope' => $key,
+                'customer_id' => $customerId,
+            ]);
+
+            if ((int) $floor->highest < (int) $number) {
+                $floor->highest = $number;
+                $floor->save();
+            }
+        }
+    }
+
+    private static function floorScope(object|string $model, array $scope): string
+    {
+        $model = is_string($model) ? new $model : $model;
+        ksort($scope);
+
+        return $model->getTable().'|'.json_encode($scope);
     }
 
     /**

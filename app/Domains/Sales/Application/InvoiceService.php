@@ -205,6 +205,10 @@ class InvoiceService implements InvoicePdfDataProvider
             }
 
             $invoice->reminders()->delete();
+
+            // Its number stays taken: the next invoice carries on from the highest ever used.
+            SerialNumberService::remember($invoice, ['type' => $invoice->type]);
+
             $invoice->delete();
         }
 

@@ -17,7 +17,7 @@
 
     <BaseInputGrid
       v-else
-      class="col-span-12 p-4 border lg:col-span-6 glass rounded-xl md:p-5"
+      class="relative z-20 col-span-12 p-4 border lg:col-span-6 glass rounded-xl md:p-5"
     >
       <BaseInputGroup
         :label="$t('invoices.invoice_date')"

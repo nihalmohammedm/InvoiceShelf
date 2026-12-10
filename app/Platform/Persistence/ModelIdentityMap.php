@@ -44,6 +44,7 @@ use App\Domains\Sales\Models\EstimateItem;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use App\Domains\Sales\Models\InvoiceReminder;
+use App\Domains\Sales\Models\SerialNumberFloor;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Domains\Taxation\Models\Tax;
 use App\Domains\Taxation\Models\TaxType;
@@ -122,6 +123,7 @@ final class ModelIdentityMap
             'recurring_cost' => RecurringCost::class,
             'recurrence_occurrence' => RecurrenceOccurrence::class,
             'invoice_reminder' => InvoiceReminder::class,
+            'serial_number_floor' => SerialNumberFloor::class,
             'announcement' => Announcement::class,
             'announcement_dismissal' => AnnouncementDismissal::class,
             'bill_item' => BillItem::class,
