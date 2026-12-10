@@ -53,6 +53,12 @@
               ><BaseInput v-model="form.reference" maxlength="255"
             /></PurchaseField>
             <PurchaseField
+              v-if="!credit"
+              :label="$t('invoices.linked_invoice')"
+              name="invoice_id"
+              ><BaseInvoiceSelectInput v-model="form.invoice_id"
+            /></PurchaseField>
+            <PurchaseField
               :label="$t('purchases.document_date')"
               name="document_date"
               required
@@ -221,6 +227,7 @@ const id = Number(route.params.id) || undefined,
   credit = props.kind === 'supplier-credits'
 const form = reactive({
   supplier_id: null as number | null,
+  invoice_id: null as number | null,
   reference: '',
   document_date: localDate(),
   due_date: localDate(),

@@ -179,6 +179,13 @@
         </div>
       </BaseCard>
 
+      <InvoiceLinkedCosts
+        v-if="invoiceData.linked_costs"
+        :costs="invoiceData.linked_costs.items"
+        :total-cost="invoiceData.linked_costs.total_cost"
+        :margin="invoiceData.linked_costs.margin"
+      />
+
       <InvoiceRemindersCard
         :invoice-id="invoiceData.id"
         :invoice-status="`${invoiceData.status}:${invoiceData.paid_status}`"
@@ -296,6 +303,7 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useInvoiceStore } from '../store'
 import InvoiceDropdown from '../components/InvoiceDropdown.vue'
+import InvoiceLinkedCosts from '../components/InvoiceLinkedCosts.vue'
 import InvoiceRemindersCard from '../components/InvoiceRemindersCard.vue'
 import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'

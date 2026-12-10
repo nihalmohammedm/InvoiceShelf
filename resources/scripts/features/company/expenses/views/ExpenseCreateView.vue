@@ -219,6 +219,17 @@
               />
             </BaseInputGroup>
 
+            <!-- Invoice the cost was made for -->
+            <BaseInputGroup
+              :content-loading="isFetchingInitialData"
+              :label="$t('invoices.linked_invoice')"
+            >
+              <BaseInvoiceSelectInput
+                v-if="!isFetchingInitialData"
+                v-model="expenseStore.currentExpense.invoice_id"
+              />
+            </BaseInputGroup>
+
             <!-- Payment Mode -->
             <BaseInputGroup
               :content-loading="isFetchingInitialData"

@@ -54,6 +54,27 @@ export interface RelatedInvoice {
   unique_hash: string
 }
 
+/** An expense or bill made for an invoice. Money is in the company's currency except `amount`. */
+export interface LinkedCost {
+  type: 'expense' | 'bill'
+  id: number
+  label: string | null
+  date: string | null
+  currency_id: number
+  exchange_rate: number
+  /** In the cost's own currency. */
+  amount: number
+  base_amount: number
+  /** An invoice line already re-bills this cost. */
+  billed: boolean
+}
+
+export interface LinkedCosts {
+  items: LinkedCost[]
+  total_cost: number
+  margin: number
+}
+
 export interface InvoiceItem {
   id: number | string
   name: string
@@ -68,6 +89,8 @@ export interface InvoiceItem {
   total: number
   invoice_id: number | null
   item_id: number | null
+  expense_id?: number | null
+  bill_id?: number | null
   company_id: number
   base_price: number
   exchange_rate: number
@@ -133,6 +156,7 @@ export interface Invoice {
   sales_tax_address_type: string | null
   overdue: boolean | null
   payment_allocations?: InvoicePaymentAllocation[]
+  linked_costs?: LinkedCosts
   items?: InvoiceItem[]
   customer?: Customer
   creator?: User

@@ -40,6 +40,7 @@ export interface Expense {
   notes: string | null
   supplier_id?: number | null
   customer_id: number | null
+  invoice_id?: number | null
   attachment_receipt_url: ReceiptUrl | null
   attachment_receipt: string | null
   attachment_receipt_meta: ReceiptMeta | null
@@ -68,6 +69,7 @@ export interface CreateExpensePayload {
   expense_category_id?: number | null
   supplier_id?: number | null
   customer_id?: number | null
+  invoice_id?: number | null
   payment_method_id?: number | null
   notes?: string | null
   exchange_rate?: number

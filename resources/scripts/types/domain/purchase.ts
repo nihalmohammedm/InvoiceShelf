@@ -58,6 +58,7 @@ export interface PurchaseRecord {
   number?: string
   name?: string
   supplier_id?: number
+  invoice_id?: number | null
   supplier?: PurchaseRecord
   supplier_snapshot?: SupplierSnapshot
   currency_id?: number

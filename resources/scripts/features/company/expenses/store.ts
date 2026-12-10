@@ -32,6 +32,7 @@ export interface ExpenseFormData {
   notes: string | null
   supplier_id: number | null
   customer_id: number | null
+  invoice_id: number | null
   expense_category_id: number | null
   payment_method_id: number | null
   currency_id: number | null
@@ -53,7 +54,8 @@ function createExpenseStub(): ExpenseFormData {
     amount: 0,
     notes: '',
     supplier_id: null,
-  customer_id: null,
+    customer_id: null,
+    invoice_id: null,
     expense_category_id: null,
     payment_method_id: null,
     currency_id: null,
@@ -159,7 +161,9 @@ export const useExpenseStore = defineStore('expense', {
       data: Record<string, unknown>
       isAttachmentReceiptRemoved: boolean
     }): Promise<{ data: { data: Expense } }> {
-      const formData = toFormData(params.data)
+      // A cleared link has to reach the server as an empty value: toFormData
+      // skips nulls, which would leave the old link in place.
+      const formData = toFormData({ ...params.data, invoice_id: params.data.invoice_id ?? '' })
       formData.append('_method', 'PUT')
       formData.append(
         'is_attachment_receipt_removed',

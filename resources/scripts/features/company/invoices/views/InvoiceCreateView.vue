@@ -99,6 +99,15 @@
           store-prop="newInvoice"
         />
 
+        <InvoiceLinkedCosts
+          v-if="isEdit && invoiceStore.newInvoice.linked_costs?.items.length"
+          addable
+          :costs="linkedCostRows"
+          :total-cost="invoiceStore.newInvoice.linked_costs.total_cost"
+          :margin="invoiceStore.newInvoice.linked_costs.margin"
+          @add="addCostAsLine"
+        />
+
         <ExtensionSlot name="entity" entity="invoice" area="formSections" :context="extensionFormContext" />
 
         <!-- Invoice Footer Section -->
@@ -164,6 +173,8 @@ import { useEntityContributions } from '@/scripts/extensions/runtime'
 import { currencyCodeOf, entityFormContext } from '@/scripts/extensions/records'
 import { useEntitySaveHooks } from '@/scripts/composables/use-entity-save-hooks'
 import InvoiceBasicFields from '../components/InvoiceBasicFields.vue'
+import InvoiceLinkedCosts from '../components/InvoiceLinkedCosts.vue'
+import type { LinkedCost } from '../../../../types/domain/invoice'
 import {
   DocumentItemsTable,
   DocumentFormActionBar,
@@ -192,6 +203,67 @@ const isRecurring = ref<boolean>(false)
 const dueDateManuallyChanged = ref<boolean>(false)
 let isAutoUpdatingDueDate = false
 const expectedAutoDueDate = ref<string | null>(null)
+
+/**
+ * The linked costs, each flagged billed while a line of the form carries it, so
+ * adding one marks it at once and removing the line frees it again.
+ */
+const linkedCostRows = computed<LinkedCost[]>(() => {
+  const items = invoiceStore.newInvoice.items
+  const costs = invoiceStore.newInvoice.linked_costs?.items ?? []
+
+  return costs.map((cost) => ({
+    ...cost,
+    billed: items.some((item) =>
+      cost.type === 'bill' ? item.bill_id === cost.id : item.expense_id === cost.id,
+    ),
+  }))
+})
+
+/** What a cost is worth in the invoice's own currency, in minor units. */
+function costPriceOnInvoice(cost: LinkedCost): number {
+  const invoice = invoiceStore.newInvoice
+  const companyCurrencyId = companyStore.selectedCompanyCurrency?.id
+
+  if (!invoice.currency_id || cost.currency_id === invoice.currency_id) {
+    return cost.amount
+  }
+
+  const rate = Number(invoice.exchange_rate)
+
+  if (invoice.currency_id === companyCurrencyId || !(rate > 0)) {
+    return cost.base_amount
+  }
+
+  return Math.round(cost.base_amount / rate)
+}
+
+/** Put a linked cost on the invoice as a line, reusing the form's empty line. */
+function addCostAsLine(cost: LinkedCost): void {
+  const items = invoiceStore.newInvoice.items
+  const last = items[items.length - 1]
+  const lastIsEmpty = !!last && !last.name && !last.item_id && !last.price
+
+  if (!lastIsEmpty) {
+    invoiceStore.addItem()
+  }
+
+  const index = invoiceStore.newInvoice.items.length - 1
+  const price = costPriceOnInvoice(cost)
+
+  invoiceStore.updateItem({
+    ...invoiceStore.newInvoice.items[index],
+    index,
+    name: cost.label || t(cost.type === 'bill' ? 'invoices.linked_cost_bill' : 'invoices.linked_cost_expense'),
+    description: null,
+    quantity: 1,
+    price,
+    total: price,
+    sub_total: price,
+    expense_id: cost.type === 'expense' ? cost.id : null,
+    bill_id: cost.type === 'bill' ? cost.id : null,
+  })
+}
 
 const invoiceNoteFieldList = ref<string[]>(['customer', 'company', 'invoice'])
 

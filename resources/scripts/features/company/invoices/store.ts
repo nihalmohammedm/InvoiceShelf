@@ -15,6 +15,7 @@ import type {
   InvoiceItem,
   DiscountType,
   CreateCreditNotePayload,
+  LinkedCosts,
 } from '../../../types/domain/invoice'
 import type { Tax, TaxType } from '../../../types/domain/tax'
 import type { Currency } from '../../../types/domain/currency'
@@ -94,6 +95,7 @@ export interface InvoiceFormData {
   unique_hash?: string
   exchange_rate?: number | null
   currency_id?: number
+  linked_costs?: LinkedCosts
 }
 
 function createInvoiceStub(): InvoiceFormData {
