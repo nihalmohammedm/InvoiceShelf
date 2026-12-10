@@ -2,6 +2,8 @@
 
 namespace App\Domains\Sales\Http\Controllers\Company;
 
+use App\Domains\Purchases\Models\Bill;
+use App\Domains\Purchases\Models\Expense;
 use App\Domains\Sales\Application\CreditNoteService;
 use App\Domains\Sales\Application\InvoiceService;
 use App\Domains\Sales\Http\Requests\ChangeInvoiceStatusRequest;
@@ -17,6 +19,7 @@ use App\Domains\Sales\Jobs\GenerateInvoicePdfJob;
 use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Http\Controller;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -110,11 +113,24 @@ class InvoicesController extends Controller
         // Feeds the credit-note banner on the detail page: how much of the
         // invoice has been credited, and how much of each line, so the partial
         // credit form can offer the remaining quantities.
-        return new InvoiceResource($invoice->load([
+        $invoice->load([
             'creditNotes:id,related_invoice_id,invoice_number,total',
             'creditNotes.items:id,invoice_id,source_invoice_item_id,quantity',
             'allocations.payment',
-        ]));
+        ]);
+
+        // The costs linked to the invoice are shown only to someone who may
+        // see them; a viewer of invoices alone gets none of their figures.
+        $user = $request->user();
+        $mayViewExpenses = $user->can('viewAny', Expense::class);
+        $mayViewBills = $user->can('viewAny', Bill::class);
+
+        if ($mayViewExpenses || $mayViewBills) {
+            $invoice->setRelation('expenses', $mayViewExpenses ? $invoice->expenses()->get() : new Collection);
+            $invoice->setRelation('bills', $mayViewBills ? $invoice->bills()->get() : new Collection);
+        }
+
+        return new InvoiceResource($invoice);
     }
 
     /**

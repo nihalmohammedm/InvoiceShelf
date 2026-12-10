@@ -38,6 +38,8 @@ class InvoiceItemResource extends JsonResource
             'total' => $item->total,
             'invoice_id' => $item->invoice_id,
             'item_id' => $item->item_id,
+            'expense_id' => $item->expense_id,
+            'bill_id' => $item->bill_id,
             'company_id' => $item->company_id,
             'base_price' => $item->base_price,
             'exchange_rate' => $item->exchange_rate,

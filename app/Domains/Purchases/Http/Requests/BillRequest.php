@@ -31,6 +31,7 @@ class BillRequest extends FormRequest
         return [
             ...PurchaseCustomFields::answerRules($companyId, 'Bill'),
             'supplier_id' => ['required', 'integer', Rule::exists('suppliers', 'id')->where('company_id', $companyId)],
+            'invoice_id' => ['nullable', 'integer', Rule::exists('invoices', 'id')->where('company_id', $companyId)->whereNull('deleted_at')],
             'currency_id' => ['required', 'integer', Rule::exists('currencies', 'id')],
             'exchange_rate' => ['required', 'numeric', 'gt:0', 'max:1000000'],
             'reference' => ['nullable', 'string', 'max:255'],

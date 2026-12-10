@@ -74,7 +74,7 @@ class PurchaseDocumentService
                         'items',
                         'purchase_bill_financials_locked',
                     );
-                    $record->update(Arr::only($data, ['reference', 'due_date', 'notes']));
+                    $record->update(Arr::only($data, ['reference', 'due_date', 'notes', 'invoice_id']));
                     $this->customFields->save($record, $answers);
 
                     return $record->load(['supplier', 'currency', 'items']);
@@ -84,7 +84,7 @@ class PurchaseDocumentService
             $items = $this->composeItems($companyId, $data['items'], $money['exchange_rate'], (bool) ($data['tax_included'] ?? false));
 
             $record->fill([
-                ...Arr::only($data, ['supplier_id', 'reference', 'document_date', 'due_date', 'notes', 'tax_included']),
+                ...Arr::only($data, ['supplier_id', 'invoice_id', 'reference', 'document_date', 'due_date', 'notes', 'tax_included']),
                 ...$money,
                 ...$this->totals($items),
                 'status' => $bill && $record->status === 'OPEN' ? 'OPEN' : ($data['status'] ?? 'DRAFT'),

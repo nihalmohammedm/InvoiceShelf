@@ -131,6 +131,12 @@ class InvoiceResource extends JsonResource
                 fn () => $this->allocationSummaries()
             ),
 
+            // The expenses and bills made for this invoice, as the detail
+            // response loads them, with what they cost in the company's currency.
+            'linked_costs' => $this->when(
+                $invoice->relationLoaded('expenses') && $invoice->relationLoaded('bills'),
+                fn () => $this->linkedCosts()
+            ),
             'items' => $this->when(
                 $invoice->items()->exists(),
                 fn () => InvoiceItemResource::collection($invoice->items)
@@ -263,6 +269,53 @@ class InvoiceResource extends JsonResource
             'id' => $allocation->payment->id,
             'payment_number' => $allocation->payment->payment_number,
             'formatted_payment_date' => $allocation->payment->formattedPaymentDate,
+        ];
+    }
+
+    /**
+     * The costs linked to this invoice, newest first, each flagged when a line
+     * of the invoice already re-bills it, with their total and the margin left
+     * once they are taken off the invoice. Money is in the company's currency
+     * (the base columns); the amounts in their own currency let a form turn a
+     * cost into a line.
+     *
+     * @return array{items: array<int, array<string, mixed>>, total_cost: int, margin: int}
+     */
+    private function linkedCosts(): array
+    {
+        $invoice = $this->resource;
+        $items = $invoice->relationLoaded('items') ? $invoice->items : $invoice->items()->get(['expense_id', 'bill_id']);
+        $billedExpenses = $items->pluck('expense_id')->filter()->all();
+        $billedBills = $items->pluck('bill_id')->filter()->all();
+
+        $rows = $invoice->expenses->map(fn ($expense) => [
+            'type' => 'expense',
+            'id' => $expense->id,
+            'label' => $expense->expense_number ?: ($expense->notes ? mb_strimwidth(strip_tags((string) $expense->notes), 0, 80, '…') : null),
+            'date' => $expense->expense_date,
+            'currency_id' => $expense->currency_id,
+            'exchange_rate' => $expense->exchange_rate,
+            'amount' => (int) $expense->amount,
+            'base_amount' => (int) $expense->base_amount,
+            'billed' => in_array($expense->id, $billedExpenses, true),
+        ])->concat($invoice->bills->where('status', '!=', 'VOID')->map(fn ($bill) => [
+            'type' => 'bill',
+            'id' => $bill->id,
+            'label' => $bill->number,
+            'date' => $bill->document_date,
+            'currency_id' => $bill->currency_id,
+            'exchange_rate' => $bill->exchange_rate,
+            'amount' => (int) $bill->total,
+            'base_amount' => (int) $bill->base_total,
+            'billed' => in_array($bill->id, $billedBills, true),
+        ]))->sortByDesc('date')->values();
+
+        $totalCost = (int) $rows->sum('base_amount');
+
+        return [
+            'items' => $rows->all(),
+            'total_cost' => $totalCost,
+            'margin' => (int) $invoice->base_total - $totalCost,
         ];
     }
 }

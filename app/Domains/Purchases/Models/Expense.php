@@ -9,6 +9,7 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Concerns\HasCustomFields;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Receivables\Models\PaymentMethod;
+use App\Domains\Sales\Models\Invoice;
 use App\Domains\Taxation\Models\Tax;
 use App\Support\SafeOrderBy;
 use Carbon\Carbon;
@@ -122,6 +123,15 @@ class Expense extends Model implements HasMedia
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'customer_id');
+    }
+
+    /**
+     * The invoice this spend was made for, when one was named. A deleted
+     * invoice still answers, so a restored one finds its costs again.
+     */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'invoice_id')->withTrashed();
     }
 
     /**

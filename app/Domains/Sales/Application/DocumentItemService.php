@@ -111,6 +111,9 @@ class DocumentItemService
         return $document->items->map(function ($item) {
             $row = $item->toArray();
 
+            // A copy re-bills nothing: the cost stays billed on the original.
+            unset($row['expense_id'], $row['bill_id']);
+
             $row['custom_fields'] = $item->fields
                 ->map(fn ($answer) => [
                     'id' => $answer->custom_field_id,

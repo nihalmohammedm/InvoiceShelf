@@ -5,6 +5,8 @@ namespace App\Adapters\Contacts;
 use App\Domains\Contacts\Contracts\CustomerDataPurger;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Receivables\Models\PaymentAllocation;
+use App\Domains\Purchases\Models\Bill;
+use App\Domains\Purchases\Models\Expense;
 use App\Domains\Sales\Models\Invoice;
 use Illuminate\Database\Eloquent\Model;
 
@@ -30,6 +32,10 @@ class EloquentCustomerDataPurger implements CustomerDataPurger
             $invoice->forceDelete();
         });
         Invoice::withTrashed()->whereIn('related_invoice_id', $invoiceIds)->update(['related_invoice_id' => null]);
+
+        // Costs of other customers that were linked to a purged invoice lose the link.
+        Expense::query()->whereIn('invoice_id', $invoiceIds)->update(['invoice_id' => null]);
+        Bill::query()->whereIn('invoice_id', $invoiceIds)->update(['invoice_id' => null]);
 
         $customer->expenses->each->delete();
 

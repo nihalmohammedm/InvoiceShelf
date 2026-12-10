@@ -55,6 +55,8 @@ class InvoicesRequest extends FormRequest
             'items.*.quantity' => 'numeric|required',
             'items.*.price' => 'numeric|required',
             'items.*.item_id' => ['nullable', new BelongsToCompany('items', $this->header('company'))],
+            'items.*.expense_id' => ['nullable', new BelongsToCompany('expenses', $this->header('company'))],
+            'items.*.bill_id' => ['nullable', new BelongsToCompany('bills', $this->header('company'))],
             'items.*.taxes' => ['sometimes', 'array'],
             'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             'taxes' => ['sometimes', 'array'],

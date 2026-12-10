@@ -8,6 +8,8 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Concerns\HasCustomFields;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Purchases\Models\Bill;
+use App\Domains\Purchases\Models\Expense;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Receivables\Models\Transaction;
@@ -187,6 +189,22 @@ class Invoice extends Model implements HasMedia
     public function emailLogs(): MorphMany
     {
         return $this->morphMany(EmailLog::class, 'mailable');
+    }
+
+    /**
+     * Expenses made for this invoice.
+     */
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class, 'invoice_id');
+    }
+
+    /**
+     * Supplier bills incurred for this invoice.
+     */
+    public function bills(): HasMany
+    {
+        return $this->hasMany(Bill::class, 'invoice_id');
     }
 
     /**
