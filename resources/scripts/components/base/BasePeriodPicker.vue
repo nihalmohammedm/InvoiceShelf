@@ -40,7 +40,7 @@
             ref="panel"
             role="dialog"
             :aria-label="$t('dateRange.period')"
-            class="p-2 border shadow-lg pointer-events-auto w-84 max-h-[calc(100dvh-1rem)] overflow-y-auto glass-strong rounded-2xl"
+            class="p-2 border shadow-lg pointer-events-auto w-84 max-h-[calc(100dvh-1rem)] overflow-y-auto glass-popup rounded-2xl"
             @keydown.esc.stop="closeAndFocus"
             @focusout="onPanelFocusOut"
           >

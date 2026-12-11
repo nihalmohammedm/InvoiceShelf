@@ -134,7 +134,7 @@
           :class="
             isPhone
               ? 'fixed inset-0 z-50 flex flex-col bg-surface'
-              : 'absolute inset-x-0 z-30 mt-2 overflow-hidden rounded-xl border glass-strong'
+              : 'absolute inset-x-0 z-30 mt-2 overflow-hidden rounded-xl border glass-popup'
           "
           @mount-auto-focus="leaveFocus"
           @unmount-auto-focus="leaveFocus"

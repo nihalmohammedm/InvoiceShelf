@@ -248,6 +248,17 @@
   }
 }
 
+/*
+ * Popup panels (dropdown menus, pickers, the company switcher) float over text
+ * and form fields, so they are solid: a translucent fill lets what is behind
+ * them show through and overlap their own items.
+ */
+@utility glass-popup {
+  background-color: var(--color-surface);
+  border-color: var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 18px 48px -12px rgb(20 18 50 / 0.28);
+}
+
 @utility glass-strong {
   background-color: var(--glass-fill-strong);
   border-color: var(--glass-edge);

@@ -57,7 +57,7 @@
         :id="panelId"
         ref="panel"
         :class="[
-          'absolute z-50 w-72 max-h-[70vh] overflow-y-auto p-1 border rounded-xl glass-strong',
+          'absolute z-50 w-72 max-h-[70vh] overflow-y-auto p-1 border rounded-xl glass-popup',
           variant === 'rail' ? 'start-full top-0 ms-2' : 'start-0 top-full mt-1.5',
         ]"
       >

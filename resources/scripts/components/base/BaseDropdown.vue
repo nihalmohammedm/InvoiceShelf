@@ -44,7 +44,7 @@
             :avoid-collisions="false"
             class="
               z-50 w-screen max-h-[80dvh] overflow-y-auto px-2 pt-2
-              glass-strong rounded-t-2xl safe-drawer focus:outline-hidden
+              glass-popup rounded-t-2xl safe-drawer focus:outline-hidden
               data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out
             "
             :class="containerClass"
@@ -64,7 +64,7 @@
           :side-offset="6"
           :collision-padding="8"
           class="
-            z-50 p-1 rounded-xl border glass-strong focus:outline-hidden
+            z-50 p-1 rounded-xl border glass-popup focus:outline-hidden
             origin-(--reka-dropdown-menu-content-transform-origin)
             data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out
           "
