@@ -56,9 +56,10 @@
           required
           class="md:col-span-3"
         >
-          <PurchaseMoney
+          <BaseConvertibleMoney
             v-model="line.price"
             :currency="currency"
+            :rate="rate"
             :disabled="locked || linked"
           />
         </PurchaseField>
@@ -127,16 +128,16 @@ import type { Currency } from '@/scripts/types/domain/currency'
 import { blankLine } from '../helpers'
 import PurchaseLookupSelect from './PurchaseLookupSelect.vue'
 import PurchaseField from './PurchaseField.vue'
-import PurchaseMoney from './PurchaseMoney.vue'
 const model = defineModel<PurchaseLine[]>({ required: true })
 withDefaults(
   defineProps<{
     options: PurchaseOptions
     currency?: Currency | null
+    rate?: number | string | null
     locked?: boolean
     linked?: boolean
     prefix?: string
   }>(),
-  { prefix: 'items', currency: null },
+  { prefix: 'items', currency: null, rate: null },
 )
 </script>

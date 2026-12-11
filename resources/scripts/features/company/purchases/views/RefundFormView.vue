@@ -79,9 +79,10 @@
               :label="$t('purchases.amount')"
               name="amount"
               required
-              ><PurchaseMoney
+              ><BaseConvertibleMoney
                 v-model="form.amount"
                 :currency="source?.currency"
+                :rate="form.exchange_rate"
                 :disabled="!source"
             /></PurchaseField>
             <PurchaseField
@@ -133,7 +134,6 @@ const lookups = providePurchaseLookups()
 
 import SupplierPicker from '../components/SupplierPicker.vue'
 import PurchaseFormHeader from '../components/PurchaseFormHeader.vue'
-import PurchaseMoney from '../components/PurchaseMoney.vue'
 import PurchaseField from '../components/PurchaseField.vue'
 import { usePurchaseForm } from '../composables/use-purchase-form'
 const { error, setError, clearError } = usePurchaseForm()

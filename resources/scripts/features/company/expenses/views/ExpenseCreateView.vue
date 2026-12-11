@@ -165,11 +165,10 @@
               :content-loading="isFetchingInitialData"
               required
             >
-              <BaseMoney
-                :key="String(expenseStore.currentExpense.selectedCurrency)"
-                v-model="amountData"
-                class="focus:border focus:border-solid focus:border-primary-500"
+              <BaseConvertibleMoney
+                v-model="expenseStore.currentExpense.amount"
                 :currency="expenseStore.currentExpense.selectedCurrency"
+                :rate="expenseStore.currentExpense.exchange_rate"
               />
             </BaseInputGroup>
 
@@ -341,13 +340,6 @@ const isSaving = ref<boolean>(false)
 const isFetchingInitialData = ref<boolean>(false)
 const isAttachmentReceiptRemoved = ref<boolean>(false)
 const isDownloadingReceipt = ref<boolean>(false)
-
-const amountData = computed<number>({
-  get: () => expenseStore.currentExpense.amount / 100,
-  set: (value: number) => {
-    expenseStore.currentExpense.amount = Math.round(value * 100)
-  },
-})
 
 const isEdit = computed<boolean>(() => route.name === 'expenses.edit')
 

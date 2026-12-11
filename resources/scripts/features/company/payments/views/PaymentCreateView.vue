@@ -41,10 +41,10 @@
           </BaseInputGroup>
 
           <BaseInputGroup :label="$t('payments.amount')" :content-loading="isLoadingContent" required>
-            <BaseMoney
-              :key="String(paymentStore.currentPayment.currency)"
-              v-model="amount"
+            <BaseConvertibleMoney
+              v-model="paymentStore.currentPayment.amount"
               :currency="paymentStore.currentPayment.currency"
+              :rate="paymentStore.currentPayment.exchange_rate"
               :content-loading="isLoadingContent"
             />
           </BaseInputGroup>
@@ -88,7 +88,7 @@
               <p class="mt-1 text-sm text-muted">{{ $t('payments.allocations_description') }}</p>
             </div>
             <div class="flex gap-2">
-              <BaseButton type="button" size="sm" variant="primary-outline" :disabled="!eligibleInvoices.length || !amount" @click="allocateOldestFirst">
+              <BaseButton type="button" size="sm" variant="primary-outline" :disabled="!eligibleInvoices.length || !paymentStore.currentPayment.amount" @click="allocateOldestFirst">
                 {{ $t('payments.allocate_oldest_first') }}
               </BaseButton>
               <BaseButton type="button" size="sm" variant="primary-outline" :disabled="!paymentStore.currentPayment.customer_id || !availableInvoices(0).length" @click="addAllocation">
@@ -174,11 +174,6 @@ const isSaving = ref(false)
 const isLoadingInvoices = ref(false)
 const invoiceList = ref<Invoice[]>([])
 const paymentFields = ref(['customer', 'company', 'customerCustom', 'payment', 'paymentCustom'])
-
-const amount = computed<number>({
-  get: () => paymentStore.currentPayment.amount / 100,
-  set: (value) => { paymentStore.currentPayment.amount = Math.round(value * 100) },
-})
 
 const allocatedAmount = computed(() => paymentStore.currentPayment.allocations.reduce((total, allocation) => total + allocation.amount, 0))
 const unallocatedAmount = computed(() => paymentStore.currentPayment.amount - allocatedAmount.value)

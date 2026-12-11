@@ -54,7 +54,10 @@
               :label="$t('purchases.amount')"
               name="amount"
               required
-              ><PurchaseMoney v-model="form.amount" :currency="currency"
+              ><BaseConvertibleMoney
+                v-model="form.amount"
+                :currency="currency"
+                :rate="form.exchange_rate"
             /></PurchaseField>
             <PurchaseField
               :label="$t('purchases.payment_date')"

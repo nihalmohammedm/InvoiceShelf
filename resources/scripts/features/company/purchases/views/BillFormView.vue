@@ -148,8 +148,9 @@
           :label="$t('purchases.credit_amount')"
           name="source_amount"
           required
-          ><PurchaseMoney
+          ><BaseConvertibleMoney
             v-model="form.source_amount"
+            :rate="form.exchange_rate"
             :currency="
               options.currencies.find((c) => c.id === form.currency_id)
             "
@@ -159,6 +160,7 @@
           v-model="form.items"
           :options="options"
           :currency="options.currencies.find((c) => c.id === form.currency_id)"
+          :rate="form.exchange_rate"
           :locked="locked"
           :linked="linked"
         />
@@ -190,7 +192,6 @@ const lookups = providePurchaseLookups()
 
 import PurchaseAttachments from '../components/PurchaseAttachments.vue'
 import PurchaseFormHeader from '../components/PurchaseFormHeader.vue'
-import PurchaseMoney from '../components/PurchaseMoney.vue'
 import PurchaseField from '../components/PurchaseField.vue'
 import { usePurchaseForm } from '../composables/use-purchase-form'
 const { error, setError, clearError } = usePurchaseForm()

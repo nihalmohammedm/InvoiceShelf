@@ -1860,6 +1860,8 @@
     },
     "exchange_rate": {
       "exchange_rate": "Exchange Rate",
+      "entry_currency": "Currency of this amount",
+      "entry_rate_unavailable": "No exchange rate to {currency} yet. Enter the exchange rate, or pick {currency}.",
       "title": "Fix Currency Exchange issues",
       "description": "Please enter exchange rate of all the currencies mentioned below to help Nihals Invoicer properly calculate the amounts in {currency}.",
       "drivers": "Drivers",

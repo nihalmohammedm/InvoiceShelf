@@ -216,7 +216,10 @@
         </template>
         <div v-else class="grid gap-5 md:grid-cols-2">
           <PurchaseField :label="$t('purchases.amount')" name="amount" required
-            ><PurchaseMoney v-model="expense.amount" :currency="currency"
+            ><BaseConvertibleMoney
+              v-model="expense.amount"
+              :currency="currency"
+              :rate="exchangeRate"
           /></PurchaseField>
           <PurchaseField
             :label="$t('purchases.category')"
