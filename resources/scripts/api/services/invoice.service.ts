@@ -89,6 +89,18 @@ export const invoiceService = {
     return data
   },
 
+  /** Attach an existing expense or bill to the invoice. */
+  async linkCost(id: number, payload: { type: 'expense' | 'bill'; id: number }): Promise<{ success: boolean }> {
+    const { data } = await client.post(`${API.INVOICES}/${id}/linked-costs`, payload)
+    return data
+  },
+
+  /** Detach a cost that no line of the invoice bills. */
+  async unlinkCost(id: number, type: 'expense' | 'bill', costId: number): Promise<{ success: boolean }> {
+    const { data } = await client.delete(`${API.INVOICES}/${id}/linked-costs/${type}/${costId}`)
+    return data
+  },
+
   async send(payload: SendInvoicePayload): Promise<ApiResponse<Invoice>> {
     const { data } = await client.post(`${API.INVOICES}/${payload.id}/send`, payload)
     return data

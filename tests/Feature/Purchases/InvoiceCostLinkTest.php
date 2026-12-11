@@ -88,3 +88,52 @@ test('cloning an invoice does not carry the billed costs over', function () {
 
     expect(InvoiceItem::where('invoice_id', $cloneId)->whereNotNull('expense_id')->exists())->toBeFalse();
 });
+
+test('an existing expense or bill can be attached to an invoice and detached again', function () {
+    $expense = Expense::factory()->create(['company_id' => $this->companyId, 'invoice_id' => null]);
+    $billId = $this->postJson('/api/v1/bills', purchaseBillPayload($this, 5000))->assertSuccessful()->json('data.id');
+
+    $this->postJson("/api/v1/invoices/{$this->invoice->id}/linked-costs", ['type' => 'expense', 'id' => $expense->id])
+        ->assertOk()->assertJson(['success' => true]);
+    $this->postJson("/api/v1/invoices/{$this->invoice->id}/linked-costs", ['type' => 'bill', 'id' => $billId])
+        ->assertOk();
+
+    expect($expense->fresh()->invoice_id)->toBe($this->invoice->id);
+    $this->getJson("/api/v1/bills/{$billId}")->assertJsonPath('data.invoice_id', $this->invoice->id);
+
+    $this->deleteJson("/api/v1/invoices/{$this->invoice->id}/linked-costs/expense/{$expense->id}")->assertOk();
+    $this->deleteJson("/api/v1/invoices/{$this->invoice->id}/linked-costs/bill/{$billId}")->assertOk();
+
+    expect($expense->fresh()->invoice_id)->toBeNull();
+    $this->getJson("/api/v1/bills/{$billId}")->assertJsonPath('data.invoice_id', null);
+});
+
+test('a cost claimed by another invoice is refused, and so is detaching one that is billed', function () {
+    $other = Invoice::factory()->create(['company_id' => $this->companyId]);
+    $expense = Expense::factory()->create(['company_id' => $this->companyId, 'invoice_id' => $other->id]);
+
+    $this->postJson("/api/v1/invoices/{$this->invoice->id}/linked-costs", ['type' => 'expense', 'id' => $expense->id])
+        ->assertUnprocessable();
+    $this->deleteJson("/api/v1/invoices/{$this->invoice->id}/linked-costs/expense/{$expense->id}")->assertUnprocessable();
+
+    InvoiceItem::factory()->create(['invoice_id' => $other->id, 'company_id' => $this->companyId, 'expense_id' => $expense->id]);
+
+    $this->deleteJson("/api/v1/invoices/{$other->id}/linked-costs/expense/{$expense->id}")->assertUnprocessable();
+    expect($expense->fresh()->invoice_id)->toBe($other->id);
+});
+
+test('the expense and bill lists show their invoice and can be narrowed to unlinked costs', function () {
+    $linked = Expense::factory()->create(['company_id' => $this->companyId, 'invoice_id' => $this->invoice->id]);
+    $free = Expense::factory()->create(['company_id' => $this->companyId, 'invoice_id' => null]);
+
+    $rows = collect($this->getJson('/api/v1/expenses?limit=50')->assertOk()->json('data'));
+    expect($rows->firstWhere('id', $linked->id)['invoice']['invoice_number'])->toBe($this->invoice->invoice_number);
+
+    $unlinked = collect($this->getJson('/api/v1/expenses?unlinked=1&limit=50')->json('data'))->pluck('id');
+    expect($unlinked)->toContain($free->id)->not->toContain($linked->id);
+
+    $billId = $this->postJson('/api/v1/bills', [...purchaseBillPayload($this), 'invoice_id' => $this->invoice->id])->json('data.id');
+    $bills = collect($this->getJson('/api/v1/bills')->assertOk()->json('data'));
+    expect($bills->firstWhere('id', $billId)['invoice']['id'])->toBe($this->invoice->id);
+    expect($this->getJson('/api/v1/bills?unlinked=1')->json('data'))->toBe([]);
+});

@@ -15,13 +15,15 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class BillsController extends Controller
 {
-    private const RELATIONS = ['fields.customField', 'supplier', 'currency', 'items', 'media'];
+    private const RELATIONS = ['fields.customField', 'supplier', 'currency', 'items', 'media', 'invoice:id,invoice_number,deleted_at'];
 
     public function index(Request $request): AnonymousResourceCollection
     {
         $this->authorize('viewAny', Bill::class);
         $query = Bill::query()->forCompany((int) $request->header('company'))->with(self::RELATIONS);
         $query->when($request->integer('supplier_id'), fn ($q, $id) => $q->where('supplier_id', $id));
+        $query->when($request->boolean('unlinked'), fn ($q) => $q->whereNull('invoice_id'));
+        $query->when($request->integer('invoice_id'), fn ($q, $id) => $q->where('invoice_id', $id));
         $query->when($request->input('search'), fn ($q, $term) => $q->where('number', 'like', '%'.$term.'%'));
         $query->when($request->input('status'), fn ($q, $status) => $q->where('status', $status));
         $query->when($request->input('from_date'), fn ($q, $date) => $q->where('document_date', '>=', $date));

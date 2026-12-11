@@ -2,6 +2,7 @@
 
 use App\Domains\Sales\Http\Controllers\Company\EstimatesController;
 use App\Domains\Sales\Http\Controllers\Company\EstimateTemplatesController;
+use App\Domains\Sales\Http\Controllers\Company\InvoiceCostLinksController;
 use App\Domains\Sales\Http\Controllers\Company\InvoiceRemindersController;
 use App\Domains\Sales\Http\Controllers\Company\InvoicesController;
 use App\Domains\Sales\Http\Controllers\Company\InvoiceTemplatesController;
@@ -19,6 +20,8 @@ Route::post('/invoices/{invoice}/clone', [InvoicesController::class, 'clone']);
 Route::post('/invoices/{invoice}/convert-to-estimate', [InvoicesController::class, 'convertToEstimate']);
 Route::post('/invoices/{invoice}/credit-note', [InvoicesController::class, 'createCreditNote']);
 Route::post('/invoices/{invoice}/status', [InvoicesController::class, 'changeStatus']);
+Route::post('/invoices/{invoice}/linked-costs', [InvoiceCostLinksController::class, 'store']);
+Route::delete('/invoices/{invoice}/linked-costs/{type}/{id}', [InvoiceCostLinksController::class, 'destroy'])->whereNumber('id');
 Route::get('/invoices/{invoice}/reminders', [InvoiceRemindersController::class, 'show']);
 Route::post('/invoices/{invoice}/reminders', [InvoiceRemindersController::class, 'store']);
 Route::put('/invoices/{invoice}/reminders', [InvoiceRemindersController::class, 'update']);

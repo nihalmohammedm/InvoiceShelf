@@ -184,6 +184,15 @@
         :costs="invoiceData.linked_costs.items"
         :total-cost="invoiceData.linked_costs.total_cost"
         :margin="invoiceData.linked_costs.margin"
+        :manageable="canEdit"
+        @link="showLinkCostModal = true"
+        @unlink="unlinkCost"
+      />
+      <InvoiceLinkCostModal
+        :show="showLinkCostModal"
+        :invoice-id="invoiceData.id"
+        @close="showLinkCostModal = false"
+        @linked="loadInvoice()"
       />
 
       <InvoiceRemindersCard
@@ -304,6 +313,7 @@ import { useI18n } from 'vue-i18n'
 import { useInvoiceStore } from '../store'
 import InvoiceDropdown from '../components/InvoiceDropdown.vue'
 import InvoiceLinkedCosts from '../components/InvoiceLinkedCosts.vue'
+import InvoiceLinkCostModal from '../components/InvoiceLinkCostModal.vue'
 import InvoiceRemindersCard from '../components/InvoiceRemindersCard.vue'
 import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
@@ -315,7 +325,8 @@ import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import { useModalStore } from '../../../../stores/modal.store'
-import type { Invoice, InvoicePaymentAllocation } from '../../../../types/domain/invoice'
+import type { Invoice, InvoicePaymentAllocation, LinkedCost } from '../../../../types/domain/invoice'
+import { invoiceService } from '../../../../api/services/invoice.service'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
@@ -496,6 +507,13 @@ function onMarkAsSent(): void {
       isMarkAsSent.value = false
     }
   })
+}
+
+const showLinkCostModal = ref<boolean>(false)
+
+async function unlinkCost(cost: LinkedCost): Promise<void> {
+  await invoiceService.unlinkCost(invoiceData.value!.id, cost.type, cost.id)
+  await loadInvoice()
 }
 
 function onSendInvoice(): void {

@@ -178,6 +178,17 @@
           <span v-else>-</span>
         </template>
 
+        <template #cell-invoice="{ row }">
+          <router-link
+            v-if="row.data.invoice?.id"
+            :to="`/admin/invoices/${row.data.invoice.id}/view`"
+            class="font-medium text-primary-600 hover:text-primary-700"
+          >
+            {{ row.data.invoice.invoice_number }}
+          </router-link>
+          <span v-else>-</span>
+        </template>
+
         <template #cell-notes="{ row }">
           <div class="notes">
             <div class="truncate note w-60">
@@ -318,6 +329,7 @@ const expenseColumns = computed<TableColumn[]>(() => [
     mobile: 'title',
   },
   { key: 'user_name', label: t('expenses.customer') },
+  { key: 'invoice', label: t('invoices.linked_invoice'), sortable: false },
   { key: 'notes', label: t('expenses.note') },
   {
     key: 'amount',

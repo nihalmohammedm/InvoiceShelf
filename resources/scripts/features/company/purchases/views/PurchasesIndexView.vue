@@ -132,6 +132,17 @@
         #[`cell-${field}`]="{ row }"
         ><PurchaseDate :value="row.data[field]"
       /></template>
+      <template #cell-invoice="{ row }">
+        <router-link
+          v-if="row.data.invoice?.id"
+          :to="`/admin/invoices/${row.data.invoice.id}/view`"
+          class="font-medium text-primary-600 hover:text-primary-700"
+          @click.stop
+        >
+          {{ row.data.invoice.invoice_number }}
+        </router-link>
+        <span v-else>-</span>
+      </template>
       <template #cell-status="{ row }"
         ><PurchaseStatus :kind="kind" :record="row.data"
       /></template>
@@ -330,6 +341,8 @@ const columns = computed<ColumnDef[]>(() => {
         align: 'end',
       })
   }
+  if (props.kind === 'bills' && !recurring.value)
+    list.push({ key: 'invoice', label: t('invoices.linked_invoice') })
   list.push({ key: 'status', label: t('purchases.status'), mobile: 'badge' })
   return list.map((column) => ({ ...column, sortable: false }))
 })

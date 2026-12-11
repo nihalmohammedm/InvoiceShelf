@@ -14,12 +14,16 @@ interface Props {
   margin: number
   /** Show the "Add as line" button on costs that are not billed yet. */
   addable?: boolean
+  /** Show the buttons that attach a cost to the invoice and detach one. */
+  manageable?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { addable: false })
+const props = withDefaults(defineProps<Props>(), { addable: false, manageable: false })
 
 const emit = defineEmits<{
   (e: 'add', cost: LinkedCost): void
+  (e: 'link'): void
+  (e: 'unlink', cost: LinkedCost): void
 }>()
 
 const companyStore = useCompanyStore()
@@ -30,11 +34,21 @@ function costLink(cost: LinkedCost): string {
 }
 
 const hasCosts = computed<boolean>(() => props.costs.length > 0)
+const isVisible = computed<boolean>(() => hasCosts.value || props.manageable)
 </script>
 
 <template>
-  <BaseCard v-if="hasCosts" class="mt-6">
-    <h2 class="mb-1 font-semibold text-section text-heading">{{ $t('invoices.linked_costs') }}</h2>
+  <BaseCard v-if="isVisible" class="mt-6">
+    <div class="flex items-center justify-between gap-3 mb-1">
+      <h2 class="font-semibold text-section text-heading">{{ $t('invoices.linked_costs') }}</h2>
+      <BaseButton v-if="manageable" size="xs" variant="white" type="button" @click="emit('link')">
+        <template #left="slotProps">
+          <BaseIcon name="LinkIcon" :class="slotProps.class" />
+        </template>
+        {{ $t('invoices.link_cost_action') }}
+      </BaseButton>
+    </div>
+    <p v-if="!hasCosts" class="py-3 text-sm text-muted">{{ $t('invoices.linked_costs_empty') }}</p>
     <p v-if="addable" class="mb-2 text-sm text-muted">{{ $t('invoices.linked_costs_help') }}</p>
 
     <div class="divide-y divide-line-light">
@@ -62,6 +76,15 @@ const hasCosts = computed<boolean>(() => props.costs.length > 0)
           >
             {{ $t('invoices.linked_cost_billed') }}
           </span>
+          <BaseButton
+            v-else-if="manageable"
+            size="xs"
+            variant="white"
+            type="button"
+            @click="emit('unlink', cost)"
+          >
+            {{ $t('invoices.linked_cost_unlink') }}
+          </BaseButton>
           <BaseButton v-else-if="addable" size="xs" variant="white" type="button" @click="emit('add', cost)">
             <template #left="slotProps">
               <BaseIcon name="PlusIcon" :class="slotProps.class" />
@@ -72,7 +95,7 @@ const hasCosts = computed<boolean>(() => props.costs.length > 0)
       </div>
     </div>
 
-    <div class="flex flex-col gap-1 pt-3 mt-1 text-sm border-t border-line-light">
+    <div v-if="hasCosts" class="flex flex-col gap-1 pt-3 mt-1 text-sm border-t border-line-light">
       <div class="flex items-center justify-between">
         <span class="text-muted">{{ $t('invoices.linked_costs_total') }}</span>
         <BaseFormatMoney :amount="totalCost" :currency="companyCurrency" class="font-medium text-heading" />

@@ -320,6 +320,12 @@ class Expense extends Model implements HasMedia
             'expense_category_id' => fn ($wanted) => $query->whereCategory($wanted),
             'customer_id' => fn ($wanted) => $query->whereUser($wanted),
             'expense_id' => fn ($wanted) => $query->whereExpense($wanted),
+            'invoice_id' => fn ($wanted) => $query->where('expenses.invoice_id', (int) $wanted),
+            'unlinked' => fn () => $query->whereNull('expenses.invoice_id'),
+            'search' => fn ($wanted) => $query->where(function ($inner) use ($wanted): void {
+                $inner->where('expenses.expense_number', 'like', '%'.$wanted.'%')
+                    ->orWhere('expenses.notes', 'like', '%'.$wanted.'%');
+            }),
         ];
 
         foreach ($clauses as $filter => $clause) {

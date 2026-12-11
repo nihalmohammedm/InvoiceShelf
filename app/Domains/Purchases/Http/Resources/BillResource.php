@@ -20,6 +20,7 @@ class BillResource extends JsonResource
             'fields' => CustomFieldValueResource::collection($this->whenLoaded('fields')),
             'supplier_id' => (int) $this->supplier_id,
             'invoice_id' => $this->invoice_id === null ? null : (int) $this->invoice_id,
+            'invoice' => $this->whenLoaded('invoice', fn () => $this->invoice ? ['id' => $this->invoice->id, 'invoice_number' => $this->invoice->invoice_number] : null),
             'currency_id' => (int) $this->currency_id,
             'exchange_rate' => (float) $this->exchange_rate,
             'number' => (string) $this->number,

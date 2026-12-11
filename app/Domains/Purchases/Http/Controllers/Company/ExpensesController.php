@@ -34,7 +34,7 @@ class ExpensesController extends Controller
         $columns = ['expenses.*', 'expense_categories.name', 'customers.name as user_name'];
 
         $expenses = Expense::query()
-            ->with(['category', 'creator', 'fields'])
+            ->with(['category', 'creator', 'fields', 'invoice:id,invoice_number,deleted_at'])
             ->whereCompany()
             ->leftJoin('customers', 'expenses.customer_id', '=', 'customers.id')
             ->join('expense_categories', 'expenses.expense_category_id', '=', 'expense_categories.id')

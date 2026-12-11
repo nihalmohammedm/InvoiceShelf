@@ -11,6 +11,10 @@ import type {
 export interface ExpenseListParams extends ListParams, DateRangeParams {
   expense_category_id?: number
   customer_id?: number
+  /** 1 lists only the expenses no invoice claims. */
+  unlinked?: 1
+  invoice_id?: number
+  search?: string
 }
 
 export interface ExpenseListMeta {
