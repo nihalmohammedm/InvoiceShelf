@@ -1,7 +1,7 @@
 <template>
   <div>
-    <div class="flex items-center gap-2">
-      <div class="min-w-0 flex-1">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div class="w-full min-w-0 sm:flex-1">
         <BaseMoney
           :key="entryCurrency?.id"
           v-model="entryMajor"
@@ -10,16 +10,16 @@
           :content-loading="contentLoading"
         />
       </div>
-      <BaseMultiselect
-        v-if="!contentLoading"
-        v-model="entryCurrencyId"
-        class="w-28 shrink-0"
-        :disabled="disabled"
-        :options="currencyOptions"
-        :can-deselect="false"
-        searchable
-        :aria-label="$t('settings.exchange_rate.entry_currency')"
-      />
+      <div v-if="!contentLoading" class="w-full sm:w-28 sm:shrink-0">
+        <BaseMultiselect
+          v-model="entryCurrencyId"
+          :disabled="disabled"
+          :options="currencyOptions"
+          :can-deselect="false"
+          searchable
+          :aria-label="$t('settings.exchange_rate.entry_currency')"
+        />
+      </div>
     </div>
     <p v-if="isForeign && currency" class="mt-1 text-xs text-muted">
       <template v-if="unavailable">
