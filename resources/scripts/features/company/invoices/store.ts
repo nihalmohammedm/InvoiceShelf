@@ -70,6 +70,10 @@ export interface InvoiceFormData {
   invoice_number: string
   customer: Customer | null
   customer_id: number | null
+  /** The project this invoice bills, if any. */
+  project_id: number | null
+  /** The logged time this invoice bills. */
+  time_entry_ids: number[]
   template_name: string | null
   invoice_date: string
   due_date: string
@@ -104,6 +108,8 @@ function createInvoiceStub(): InvoiceFormData {
     invoice_number: '',
     customer: null,
     customer_id: null,
+    project_id: null,
+    time_entry_ids: [],
     template_name: null,
     invoice_date: '',
     due_date: '',
@@ -510,6 +516,11 @@ export const useInvoiceStore = defineStore('invoice', {
       if (routeParams?.query?.customer) {
         try {
           await this.selectCustomer(Number(routeParams.query.customer))
+
+          // A project of that customer, from its page's "Create invoice"
+          if (routeParams.query.project) {
+            this.newInvoice.project_id = Number(routeParams.query.project)
+          }
         } catch {
           // Silently fail
         }

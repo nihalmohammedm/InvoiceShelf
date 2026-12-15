@@ -5,6 +5,8 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
 use App\Domains\Metadata\Models\Note;
 use App\Domains\Money\Models\ExchangeRateProvider;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Purchases\Models\RecurringCost;
@@ -343,6 +345,90 @@ return [
             'model' => Item::class,
             'depends_on' => [
                 'view-item',
+            ],
+        ],
+
+        // Project
+        [
+            'name' => 'view project',
+            'ability' => 'view-project',
+            'presets' => ['manager', 'read-only'],
+            'model' => Project::class,
+        ],
+        [
+            'name' => 'create project',
+            'ability' => 'create-project',
+            'presets' => ['manager'],
+            'model' => Project::class,
+            'depends_on' => [
+                'view-project',
+                'view-customer',
+            ],
+        ],
+        [
+            'name' => 'edit project',
+            'ability' => 'edit-project',
+            'presets' => ['manager'],
+            'model' => Project::class,
+            'depends_on' => [
+                'view-project',
+                'view-customer',
+            ],
+        ],
+        [
+            'name' => 'delete project',
+            'ability' => 'delete-project',
+            'presets' => ['manager'],
+            'model' => Project::class,
+            'depends_on' => [
+                'view-project',
+            ],
+        ],
+
+        // Time entry
+        [
+            'name' => 'view time entry',
+            'ability' => 'view-time-entry',
+            'presets' => ['manager', 'read-only'],
+            'model' => TimeEntry::class,
+            'depends_on' => [
+                'view-project',
+            ],
+        ],
+        [
+            'name' => 'create time entry',
+            'ability' => 'create-time-entry',
+            'presets' => ['manager'],
+            'model' => TimeEntry::class,
+            'depends_on' => [
+                'view-time-entry',
+            ],
+        ],
+        [
+            'name' => 'edit time entry',
+            'ability' => 'edit-time-entry',
+            'presets' => ['manager'],
+            'model' => TimeEntry::class,
+            'depends_on' => [
+                'view-time-entry',
+            ],
+        ],
+        [
+            'name' => 'delete time entry',
+            'ability' => 'delete-time-entry',
+            'presets' => ['manager'],
+            'model' => TimeEntry::class,
+            'depends_on' => [
+                'view-time-entry',
+            ],
+        ],
+        [
+            'name' => 'manage all time entries',
+            'ability' => 'manage-all-time-entries',
+            'presets' => ['manager'],
+            'model' => TimeEntry::class,
+            'depends_on' => [
+                'view-time-entry',
             ],
         ],
 

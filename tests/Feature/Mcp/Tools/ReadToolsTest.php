@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Projects\Models\Project;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Purchases\Models\ExpenseCategory;
 use App\Domains\Receivables\Application\Composition\PaymentComposer;
@@ -18,6 +19,7 @@ use App\Platform\Mcp\Servers\InvoiceShelfServer;
 use App\Platform\Mcp\Tools\Catalog\SearchItemsTool;
 use App\Platform\Mcp\Tools\Contacts\GetCustomerTool;
 use App\Platform\Mcp\Tools\Contacts\SearchCustomersTool;
+use App\Platform\Mcp\Tools\Projects\SearchProjectsTool;
 use App\Platform\Mcp\Tools\Purchases\ListExpenseCategoriesTool;
 use App\Platform\Mcp\Tools\Purchases\SearchExpensesTool;
 use App\Platform\Mcp\Tools\Receivables\GetPaymentTool;
@@ -164,6 +166,20 @@ test('items carry their price in major units', function () {
     $items = McpTesting::call($this->user, SearchItemsTool::class, ['query' => 'consult']);
 
     expect($items['items'][0])->toMatchArray(['name' => 'Consulting', 'price' => ['amount' => '100.00', 'currency' => 'USD', 'formatted' => '$100.00']]);
+});
+
+test('projects are found by words, customer and status, with money in major units', function () {
+    $acme = $this->acme;
+    Project::factory()->create(['name' => 'Website redesign', 'customer_id' => $acme->id, 'company_id' => $this->company->id, 'rate' => 7500, 'currency_id' => Currency::where('code', 'USD')->value('id')]);
+    Project::factory()->create(['name' => 'Old audit', 'customer_id' => $acme->id, 'company_id' => $this->company->id, 'status' => Project::STATUS_COMPLETED]);
+    Project::factory()->create(['name' => 'Website elsewhere', 'company_id' => Company::factory()->create()->id]);
+
+    $found = McpTesting::call($this->user, SearchProjectsTool::class, ['query' => 'website']);
+    $completed = McpTesting::call($this->user, SearchProjectsTool::class, ['customer_id' => $acme->id, 'status' => 'completed']);
+
+    expect(array_column($found['projects'], 'name'))->toBe(['Website redesign'])
+        ->and($found['projects'][0])->toMatchArray(['billing_type' => 'hourly', 'rate' => ['amount' => '75.00', 'currency' => 'USD', 'formatted' => '$75.00']])
+        ->and(array_column($completed['projects'], 'name'))->toBe(['Old audit']);
 });
 
 test('invoice search leaves credit notes out unless asked', function () {

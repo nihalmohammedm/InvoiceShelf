@@ -2,6 +2,8 @@
 
 namespace App\Domains\Sales\Http\Controllers\Company;
 
+use App\Domains\Projects\Application\TimeEntryService;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Sales\Application\CreditNoteService;
@@ -34,6 +36,7 @@ class InvoicesController extends Controller
     public function __construct(
         private readonly InvoiceService $invoiceService,
         private readonly CreditNoteService $creditNoteService,
+        private readonly TimeEntryService $timeEntries,
     ) {}
 
     /**
@@ -88,6 +91,8 @@ class InvoicesController extends Controller
             customFields: $this->customFields($request),
         );
 
+        $this->syncTime($request, $invoice);
+
         if ($request->exists('invoiceSend')) {
             $this->invoiceService->send($invoice, $request->only(['subject', 'body']));
         }
@@ -130,6 +135,11 @@ class InvoicesController extends Controller
             $invoice->setRelation('bills', $mayViewBills ? $invoice->bills()->get() : new Collection);
         }
 
+        // Which logged time the invoice bills, for the form to send back on save.
+        if ($user->can('viewAny', TimeEntry::class)) {
+            $invoice->setRelation('timeEntries', $invoice->timeEntries()->get(['id', 'invoice_id']));
+        }
+
         return new InvoiceResource($invoice);
     }
 
@@ -150,6 +160,8 @@ class InvoicesController extends Controller
             taxes: $request->has('taxes') ? $request->input('taxes') : null,
             customFields: $this->customFields($request),
         );
+
+        $this->syncTime($request, $invoice);
 
         dispatch(new GenerateInvoicePdfJob($invoice, true));
 
@@ -289,6 +301,17 @@ class InvoicesController extends Controller
         $this->invoiceService->changeStatus($invoice, $request->status);
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Tie the logged time the form names to the invoice. A form that does not
+     * send the list (an older client, a tool) leaves the invoice's time alone.
+     */
+    private function syncTime(InvoicesRequest $request, Invoice $invoice): void
+    {
+        if ($request->has('time_entry_ids')) {
+            $this->timeEntries->syncInvoice($invoice, $request->input('time_entry_ids'));
+        }
     }
 
     private function customFields(InvoicesRequest $request): ?iterable

@@ -11,6 +11,8 @@ export {
   paymentService,
   expenseService,
   itemService,
+  projectService,
+  timeEntryService,
   companyService,
   userService,
   memberService,

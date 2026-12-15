@@ -136,6 +136,9 @@ export interface Invoice {
   unique_hash: string
   template_name: string | null
   customer_id: number
+  project_id: number | null
+  /** The logged time the invoice bills; sent only to those who may see time. */
+  time_entry_ids?: number[]
   recurring_invoice_id: number | null
   sequence_number: number
   exchange_rate: number

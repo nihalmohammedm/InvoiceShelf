@@ -8,6 +8,8 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Concerns\HasCustomFields;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Receivables\Models\Payment;
@@ -256,6 +258,22 @@ class Invoice extends Model implements HasMedia
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * The project this invoice bills, if any.
+     */
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id', 'id');
+    }
+
+    /**
+     * The logged time this invoice bills.
+     */
+    public function timeEntries(): HasMany
+    {
+        return $this->hasMany(TimeEntry::class, 'invoice_id', 'id');
     }
 
     /**
@@ -600,6 +618,10 @@ class Invoice extends Model implements HasMedia
 
         if ($contact) {
             $query->where('customer_id', $contact);
+        }
+
+        if ($projectId = $filters['project_id'] ?? null) {
+            $query->where($this->qualifyColumn('project_id'), $projectId);
         }
 
         $sortField = $filters['orderByField'] ?? null;

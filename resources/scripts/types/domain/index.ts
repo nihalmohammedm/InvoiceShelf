@@ -52,6 +52,13 @@ export type {
 } from './expense'
 
 export type { Item, Unit } from './item'
+export type {
+  Project,
+  ProjectBillingType,
+  ProjectStatus,
+  ProjectSummary,
+} from './project'
+export type { TimeEntry, TimeEntryListMeta } from './time-entry'
 
 export type { TaxType, Tax } from './tax'
 export { TaxTypeCategory } from './tax'

@@ -2,6 +2,7 @@
 
 use App\Domains\Accounts\AccountsServiceProvider;
 use App\Domains\Catalog\CatalogServiceProvider;
+use App\Domains\Projects\ProjectsServiceProvider;
 use App\Domains\Contacts\ContactsServiceProvider;
 use App\Domains\Metadata\MetadataServiceProvider;
 use App\Domains\Money\MoneyServiceProvider;
@@ -33,6 +34,7 @@ return [
     PdfServiceProvider::class,
     AccountsServiceProvider::class,
     CatalogServiceProvider::class,
+    ProjectsServiceProvider::class,
     ContactsServiceProvider::class,
     MetadataServiceProvider::class,
     MoneyServiceProvider::class,

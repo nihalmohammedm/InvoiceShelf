@@ -5,12 +5,15 @@ namespace App\Domains\Sales\Http\Requests;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Http\Requests\Concerns\ValidatesCustomFields;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Sales\Application\Composition\InvoiceAttributes;
 use App\Domains\Sales\Models\Invoice;
 use App\Platform\Pdf\Rules\PdfTemplateExists;
 use App\Rules\BelongsToCompany;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Exists;
 use Illuminate\Validation\Rules\Unique;
 use Illuminate\Validation\Validator;
 
@@ -40,6 +43,9 @@ class InvoicesRequest extends FormRequest
             'invoice_date' => 'required',
             'due_date' => 'nullable',
             'customer_id' => ['required', new BelongsToCompany('customers', $this->header('company'))],
+            'project_id' => ['nullable', $this->projectOfCustomer()],
+            'time_entry_ids' => ['sometimes', 'array'],
+            'time_entry_ids.*' => ['integer', $this->billableTimeOfProject()],
             'invoice_number' => ['required', $this->uniqueNumber()],
             'exchange_rate' => $this->foreignCurrency() ? 'required' : 'nullable',
             'discount' => 'numeric|required',
@@ -81,6 +87,53 @@ class InvoicesRequest extends FormRequest
     public function getInvoicePayload(): array
     {
         return InvoiceAttributes::fromInput($this->all(), $this->header('company'), $this->user()?->id);
+    }
+
+    /**
+     * A project may be named only if it is the company's own and belongs to
+     * the customer being billed.
+     */
+    private function projectOfCustomer(): Exists
+    {
+        return Rule::exists('projects', 'id')
+            ->where('company_id', $this->header('company'))
+            ->where('customer_id', $this->input('customer_id'))
+            ->whereNull('deleted_at');
+    }
+
+    /**
+     * Time may be billed only on an invoice for its own project, and only if
+     * it is billable and no other live invoice has it already.
+     */
+    private function billableTimeOfProject(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $invoice = $this->route('invoice');
+
+            if (! $this->user()?->can('viewAny', TimeEntry::class)) {
+                $fail('The selected :attribute is invalid.');
+
+                return;
+            }
+
+            $entry = TimeEntry::query()
+                ->where('company_id', $this->header('company'))
+                ->where('project_id', $this->input('project_id'))
+                ->where('billable', true)
+                ->where(function ($query) use ($invoice): void {
+                    $query->unbilled();
+
+                    if ($invoice) {
+                        $query->orWhere('invoice_id', $invoice->id);
+                    }
+                })
+                ->whereKey($value)
+                ->exists();
+
+            if (! $entry) {
+                $fail('The selected :attribute is invalid.');
+            }
+        };
     }
 
     /**

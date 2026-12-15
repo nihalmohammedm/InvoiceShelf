@@ -2,6 +2,8 @@
 
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Reporting\Queries\CustomerStatementQuery;
@@ -75,4 +77,16 @@ test('realistic demo provides current-month account activity for every customer'
 
             expect($statement['entries']->total())->toBeGreaterThan(0);
         });
+});
+
+test('realistic demo has a project of each billing type, billed through its customer\'s invoices', function () {
+    Artisan::call('db:seed', ['--class' => 'RealisticDemoSeeder', '--force' => true]);
+    Artisan::call('db:seed', ['--class' => 'RealisticDemoSeeder', '--force' => true]);
+
+    $company = User::where('email', 'demo@invoiceshelf.com')->firstOrFail()->companies()->firstOrFail();
+    $projects = Project::query()->where('company_id', $company->id)->get();
+
+    expect($projects->pluck('billing_type')->sort()->values()->all())->toBe(['fixed', 'hourly', 'retainer'])
+        ->and(Invoice::query()->where('company_id', $company->id)->whereIn('project_id', $projects->modelKeys())->count())->toBeGreaterThan(0)
+        ->and(TimeEntry::query()->where('company_id', $company->id)->count())->toBe(10);
 });

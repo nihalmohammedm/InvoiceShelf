@@ -14,6 +14,19 @@ export const ABILITIES = {
   EDIT_ITEM: 'edit-item',
   VIEW_ITEM: 'view-item',
 
+  // Projects
+  CREATE_PROJECT: 'create-project',
+  DELETE_PROJECT: 'delete-project',
+  EDIT_PROJECT: 'edit-project',
+  VIEW_PROJECT: 'view-project',
+
+  // Time entries
+  CREATE_TIME_ENTRY: 'create-time-entry',
+  DELETE_TIME_ENTRY: 'delete-time-entry',
+  EDIT_TIME_ENTRY: 'edit-time-entry',
+  VIEW_TIME_ENTRY: 'view-time-entry',
+  MANAGE_ALL_TIME_ENTRIES: 'manage-all-time-entries',
+
   // Tax Types
   CREATE_TAX_TYPE: 'create-tax-type',
   DELETE_TAX_TYPE: 'delete-tax-type',

@@ -60,6 +60,18 @@
         />
       </BaseInputGroup>
 
+      <BaseInputGroup
+        v-if="canViewProjects"
+        :label="$t('projects.project')"
+        :content-loading="isLoading"
+      >
+        <BaseProjectSelectInput
+          v-model="invoiceStore.newInvoice.project_id"
+          :customer-id="invoiceStore.newInvoice.customer_id"
+          @selected="fillFromProject"
+        />
+      </BaseInputGroup>
+
       <ExchangeRateConverter
         :store="invoiceStore"
         store-prop="newInvoice"
@@ -85,6 +97,9 @@
 import { computed } from 'vue'
 import { ExchangeRateConverter } from '../../../shared/document-form'
 import { useInvoiceStore } from '../store'
+import { useUserStore } from '../../../../stores/user.store'
+import { ABILITIES } from '../../../../config/abilities'
+import type { Project } from '../../../../types/domain/project'
 import RecurringFields from './RecurringFields.vue'
 import CustomFieldInput from '@/scripts/features/shared/custom-fields/CustomFieldInput.vue'
 import { useCustomFields } from '@/scripts/features/shared/custom-fields/use-custom-fields'
@@ -111,6 +126,8 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const invoiceStore = useInvoiceStore()
+const userStore = useUserStore()
+const canViewProjects = computed<boolean>(() => userStore.hasAbilities(ABILITIES.VIEW_PROJECT))
 const customFieldScope = 'newInvoice'
 
 const customFields = useCustomFields({
@@ -120,6 +137,30 @@ const customFields = useCustomFields({
   isEdit: () => props.isEdit === true,
 })
 
+
+/**
+ * Picking a project fills the one blank line a new invoice starts with: the
+ * project's name, its rate (an hourly rate per unit, a fixed fee or retainer
+ * once) and its unit. A line the person already typed on is left alone, and a
+ * rate in another currency than the invoice's is not copied.
+ */
+function fillFromProject(project: Project | null): void {
+  const items = invoiceStore.newInvoice.items
+  const line = items[0]
+
+  if (!project || items.length !== 1 || line.name || line.item_id || line.price) {
+    return
+  }
+
+  if (project.rate === null || (project.currency_id && project.currency_id !== invoiceStore.newInvoice.currency_id)) {
+    return
+  }
+
+  line.name = project.name
+  line.price = project.rate
+  line.quantity = 1
+  line.unit_name = project.unit?.name ?? null
+}
 
 const enableTime = computed<boolean>(() => {
   return props.companySettings?.invoice_use_time === 'YES'

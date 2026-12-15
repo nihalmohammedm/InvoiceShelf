@@ -21,6 +21,8 @@ import { paymentRoutes } from '../features/company/payments/routes'
 import { purchaseRoutes } from '../features/company/purchases/routes'
 import { expenseRoutes } from '../features/company/expenses/routes'
 import itemRoutes from '../features/company/items/routes'
+import projectRoutes from '../features/company/projects/routes'
+import timeEntryRoutes from '../features/company/time-entries/routes'
 import memberRoutes from '../features/company/members/routes'
 import reportRoutes from '../features/company/reports/routes'
 import settingsRoutes from '../features/company/settings/routes'
@@ -57,6 +59,8 @@ const companyChildren: RouteRecordRaw[] = [
   ...expenseRoutes,
   ...purchaseRoutes,
   ...itemRoutes,
+  ...projectRoutes,
+  ...timeEntryRoutes,
   ...memberRoutes,
   ...reportRoutes,
   ...settingsRoutes,

@@ -13,6 +13,8 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
 use App\Domains\Metadata\Models\Note;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Purchases\Models\ExpenseCategory;
 use App\Domains\Receivables\Application\PaymentAllocationService;
@@ -128,6 +130,7 @@ class RealisticDemoSeeder extends Seeder
         $this->seedCatalogItems();
         $this->seedExpenseCategories();
         $this->seedInvoicesWithPayments();
+        $this->seedProjects();
         $this->seedEstimates();
         $this->seedRecurringInvoice();
         $this->seedExpenses();
@@ -252,6 +255,8 @@ class RealisticDemoSeeder extends Seeder
         EstimateItem::where('company_id', $this->companyId)->delete();
         Estimate::where('company_id', $this->companyId)->delete();
         Expense::where('company_id', $this->companyId)->delete();
+        TimeEntry::where('company_id', $this->companyId)->delete();
+        Project::withTrashed()->where('company_id', $this->companyId)->forceDelete();
         ExpenseCategory::where('company_id', $this->companyId)->delete();
 
         // Taxes and recurring invoices still point at their customer. Remove
@@ -663,6 +668,70 @@ class RealisticDemoSeeder extends Seeder
         ]]);
 
         GeneratePaymentPdfJob::dispatch($payment);
+    }
+
+    /**
+     * One project of each billing type for the first three customers, and the
+     * invoices already raised for those customers billed against them.
+     */
+    private function seedProjects(): void
+    {
+        $projects = [
+            ['Relaunch Logistikportal', Project::BILLING_HOURLY, 9500, 'Frontend and API work for the carrier portal, billed by the hour.', 2000000],
+            ['Jahresabschluss-Automatisierung', Project::BILLING_FIXED, 480000, 'Fixed-fee automation of the year-end reporting.', null],
+            ['Betreuung & Wartung', Project::BILLING_RETAINER, 150000, 'Monthly support retainer.', null],
+        ];
+
+        $customers = Customer::where('company_id', $this->companyId)->orderBy('id')->take(count($projects))->get();
+
+        foreach ($projects as $index => [$name, $billingType, $rate, $description, $budget]) {
+            $customer = $customers[$index] ?? null;
+
+            if (! $customer) {
+                continue;
+            }
+
+            $project = Project::create([
+                'company_id' => $this->companyId,
+                'customer_id' => $customer->id,
+                'name' => $name,
+                'description' => $description,
+                'billing_type' => $billingType,
+                'rate' => $rate,
+                'currency_id' => $this->currencyId,
+                'budget_amount' => $budget,
+                'status' => Project::STATUS_ACTIVE,
+            ]);
+
+            Invoice::where('company_id', $this->companyId)
+                ->where('customer_id', $customer->id)
+                ->update(['project_id' => $project->id]);
+
+            if ($billingType === Project::BILLING_HOURLY) {
+                $this->seedTime($project);
+            }
+        }
+    }
+
+    /**
+     * A fortnight of logged time on an hourly project, none of it billed yet.
+     */
+    private function seedTime(Project $project): void
+    {
+        $notes = ['Carrier API integration', 'Dashboard layout', 'Code review', 'Client workshop', 'Bug fixing', 'Deployment pipeline'];
+
+        foreach (range(1, 10) as $day) {
+            TimeEntry::create([
+                'company_id' => $this->companyId,
+                'project_id' => $project->id,
+                'user_id' => $this->user->id,
+                'entry_date' => now()->subDays($day)->toDateString(),
+                'minutes' => [90, 120, 180, 240, 300, 45][$day % 6],
+                'note' => $notes[$day % count($notes)],
+                'billable' => $day !== 4,
+                'hourly_rate' => $project->rate,
+            ]);
+        }
     }
 
     private function seedEstimates(): void

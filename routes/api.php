@@ -89,6 +89,11 @@ Route::prefix('/v1')->group(function () {
 
             require app_path('Domains/Catalog/routes/company.php');
 
+            // Projects
+            // ----------------------------------
+
+            require app_path('Domains/Projects/routes/company.php');
+
             // Sales documents
             // -------------------------------------------------
 

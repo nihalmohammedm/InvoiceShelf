@@ -9,6 +9,8 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
 use App\Domains\Metadata\Models\Note;
 use App\Domains\Money\Models\ExchangeRateProvider;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Purchases\Models\ExpenseCategory;
 use App\Domains\Receivables\Models\Payment;
@@ -61,6 +63,8 @@ dataset('company records', [
     'customer' => [Customer::class],
     'item' => [Item::class],
     'unit' => [Unit::class],
+    'project' => [Project::class],
+    'time entry' => [TimeEntry::class],
     'expense' => [Expense::class],
     'expense category' => [ExpenseCategory::class],
     'tax type' => [TaxType::class],

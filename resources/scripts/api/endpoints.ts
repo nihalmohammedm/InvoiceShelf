@@ -49,6 +49,10 @@ export const API = {
   // Items & Units
   ITEMS: '/api/v1/items',
   ITEMS_DELETE: '/api/v1/items/delete',
+  PROJECTS: '/api/v1/projects',
+  PROJECTS_DELETE: '/api/v1/projects/delete',
+  TIME_ENTRIES: '/api/v1/time-entries',
+  TIME_ENTRIES_DELETE: '/api/v1/time-entries/delete',
   UNITS: '/api/v1/units',
 
   // Invoices

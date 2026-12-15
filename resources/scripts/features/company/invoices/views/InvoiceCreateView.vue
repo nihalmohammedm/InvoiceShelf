@@ -99,6 +99,8 @@
           store-prop="newInvoice"
         />
 
+        <InvoiceTimeSection v-if="!isRecurring && canViewTime" />
+
         <InvoiceLinkedCosts
           v-if="isEdit && invoiceStore.newInvoice.linked_costs?.items.length"
           addable
@@ -163,6 +165,8 @@ import { useInvoiceStore } from '../store'
 import { useRecurringInvoiceStore } from '@/scripts/features/company/recurring-invoices/store'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { useNotificationStore } from '@/scripts/stores/notification.store'
+import { useUserStore } from '@/scripts/stores/user.store'
+import { ABILITIES } from '@/scripts/config/abilities'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import {
   handleApiError,
@@ -174,6 +178,7 @@ import { currencyCodeOf, entityFormContext } from '@/scripts/extensions/records'
 import { useEntitySaveHooks } from '@/scripts/composables/use-entity-save-hooks'
 import InvoiceBasicFields from '../components/InvoiceBasicFields.vue'
 import InvoiceLinkedCosts from '../components/InvoiceLinkedCosts.vue'
+import InvoiceTimeSection from '../components/InvoiceTimeSection.vue'
 import type { LinkedCost } from '../../../../types/domain/invoice'
 import {
   DocumentItemsTable,
@@ -187,6 +192,7 @@ import {
 const invoiceStore = useInvoiceStore()
 const recurringInvoiceStore = useRecurringInvoiceStore()
 const companyStore = useCompanyStore()
+const userStore = useUserStore()
 const notificationStore = useNotificationStore()
 const { t } = useI18n()
 const route = useRoute()
@@ -264,6 +270,8 @@ function addCostAsLine(cost: LinkedCost): void {
     bill_id: cost.type === 'bill' ? cost.id : null,
   })
 }
+
+const canViewTime = computed<boolean>(() => userStore.hasAbilities(ABILITIES.VIEW_TIME_ENTRY))
 
 const invoiceNoteFieldList = ref<string[]>(['customer', 'company', 'invoice'])
 
@@ -546,6 +554,12 @@ async function submitForm(): Promise<void> {
       const taxes = data.taxes as Array<Record<string, unknown>>
       if (data.tax_per_item !== 'YES' && taxes.length) {
         data.tax_type_ids = taxes.map((tax) => tax.tax_type_id)
+      }
+
+      // Someone who cannot see logged time must not send an empty list: on
+      // an edit that would release the time the invoice bills.
+      if (!canViewTime.value) {
+        delete data.time_entry_ids
       }
 
       const action = isEdit.value

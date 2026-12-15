@@ -4,6 +4,7 @@ namespace App\Platform\Mcp\Servers;
 
 use App\Platform\Mcp\Tools\Catalog\CreateItemTool;
 use App\Platform\Mcp\Tools\Catalog\SearchItemsTool;
+use App\Platform\Mcp\Tools\Projects\SearchProjectsTool;
 use App\Platform\Mcp\Tools\Catalog\UpdateItemTool;
 use App\Platform\Mcp\Tools\Company\GetCompanyContextTool;
 use App\Platform\Mcp\Tools\Contacts\CreateCustomerTool;
@@ -77,6 +78,7 @@ class InvoiceShelfServer extends Server
         SearchCustomersTool::class,
         GetCustomerTool::class,
         SearchItemsTool::class,
+        SearchProjectsTool::class,
         SearchInvoicesTool::class,
         GetInvoiceTool::class,
         ListOverdueInvoicesTool::class,

@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Domains\Projects\Http\Requests;
+
+use App\Domains\Projects\Models\Project;
+use App\Rules\BelongsToCompany;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * Incoming payload for creating or editing a project. The company and the
+ * creator are stamped from the request context, never taken from the client.
+ */
+class ProjectsRequest extends FormRequest
+{
+    /**
+     * Access is settled by the project policy in the controller.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'customer_id' => ['required', new BelongsToCompany('customers', $this->header('company'))],
+            'billing_type' => ['required', Rule::in(Project::BILLING_TYPES)],
+            'rate' => ['nullable', 'integer', 'min:0'],
+            'currency_id' => ['nullable', 'integer', 'exists:currencies,id'],
+            'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
+            'budget_amount' => ['nullable', 'integer', 'min:0'],
+            'status' => ['sometimes', Rule::in(Project::STATUSES)],
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ];
+    }
+
+    /**
+     * The columns written to the project.
+     *
+     * @return array<string, mixed>
+     */
+    public function getProjectPayload(): array
+    {
+        return $this->safe()->only([
+            'name', 'description', 'customer_id', 'billing_type', 'rate', 'currency_id',
+            'unit_id', 'budget_amount', 'status', 'start_date', 'end_date',
+        ]);
+    }
+}

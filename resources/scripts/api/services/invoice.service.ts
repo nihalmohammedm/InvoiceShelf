@@ -17,6 +17,7 @@ import type {
 export interface InvoiceListParams extends ListParams, DateRangeParams {
   status?: string
   customer_id?: number
+  project_id?: number
   /** 'only' lists the deleted invoices instead of the live ones. */
   trashed?: 'only'
 }

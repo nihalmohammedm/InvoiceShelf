@@ -23,6 +23,8 @@ use App\Domains\Metadata\Models\Note;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Money\Models\ExchangeRateLog;
 use App\Domains\Money\Models\ExchangeRateProvider;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\BillItem;
 use App\Domains\Purchases\Models\Expense;
@@ -113,6 +115,7 @@ final class ModelIdentityMap
             'mcp_connection' => McpConnection::class,
             'module' => Module::class,
             'note' => Note::class,
+            'project' => Project::class,
             self::PAYMENT_ALIAS => Payment::class,
             'customer_payment_allocation' => PaymentAllocation::class,
             'supplier' => Supplier::class,
@@ -137,6 +140,7 @@ final class ModelIdentityMap
             'sso_identity' => SsoIdentity::class,
             'tax' => Tax::class,
             'tax_type' => TaxType::class,
+            'time_entry' => TimeEntry::class,
             'transaction' => Transaction::class,
             'unit' => Unit::class,
             'user' => User::class,

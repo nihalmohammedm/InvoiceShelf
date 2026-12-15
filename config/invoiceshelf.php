@@ -5,6 +5,8 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
 use App\Domains\Metadata\Models\Note;
 use App\Domains\Money\Models\ExchangeRateProvider;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
 use App\Domains\Purchases\Models\RecurringCost;
@@ -500,6 +502,30 @@ return [
             'owner_only' => false,
             'ability' => 'view-item',
             'model' => Item::class,
+        ],
+        [
+            'title' => 'navigation.projects',
+            'group' => 'main',
+            'group_label' => '',
+            'priority' => 35,
+            'link' => '/admin/projects',
+            'icon' => 'BriefcaseIcon',
+            'name' => 'Projects',
+            'owner_only' => false,
+            'ability' => 'view-project',
+            'model' => Project::class,
+        ],
+        [
+            'title' => 'navigation.time',
+            'group' => 'main',
+            'group_label' => '',
+            'priority' => 36,
+            'link' => '/admin/time',
+            'icon' => 'ClockIcon',
+            'name' => 'Time',
+            'owner_only' => false,
+            'ability' => 'view-time-entry',
+            'model' => TimeEntry::class,
         ],
         [
             'title' => 'navigation.estimates',

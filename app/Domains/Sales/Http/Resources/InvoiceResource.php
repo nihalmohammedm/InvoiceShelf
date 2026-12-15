@@ -72,6 +72,7 @@ class InvoiceResource extends JsonResource
             'template_name' => $invoice->template_name,
             'customer_id' => $invoice->customer_id,
             'recurring_invoice_id' => $invoice->recurring_invoice_id,
+            'project_id' => $invoice->project_id,
             'sequence_number' => $invoice->sequence_number,
             'exchange_rate' => $invoice->exchange_rate,
             'base_discount_val' => $invoice->base_discount_val,
@@ -136,6 +137,10 @@ class InvoiceResource extends JsonResource
             'linked_costs' => $this->when(
                 $invoice->relationLoaded('expenses') && $invoice->relationLoaded('bills'),
                 fn () => $this->linkedCosts()
+            ),
+            'time_entry_ids' => $this->when(
+                $invoice->relationLoaded('timeEntries'),
+                fn () => $invoice->timeEntries->pluck('id')->all()
             ),
             'items' => $this->when(
                 $invoice->items()->exists(),
