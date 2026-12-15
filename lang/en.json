@@ -528,7 +528,8 @@
     "deleted_message": "Project deleted successfully | Projects deleted successfully",
     "logged": "Time logged",
     "unbilled_time": "Unbilled time",
-    "unbilled_value": "Unbilled value"
+    "unbilled_value": "Unbilled value",
+    "fix_errors": "Please fix the highlighted fields before saving."
   },
   "time_entries": {
     "title": "Time",

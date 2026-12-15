@@ -7,6 +7,7 @@ import useVuelidate from '@vuelidate/core'
 import { useProjectStore } from '../store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useGlobalStore } from '../../../../stores/global.store'
+import { useNotificationStore } from '../../../../stores/notification.store'
 import { itemService } from '../../../../api/services/item.service'
 import { PROJECT_STATUSES, PROJECT_BILLING_TYPES } from '../options'
 import type { ProjectPayload } from '../../../../api/services/project.service'
@@ -15,6 +16,7 @@ import type { Unit } from '../../../../types/domain/item'
 const projectStore = useProjectStore()
 const companyStore = useCompanyStore()
 const globalStore = useGlobalStore()
+const notificationStore = useNotificationStore()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -86,39 +88,56 @@ const v$ = useVuelidate(rules, form)
 
 loadData()
 
+/**
+ * Units are only a convenience (they pre-fill invoice lines), so a role that
+ * may not list them, or a failed request, must not keep the form from loading.
+ */
+async function loadUnits(): Promise<void> {
+  try {
+    const unitList = await itemService.listUnits({ limit: 'all' })
+    units.value = unitList.data as unknown as Unit[]
+  } catch {
+    units.value = []
+  }
+}
+
 async function loadData(): Promise<void> {
   isFetchingInitialData.value = true
 
-  const [unitList] = await Promise.all([
-    itemService.listUnits({ limit: 'all' }),
-    globalStore.fetchCurrencies(),
-  ])
-  units.value = unitList.data as unknown as Unit[]
+  try {
+    await Promise.all([loadUnits(), globalStore.fetchCurrencies()])
 
-  if (isEdit.value) {
-    const { data } = await projectStore.fetchProject(Number(route.params.id))
-    Object.assign(form, {
-      name: data.name,
-      description: data.description,
-      customer_id: data.customer_id,
-      billing_type: data.billing_type,
-      rate: data.rate,
-      currency_id: data.currency_id,
-      unit_id: data.unit_id,
-      budget_amount: data.budget_amount,
-      status: data.status,
-      start_date: data.start_date,
-      end_date: data.end_date,
-    })
+    if (isEdit.value) {
+      const { data } = await projectStore.fetchProject(Number(route.params.id))
+      Object.assign(form, {
+        name: data.name,
+        description: data.description,
+        customer_id: data.customer_id,
+        billing_type: data.billing_type,
+        rate: data.rate,
+        currency_id: data.currency_id,
+        unit_id: data.unit_id,
+        budget_amount: data.budget_amount,
+        status: data.status,
+        start_date: data.start_date,
+        end_date: data.end_date,
+      })
+    }
+  } catch {
+    // The stores have already told the person what failed.
+  } finally {
+    isFetchingInitialData.value = false
   }
-
-  isFetchingInitialData.value = false
 }
 
 async function submitProject(): Promise<void> {
   v$.value.$touch()
 
   if (v$.value.$invalid) {
+    notificationStore.showNotification({
+      type: 'error',
+      message: 'projects.fix_errors',
+    })
     return
   }
 
@@ -134,6 +153,8 @@ async function submitProject(): Promise<void> {
     }
 
     router.push('/admin/projects')
+  } catch {
+    // The store has already reported the failure.
   } finally {
     isSaving.value = false
   }
@@ -191,7 +212,7 @@ async function submitProject(): Promise<void> {
             :error="v$.customer_id.$error && v$.customer_id.$errors[0].$message"
           >
             <BaseCustomerSelectInput
-              v-if="!isFetchingInitialData"
+              v-if="!isEdit || !isFetchingInitialData"
               v-model="form.customer_id"
               :invalid="v$.customer_id.$error"
             />
