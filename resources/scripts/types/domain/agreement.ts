@@ -49,3 +49,24 @@ export interface AgreementTemplate {
   body: string
   created_at: string
 }
+
+/** An agreement as its own customer sees it in the portal. */
+export interface PortalAgreement {
+  id: number
+  agreement_number: string
+  title: string
+  status: AgreementStatus
+  start_date: string
+  end_date: string | null
+  value: number | null
+  signed_at: string | null
+  signed_name: string | null
+  /** Where the customer reads, signs or declines. */
+  public_url: string
+  public_pdf_url: string
+  /** Still waiting for the customer's answer. */
+  can_answer: boolean
+  currency?: Currency
+  /** Only on a single agreement. */
+  rendered_body?: string
+}

@@ -3,6 +3,7 @@
 namespace App\Domains\Contacts\Http\Controllers\CustomerPortal;
 
 use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Contacts\Contracts\CustomerPortalSections;
 use App\Domains\Contacts\Http\Resources\CustomerPortal\CustomerResource;
 use App\Domains\Money\Models\Currency;
 use App\Platform\Http\Controller;
@@ -25,7 +26,7 @@ class BootstrapController extends Controller
      *
      * @return Response
      */
-    public function __invoke(Request $request)
+    public function __invoke(Request $request, CustomerPortalSections $sections)
     {
         $customer = auth('customer')->user();
 
@@ -37,6 +38,12 @@ class BootstrapController extends Controller
 
         foreach ($portalMenu->items->toArray() as $entry) {
             if (! $customer) {
+                continue;
+            }
+
+            // Agreements are a company's choice: the entry appears once something
+            // has been sent to this customer, and not before.
+            if ($entry->link->path['url'] === '/customer/agreements' && ! $sections->hasAgreements($customer)) {
                 continue;
             }
 

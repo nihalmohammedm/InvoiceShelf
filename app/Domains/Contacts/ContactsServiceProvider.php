@@ -4,11 +4,13 @@ namespace App\Domains\Contacts;
 
 use App\Adapters\Contacts\EloquentCustomerDataPurger;
 use App\Adapters\Contacts\EloquentCustomerPortalDashboardProvider;
+use App\Adapters\Contacts\EloquentCustomerPortalSections;
 use App\Adapters\Contacts\EloquentCustomerStatsProvider;
 use App\Adapters\Contacts\MediaLibraryCustomerAvatarManager;
 use App\Domains\Contacts\Contracts\CustomerAvatarManager;
 use App\Domains\Contacts\Contracts\CustomerDataPurger;
 use App\Domains\Contacts\Contracts\CustomerPortalDashboardProvider;
+use App\Domains\Contacts\Contracts\CustomerPortalSections;
 use App\Domains\Contacts\Contracts\CustomerStatsProvider;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Contacts\Policies\CustomerPolicy;
@@ -23,6 +25,7 @@ class ContactsServiceProvider extends ServiceProvider
         $this->app->bind(CustomerDataPurger::class, EloquentCustomerDataPurger::class);
         $this->app->bind(CustomerPortalDashboardProvider::class, EloquentCustomerPortalDashboardProvider::class);
         $this->app->bind(CustomerStatsProvider::class, EloquentCustomerStatsProvider::class);
+        $this->app->bind(CustomerPortalSections::class, EloquentCustomerPortalSections::class);
     }
 
     public function boot(): void

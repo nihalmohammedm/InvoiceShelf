@@ -6,6 +6,7 @@ import { useUserStore } from '../../../../stores/user.store'
 import CustomerDropdown from '../components/CustomerDropdown.vue'
 import CustomerViewSidebar from '@/scripts/features/company/customers/components/CustomerViewSidebar.vue'
 import CustomerChart from '@/scripts/features/company/customers/components/CustomerChart.vue'
+import CustomerAgreements from '@/scripts/features/company/customers/components/CustomerAgreements.vue'
 import CustomerStatement from '@/scripts/features/company/customers/components/CustomerStatement.vue'
 import type { Customer } from '@/scripts/types/domain/customer'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
@@ -20,6 +21,7 @@ const ABILITIES = {
   CREATE_EXPENSE: 'create-expense',
   VIEW_CUSTOMER: 'view-customer',
   VIEW_FINANCIAL_REPORTS: 'view-financial-reports',
+  VIEW_AGREEMENT: 'view-agreement',
 } as const
 
 const customerStore = useCustomerStore()
@@ -204,6 +206,9 @@ function refreshData(): void {
       <BaseTabGroup>
         <BaseTab :title="$t('customers.overview')">
           <CustomerChart />
+        </BaseTab>
+        <BaseTab v-if="userStore.hasAbilities(ABILITIES.VIEW_AGREEMENT) && selectedCustomer" :title="$t('agreements.title')">
+          <CustomerAgreements :customer-id="selectedCustomer.id" />
         </BaseTab>
         <BaseTab v-if="canViewStatement" :title="$t('customers.statement')">
           <CustomerStatement v-if="selectedCustomer" :customer="selectedCustomer" />

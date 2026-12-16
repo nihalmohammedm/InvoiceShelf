@@ -772,6 +772,16 @@ return [
             'model' => '',
         ],
         [
+            'title' => 'navigation.agreements',
+            'link' => '/customer/agreements',
+            'icon' => '',
+            'name' => '',
+            'owner_only' => false,
+            'ability' => '',
+            'group' => '',
+            'model' => '',
+        ],
+        [
             'title' => 'navigation.payments',
             'link' => '/customer/payments',
             'icon' => '',

@@ -3,6 +3,7 @@
 namespace App\Domains\Agreements;
 
 use App\Domains\Agreements\Console\CheckAgreementStatus;
+use App\Domains\Agreements\Console\InstallStarterTemplates;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Agreements\Models\AgreementTemplate;
 use App\Domains\Agreements\Policies\AgreementPolicy;
@@ -14,7 +15,7 @@ class AgreementsServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        $this->commands([CheckAgreementStatus::class]);
+        $this->commands([CheckAgreementStatus::class, InstallStarterTemplates::class]);
 
         Gate::policy(Agreement::class, AgreementPolicy::class);
         Gate::policy(AgreementTemplate::class, AgreementTemplatePolicy::class);

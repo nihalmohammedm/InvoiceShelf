@@ -316,3 +316,37 @@ test('someone who may view agreements but not edit them cannot write', function 
     postJson('api/v1/agreements', agreementPayload($this->customer))->assertForbidden();
     postJson('api/v1/agreement-templates', ['name' => 'X', 'body' => 'Y'])->assertForbidden();
 });
+
+test('the starter template installs once per company and survives the sanitizer with its placeholders', function () {
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+
+    $templates = AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Design services agreement')->get();
+
+    expect($templates)->toHaveCount(1)
+        ->and(AgreementTemplate::where('company_id', $this->otherCompanyId)->count())->toBe(0);
+
+    $body = $templates->first()->body;
+
+    expect($body)->toContain('<h2>Termination Clause</h2>')
+        ->and($body)->toContain('{COMPANY_NAME}')->toContain('{CUSTOMER_NAME}')->toContain('{AGREEMENT_VALUE}');
+
+    // An agreement written from it fills the placeholders in.
+    $agreement = postJson('api/v1/agreements', [
+        'title' => 'Grocery app design', 'customer_id' => $this->customer->id,
+        'template_id' => $templates->first()->id, 'start_date' => '2026-01-01',
+    ])->assertCreated();
+
+    expect(getJson('api/v1/agreements/'.$agreement->json('data.id'))->json('data.rendered_body'))
+        ->toContain($this->customer->name)->not->toContain('{CUSTOMER_NAME}');
+});
+
+test('editing a company\'s copy does not change what is installed for others, and a rename keeps both', function () {
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+    AgreementTemplate::where('company_id', $this->companyId)->update(['name' => 'My own wording']);
+
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+
+    expect(AgreementTemplate::where('company_id', $this->companyId)->pluck('name')->sort()->values()->all())
+        ->toBe(['Design services agreement', 'My own wording']);
+});

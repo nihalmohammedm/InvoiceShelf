@@ -3307,7 +3307,11 @@
     "public_download": "Download PDF",
     "public_signed": "Signed by {name} on {date}.",
     "public_declined": "This agreement was declined.",
-    "public_closed": "This agreement can no longer be signed."
+    "public_closed": "This agreement can no longer be signed.",
+    "portal_empty_description": "Agreements sent to you will appear here.",
+    "review_and_sign": "Review and sign",
+    "not_found": "This agreement could not be found.",
+    "customer_none": "No agreements for this customer yet."
   },
   "agreement_mail_subject": "Agreement {number} from {company}",
   "agreement_mail_body": "{company} has sent you the agreement “{title}”. Please read it and let us know whether you accept.",

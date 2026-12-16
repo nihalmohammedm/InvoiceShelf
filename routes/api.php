@@ -186,6 +186,8 @@ Route::prefix('/v1')->group(function () {
 
             require app_path('Domains/Sales/routes/customer.php');
 
+            require app_path('Domains/Agreements/routes/customer.php');
+
             require app_path('Domains/Receivables/routes/customer.php');
 
             require app_path('Domains/Purchases/routes/customer.php');

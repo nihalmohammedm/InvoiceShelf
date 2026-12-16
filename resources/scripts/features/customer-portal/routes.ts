@@ -10,6 +10,8 @@ const CustomerInvoicesView = () => import('./views/CustomerInvoicesView.vue')
 const CustomerInvoiceDetailView = () => import('./views/CustomerInvoiceDetailView.vue')
 const CustomerEstimatesView = () => import('./views/CustomerEstimatesView.vue')
 const CustomerEstimateDetailView = () => import('./views/CustomerEstimateDetailView.vue')
+const CustomerAgreementsView = () => import('./views/CustomerAgreementsView.vue')
+const CustomerAgreementDetailView = () => import('./views/CustomerAgreementDetailView.vue')
 const CustomerPaymentsView = () => import('./views/CustomerPaymentsView.vue')
 const CustomerPaymentDetailView = () => import('./views/CustomerPaymentDetailView.vue')
 const CustomerSettingsView = () => import('./views/CustomerSettingsView.vue')
@@ -72,6 +74,16 @@ const portalRoutes: RouteRecordRaw[] = [
         path: 'estimates/:id/view',
         name: 'customer-portal.estimates.view',
         component: CustomerEstimateDetailView,
+      },
+      {
+        path: 'agreements',
+        name: 'customer-portal.agreements',
+        component: CustomerAgreementsView,
+      },
+      {
+        path: 'agreements/:id/view',
+        name: 'customer-portal.agreements.view',
+        component: CustomerAgreementDetailView,
       },
       {
         path: 'payments',

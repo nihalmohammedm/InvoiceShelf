@@ -59,7 +59,7 @@ export type {
   ProjectSummary,
 } from './project'
 export type { TimeEntry, TimeEntryListMeta } from './time-entry'
-export type { Agreement, AgreementStatus, AgreementTemplate } from './agreement'
+export type { Agreement, AgreementStatus, AgreementTemplate, PortalAgreement } from './agreement'
 
 export type { TaxType, Tax } from './tax'
 export { TaxTypeCategory } from './tax'

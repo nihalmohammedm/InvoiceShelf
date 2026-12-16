@@ -60,6 +60,7 @@ test('sending emails the customer the link, logs it and marks the agreement sent
 
 test('sending goes to the customer on WhatsApp, not by email, when they can be reached there', function () {
     Mail::fake();
+    Sanctum::actingAs($this->user, ['*']);
     Http::fake(['gowa.test/*' => Http::response(['code' => 'SUCCESS'])]);
     config(['services.gowa.url' => 'http://gowa.test']);
     CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $this->companyId);
@@ -76,6 +77,7 @@ test('sending goes to the customer on WhatsApp, not by email, when they can be r
 
 test('a customer with only a phone number who cannot be reached on WhatsApp gets a clear refusal', function () {
     Mail::fake();
+    Sanctum::actingAs($this->user, ['*']);
 
     $customer = Customer::factory()->create(['email' => null, 'phone' => '9876543210']);
     $agreement = Agreement::factory()->create(['customer_id' => $customer->id]);

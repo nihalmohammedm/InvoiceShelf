@@ -2,12 +2,14 @@
 
 use App\Adapters\Contacts\EloquentCustomerDataPurger;
 use App\Adapters\Contacts\EloquentCustomerPortalDashboardProvider;
+use App\Adapters\Contacts\EloquentCustomerPortalSections;
 use App\Adapters\Contacts\EloquentCustomerStatsProvider;
 use App\Adapters\Contacts\MediaLibraryCustomerAvatarManager;
 use App\Domains\Contacts\ContactsServiceProvider;
 use App\Domains\Contacts\Contracts\CustomerAvatarManager;
 use App\Domains\Contacts\Contracts\CustomerDataPurger;
 use App\Domains\Contacts\Contracts\CustomerPortalDashboardProvider;
+use App\Domains\Contacts\Contracts\CustomerPortalSections;
 use App\Domains\Contacts\Contracts\CustomerStatsProvider;
 use App\Domains\Contacts\Http\Middleware\CustomerGuest;
 use App\Domains\Contacts\Http\Middleware\CustomerPortalMiddleware;
@@ -23,6 +25,7 @@ test('the contacts domain owns customer behavior and authorization', function ()
         ->and(app(CustomerDataPurger::class))->toBeInstanceOf(EloquentCustomerDataPurger::class)
         ->and(app(CustomerPortalDashboardProvider::class))->toBeInstanceOf(EloquentCustomerPortalDashboardProvider::class)
         ->and(app(CustomerStatsProvider::class))->toBeInstanceOf(EloquentCustomerStatsProvider::class)
+        ->and(app(CustomerPortalSections::class))->toBeInstanceOf(EloquentCustomerPortalSections::class)
         ->and(Gate::getPolicyFor(Customer::class))->toBeInstanceOf(CustomerPolicy::class)
         ->and(Gate::has('delete multiple customers'))->toBeTrue();
 

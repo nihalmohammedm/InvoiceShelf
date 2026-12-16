@@ -3,6 +3,7 @@ import { client } from '@/scripts/api/client'
 import type { Invoice } from '@/scripts/types/domain/invoice'
 import type { Estimate, EstimateStatus } from '@/scripts/types/domain/estimate'
 import type { Payment, PaymentMethod } from '@/scripts/types/domain/payment'
+import type { PortalAgreement } from '@/scripts/types/domain/agreement'
 import type { Currency } from '@/scripts/types/domain/currency'
 import type { Customer, Country } from '@/scripts/types/domain/customer'
 
@@ -218,6 +219,10 @@ export interface CustomerPortalState {
   totalEstimates: number
   selectedViewEstimate: Estimate | null
 
+  // Agreements
+  agreements: PortalAgreement[]
+  totalAgreements: number
+
   // Payments
   payments: Payment[]
   totalPayments: number
@@ -255,6 +260,8 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
     estimates: [],
     totalEstimates: 0,
     selectedViewEstimate: null,
+    agreements: [],
+    totalAgreements: 0,
 
     payments: [],
     totalPayments: 0,
@@ -401,6 +408,29 @@ export const useCustomerPortalStore = defineStore('customerPortal', {
       if (pos !== -1) {
         this.estimates[pos].status = status
       }
+    },
+
+    // ---- Agreements ----
+
+    async fetchAgreements(
+      params: PaginatedListParams & { status?: string },
+    ): Promise<{ data: PaginatedResponse<PortalAgreement> }> {
+      const { data } = await client.get(
+        customerApi(this.companySlug, '/agreements'),
+        { params },
+      )
+      this.agreements = data.data
+      if (data.meta?.agreementTotalCount !== undefined) {
+        this.totalAgreements = data.meta.agreementTotalCount
+      }
+      return { data }
+    },
+
+    async fetchAgreement(id: number | string): Promise<PortalAgreement> {
+      const { data } = await client.get(
+        customerApi(this.companySlug, `/agreements/${id}`),
+      )
+      return data.data
     },
 
     // ---- Payments ----
