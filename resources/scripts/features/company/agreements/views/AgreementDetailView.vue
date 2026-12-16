@@ -8,6 +8,7 @@ import { useCompanyStore } from '../../../../stores/company.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
 import { useUserStore } from '../../../../stores/user.store'
 import { ABILITIES } from '../../../../config/abilities'
+import AgreementDocument from '../components/AgreementDocument.vue'
 import { isEditable, isTerminable } from '../options'
 import type { Agreement } from '../../../../types/domain/agreement'
 
@@ -222,7 +223,7 @@ watch(() => route.params.id, load, { immediate: true })
         <p v-if="agreement.status === 'SIGNED'" class="mb-4 text-sm text-muted">
           {{ $t('agreements.signed_text_locked') }}
         </p>
-        <BaseSanitizedHtml :html="agreement.rendered_body" />
+        <AgreementDocument :agreement="agreement" />
       </BaseCard>
     </template>
   </BasePage>

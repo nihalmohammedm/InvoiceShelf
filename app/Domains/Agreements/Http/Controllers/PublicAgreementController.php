@@ -11,6 +11,7 @@ use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\ImageUtils;
 use App\Platform\Pdf\Rendering\PdfMetadata;
+use App\Platform\Pdf\Rendering\PdfPageSetup;
 use App\Support\SpaStylesheets;
 use App\Support\SpaTranslations;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,9 @@ use Illuminate\Validation\ValidationException;
  */
 class PublicAgreementController extends Controller
 {
+    /** The page margin of an agreement's PDF, on all four sides. */
+    private const PDF_MARGIN = '18mm';
+
     public function __construct(
         private readonly AgreementService $agreements,
         private readonly AgreementRenderer $renderer,
@@ -103,11 +107,16 @@ class PublicAgreementController extends Controller
             't' => fn (string $key, array $replace = []): string => SpaTranslations::get($locale, $key, $replace),
         ]);
 
+        // The configured paper with a real margin on every page. Invoices keep
+        // the configured margin of zero because their header band bleeds to the
+        // edge; an agreement is a letter and needs room around its text.
+        $page = PdfPageSetup::fromConfig()->withUniformMargin(self::PDF_MARGIN);
+
         return Pdf::loadView('app.pdf.agreement.agreement', PdfMetadata::forDocument(
             __('agreement_pdf_label'),
             $agreement->agreement_number,
             $agreement->company,
-        ))->stream($agreement->agreement_number.'.pdf');
+        ), $page)->stream($agreement->agreement_number.'.pdf');
     }
 
     /**

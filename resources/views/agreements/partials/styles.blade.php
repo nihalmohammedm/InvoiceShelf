@@ -39,4 +39,20 @@
     .agr-sign .line { border-top: 1px solid {{ $c['line'] }}; padding-top: 6px; color: {{ $c['muted'] }}; min-height: 16px; }
     .agr-sign .signed { font-size: 16px; font-style: italic; color: {{ $c['heading'] }}; padding-bottom: 4px; }
     .agr-sign .right { text-align: right; }
+
+    @if ($web)
+    /* Phones: a wide table scrolls sideways inside the page instead of running off it. */
+    .agr-doc { overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+        .agr-title { font-size: 22px; }
+        .agr-body h2 { font-size: 16px; margin-top: 22px; padding-top: 18px; }
+        .agr-body blockquote { padding: 14px 16px; }
+        .agr-body table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .agr-body th, .agr-body td { min-width: 130px; padding: 8px 10px; }
+        .agr-body th:first-child, .agr-body td:first-child { min-width: 150px; }
+        .agr-body th:last-child, .agr-body td:last-child { min-width: 220px; }
+        .agr-body td ul, .agr-body th ul { padding-left: 14px; }
+        .agr-sign td { font-size: 11px; }
+    }
+    @endif
 </style>

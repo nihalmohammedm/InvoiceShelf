@@ -287,3 +287,12 @@ test('the page and the pdf use the document layout: header, the text with its ta
 
     get(publicUrl($agreement))->assertSee('class="signed"', false)->assertSee('Jane Doe');
 });
+
+test('an agreement page setup keeps the paper but adds a margin', function () {
+    config(['pdf.page.margin_top' => '0', 'pdf.page.margin_left' => '0']);
+
+    $page = App\Platform\Pdf\Rendering\PdfPageSetup::fromConfig()->withUniformMargin('18mm');
+
+    expect($page->marginTop)->toBe('18mm')->and($page->marginRight)->toBe('18mm')
+        ->and($page->marginBottom)->toBe('18mm')->and($page->marginLeft)->toBe('18mm');
+});

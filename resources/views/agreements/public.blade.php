@@ -26,8 +26,8 @@
 
 {{-- A customer reads and answers an agreement here. Everything typed by people (title, names, the text) is escaped or already sanitized by AgreementRenderer. --}}
 <body class="min-h-screen bg-surface-tertiary bg-glass-gradient font-base theme-{{ $theme }}">
-    <main class="relative mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-10 sm:px-6">
-        <article class="rounded-xl border border-line-default bg-surface px-6 py-8 shadow-sm sm:px-10 sm:py-10">
+    <main class="relative mx-auto flex min-h-screen max-w-3xl flex-col px-3 py-6 sm:px-6 sm:py-10">
+        <article class="rounded-xl border border-line-default bg-surface px-4 py-6 shadow-sm sm:px-10 sm:py-10">
             @if ($errors->has('agreement'))
                 <div class="mb-6 rounded-lg bg-alert-error-bg px-4 py-3 text-sm text-alert-error-text">
                     {{ $t('errors.'.$errors->first('agreement')) }}
