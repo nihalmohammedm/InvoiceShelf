@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { required, minLength, helpers } from '@vuelidate/validators'
@@ -135,9 +135,22 @@ async function submitAgreement(): Promise<void> {
   v$.value.$touch()
 
   if (v$.value.$invalid) {
+    // Name what is wrong: the message under a field can be off-screen.
+    const labels: Record<string, string> = {
+      title: t('agreements.title_field'),
+      customer_id: t('agreements.customer'),
+      start_date: t('agreements.start_date'),
+      body: t('agreements.body'),
+    }
+    const wrong = v$.value.$errors.map((error) => labels[String(error.$property)] ?? String(error.$property))
+
     notificationStore.showNotification({
       type: 'error',
-      message: 'agreements.fix_errors',
+      message: `${t('agreements.fix_errors')} (${[...new Set(wrong)].join(', ')})`,
+    })
+
+    void nextTick(() => {
+      document.querySelector<HTMLElement>('[data-agreement-form] .text-danger')?.scrollIntoView({ block: 'center' })
     })
     return
   }
@@ -164,7 +177,7 @@ async function submitAgreement(): Promise<void> {
 
 <template>
   <BasePage>
-    <form class="flex flex-col w-full max-w-3xl gap-4 md:gap-5" @submit.prevent="submitAgreement">
+    <form data-agreement-form class="flex flex-col w-full max-w-3xl gap-4 md:gap-5" @submit.prevent="submitAgreement">
       <BasePageHeader :help="$t('page_help.agreements')" :title="pageTitle" phone-actions="bar">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('general.home')" to="dashboard" />
