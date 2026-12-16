@@ -363,3 +363,16 @@ test('a copy installed under the old name is renamed, not duplicated', function 
         ->and($named->first()->body)->toBe('<p>Edited</p>')
         ->and(AgreementTemplate::where('name', 'Design services agreement')->count())->toBe(0);
 });
+
+test('the starter templates can be added from the app, once, and only by someone who may create agreements', function () {
+    postJson('api/v1/agreement-templates/install-starters')->assertOk()->assertJson(['success' => true, 'added' => 1]);
+    postJson('api/v1/agreement-templates/install-starters')->assertOk()->assertJson(['added' => 0]);
+
+    expect(AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Full Work Template')->count())->toBe(1);
+
+    $member = User::factory()->create(['role' => 'user']);
+    $member->companies()->attach($this->companyId);
+    Sanctum::actingAs($member, ['*']);
+
+    postJson('api/v1/agreement-templates/install-starters')->assertForbidden();
+});

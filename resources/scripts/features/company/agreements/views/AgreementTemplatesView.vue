@@ -17,6 +17,7 @@ const userStore = useUserStore()
 const templates = ref<AgreementTemplate[]>([])
 const isLoading = ref<boolean>(true)
 const isSaving = ref<boolean>(false)
+const isInstalling = ref<boolean>(false)
 const editingId = ref<number | null>(null)
 const showForm = ref<boolean>(false)
 const submitted = ref<boolean>(false)
@@ -86,6 +87,23 @@ async function save(): Promise<void> {
   }
 }
 
+async function installStarters(): Promise<void> {
+  isInstalling.value = true
+
+  try {
+    const { added } = await agreementService.installStarterTemplates()
+    notificationStore.showNotification({
+      type: 'success',
+      message: added ? 'agreements.starters_added' : 'agreements.starters_already',
+    })
+    await load()
+  } catch (err: unknown) {
+    handleApiError(err)
+  } finally {
+    isInstalling.value = false
+  }
+}
+
 function remove(template: AgreementTemplate): void {
   dialogStore
     .openDialog({
@@ -123,6 +141,16 @@ onMounted(load)
       </BaseBreadcrumb>
 
       <template #actions>
+        <BaseButton
+          v-if="userStore.hasAbilities(ABILITIES.CREATE_AGREEMENT)"
+          variant="primary-outline"
+          :loading="isInstalling"
+          :disabled="isInstalling"
+          @click="installStarters"
+        >
+          {{ $t('agreements.add_starter_templates') }}
+        </BaseButton>
+
         <BaseButton v-if="canWrite" @click="startNew">
           <template #left="slotProps">
             <BaseIcon name="PlusIcon" :class="slotProps.class" />

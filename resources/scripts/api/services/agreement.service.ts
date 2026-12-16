@@ -96,6 +96,11 @@ export const agreementService = {
     return data
   },
 
+  async installStarterTemplates(): Promise<{ success: boolean; added: number }> {
+    const { data } = await client.post(`${API.AGREEMENT_TEMPLATES}/install-starters`)
+    return data
+  },
+
   async deleteTemplate(id: number): Promise<{ success: boolean }> {
     const { data } = await client.delete(`${API.AGREEMENT_TEMPLATES}/${id}`)
     return data

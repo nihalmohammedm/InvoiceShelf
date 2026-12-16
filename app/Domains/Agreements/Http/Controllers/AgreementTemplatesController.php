@@ -2,6 +2,7 @@
 
 namespace App\Domains\Agreements\Http\Controllers;
 
+use App\Domains\Agreements\Application\AgreementTemplateInstaller;
 use App\Domains\Agreements\Http\Requests\AgreementTemplateRequest;
 use App\Domains\Agreements\Http\Resources\AgreementTemplateResource;
 use App\Domains\Agreements\Models\AgreementTemplate;
@@ -21,6 +22,19 @@ class AgreementTemplatesController extends Controller
         return AgreementTemplateResource::collection(
             AgreementTemplate::query()->whereCompany()->orderBy('name')->get()
         );
+    }
+
+    /**
+     * Add the starter templates that ship with the app to this company. One it
+     * already has is left as it is.
+     */
+    public function installStarters(Request $request, AgreementTemplateInstaller $installer)
+    {
+        $this->authorize('create', AgreementTemplate::class);
+
+        $added = $installer->install((int) $request->header('company'), (int) $request->user()->id);
+
+        return response()->json(['success' => true, 'added' => $added]);
     }
 
     public function show(AgreementTemplate $agreementTemplate)

@@ -3318,7 +3318,10 @@
     "customer_none": "No agreements for this customer yet.",
     "prepared_by": "Prepared by {company} for {customer}",
     "client_signature": "Client’s signature and date",
-    "company_signature": "{company}’s signature"
+    "company_signature": "{company}’s signature",
+    "add_starter_templates": "Add starter templates",
+    "starters_added": "Starter templates added.",
+    "starters_already": "You already have the starter templates."
   },
   "agreement_mail_subject": "Agreement {number} from {company}",
   "agreement_mail_body": "{company} has sent you the agreement “{title}”. Please read it and let us know whether you accept.",

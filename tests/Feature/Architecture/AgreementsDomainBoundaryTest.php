@@ -31,6 +31,7 @@ test('the agreements domain serves its routes behind the company middleware', fu
         'GET|HEAD api/v1/agreements',
         'GET|HEAD api/v1/agreements/{agreement}',
         'POST api/v1/agreement-templates',
+        'POST api/v1/agreement-templates/install-starters',
         'POST api/v1/agreements',
         'POST api/v1/agreements/delete',
         'POST api/v1/agreements/{agreement}/send',
