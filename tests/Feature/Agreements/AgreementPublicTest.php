@@ -53,7 +53,10 @@ test('sending emails the customer the link, logs it and marks the agreement sent
     $response = postJson("api/v1/agreements/{$agreement->id}/send")->assertOk()->assertJsonPath('data.status', 'SENT');
 
     Mail::assertSent(SendAgreementMail::class, fn ($mail) => $mail->hasTo('client@example.test')
-        && str_contains($mail->data['url'], $agreement->unique_hash));
+        && str_contains($mail->data['url'], $agreement->unique_hash)
+        && str_contains($mail->data['body'], $agreement->title)
+        && str_contains($mail->data['subject'], $agreement->agreement_number)
+        && ! preg_match('/[{:](company|title|number)\b/', $mail->data['body'].$mail->data['subject']));
     expect($agreement->fresh()->sent_at)->not->toBeNull()
         ->and($response->json('data.public_url'))->toContain($agreement->unique_hash);
 });
@@ -72,7 +75,10 @@ test('sending goes to the customer on WhatsApp, not by email, when they can be r
 
     Mail::assertNothingSent();
     Http::assertSent(fn ($request) => str_contains($request->url(), 'gowa.test')
-        && str_contains((string) $request->body(), $agreement->unique_hash));
+        && str_contains((string) $request->body(), $agreement->unique_hash)
+        && str_contains((string) $request->body(), $agreement->title)
+        && ! str_contains((string) $request->body(), '{company}')
+        && ! str_contains((string) $request->body(), ':company'));
 });
 
 test('a customer with only a phone number who cannot be reached on WhatsApp gets a clear refusal', function () {

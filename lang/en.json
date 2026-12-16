@@ -3326,8 +3326,8 @@
     "confirm_send": "Send this agreement to {to}? Once sent it can no longer be edited.",
     "confirm_send_no_address": "This customer has no email address or phone number on file, so the agreement cannot be sent."
   },
-  "agreement_mail_subject": "Agreement {number} from {company}",
-  "agreement_mail_body": "{company} has sent you the agreement “{title}”. Please read it and let us know whether you accept.",
+  "agreement_mail_subject": "Agreement :number from :company",
+  "agreement_mail_body": ":company has sent you the agreement “:title”. Please read it and let us know whether you accept.",
   "agreement_mail_view": "View agreement",
   "agreement_pdf_label": "Agreement",
   "agreement_pdf_signed_by": "Signed by"
