@@ -21,30 +21,22 @@
             }
         })();
     </script>
+    @include('agreements.partials.styles', ['web' => true])
 </head>
 
 {{-- A customer reads and answers an agreement here. Everything typed by people (title, names, the text) is escaped or already sanitized by AgreementRenderer. --}}
 <body class="min-h-screen bg-surface-tertiary bg-glass-gradient font-base theme-{{ $theme }}">
     <main class="relative mx-auto flex min-h-screen max-w-3xl flex-col px-4 py-10 sm:px-6">
-        <p class="mb-6 text-center text-lg font-semibold text-heading">{{ $company->name }}</p>
-
         <article class="rounded-xl border border-line-default bg-surface px-6 py-8 shadow-sm sm:px-10 sm:py-10">
-            <header class="mb-6">
-                <p class="text-sm text-muted">{{ $agreement->agreement_number }}</p>
-                <h1 class="text-2xl font-semibold text-heading break-words">{{ $agreement->title }}</h1>
-                <p class="mt-1 text-sm text-muted">
-                    {{ $t('agreements.statuses.'.$agreement->status) }}
-                    · {{ $agreement->start_date->toDateString() }}@if ($agreement->end_date) – {{ $agreement->end_date->toDateString() }}@endif
-                </p>
-            </header>
-
             @if ($errors->has('agreement'))
                 <div class="mb-6 rounded-lg bg-alert-error-bg px-4 py-3 text-sm text-alert-error-text">
                     {{ $t('errors.'.$errors->first('agreement')) }}
                 </div>
             @endif
 
-            <div class="mb-8 break-words text-body">{!! $body !!}</div>
+            @include('agreements.partials.document', ['logoSrc' => $company->logo, 'web' => true])
+
+            <div class="mb-8"></div>
 
             @if ($agreement->status === 'SIGNED')
                 <div class="rounded-lg bg-alert-success-bg px-4 py-3 text-sm text-alert-success-text">

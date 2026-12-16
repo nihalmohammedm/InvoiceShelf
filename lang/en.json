@@ -200,7 +200,11 @@
       "alignJustify": "Justify",
       "alignCenter": "Center",
       "addLink": "Link",
-      "link_url": "Link address"
+      "link_url": "Link address",
+      "insertTable": "Insert table",
+      "addTableRow": "Add row below",
+      "addTableColumn": "Add column after",
+      "deleteTable": "Delete table"
     },
     "email_preview": "Email preview",
     "pdf_preview": "PDF preview",
@@ -3311,7 +3315,10 @@
     "portal_empty_description": "Agreements sent to you will appear here.",
     "review_and_sign": "Review and sign",
     "not_found": "This agreement could not be found.",
-    "customer_none": "No agreements for this customer yet."
+    "customer_none": "No agreements for this customer yet.",
+    "prepared_by": "Prepared by {company} for {customer}",
+    "client_signature": "Client’s signature and date",
+    "company_signature": "{company}’s signature"
   },
   "agreement_mail_subject": "Agreement {number} from {company}",
   "agreement_mail_body": "{company} has sent you the agreement “{title}”. Please read it and let us know whether you accept.",

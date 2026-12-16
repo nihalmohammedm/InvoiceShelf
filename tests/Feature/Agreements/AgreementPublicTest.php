@@ -264,3 +264,26 @@ test('with a portal host the link points there, the host serves the page, and th
         ->assertStatus(301)
         ->assertRedirect('https://clients.example.test/'.publicUrl($agreement));
 });
+
+test('the page and the pdf use the document layout: header, the text with its table, and signature lines', function () {
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+    $template = App\Domains\Agreements\Models\AgreementTemplate::where('name', 'Full Work Template')->firstOrFail();
+    $agreement = sentAgreement($this->customer, ['body' => $template->body, 'title' => 'Grocery app', 'value' => 650000]);
+
+    get(publicUrl($agreement))
+        ->assertOk()
+        ->assertSee('class="agr-title"', false)
+        ->assertSee('Client Co')
+        ->assertSee('Prepared by')
+        ->assertSee('Milestone 1')
+        ->assertSee('<table>', false)
+        ->assertSee('<blockquote>', false)
+        ->assertSee("Client’s signature and date", false)
+        ->assertDontSee('{COMPANY_NAME}', false);
+
+    expect(get(publicUrl($agreement, 'pdf'))->assertOk()->headers->get('content-type'))->toContain('pdf');
+
+    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1]);
+
+    get(publicUrl($agreement))->assertSee('class="signed"', false)->assertSee('Jane Doe');
+});

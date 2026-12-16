@@ -18,7 +18,17 @@ class AgreementTemplateInstaller
      * @var array<string, string>
      */
     public const STARTERS = [
-        'Design services agreement' => 'design-services.html',
+        'Full Work Template' => 'full-work.html',
+    ];
+
+    /**
+     * Names a starter template went by before, so a company that installed it
+     * under the old name gets its copy renamed rather than a second one.
+     *
+     * @var array<string, string>
+     */
+    private const RENAMED = [
+        'Design services agreement' => 'Full Work Template',
     ];
 
     /**
@@ -27,6 +37,14 @@ class AgreementTemplateInstaller
     public function install(int $companyId, ?int $creatorId = null): int
     {
         $added = 0;
+
+        foreach (self::RENAMED as $old => $new) {
+            $hasNew = AgreementTemplate::query()->where('company_id', $companyId)->where('name', $new)->exists();
+
+            if (! $hasNew) {
+                AgreementTemplate::query()->where('company_id', $companyId)->where('name', $old)->update(['name' => $new]);
+            }
+        }
 
         foreach (self::STARTERS as $name => $file) {
             $exists = AgreementTemplate::query()

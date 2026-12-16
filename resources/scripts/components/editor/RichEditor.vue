@@ -73,6 +73,7 @@ import type { Component } from 'vue'
 import { useEditor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table'
 import {
   BoldIcon,
   CodingIcon,
@@ -167,6 +168,12 @@ const editor = useEditor({
       types: ['heading', 'paragraph'],
       alignments: ['left', 'right', 'center', 'justify'],
     }),
+    // Tables are kept as written: without them an editor would drop one from
+    // a document the first time it was opened and saved.
+    Table,
+    TableRow,
+    TableHeader,
+    TableCell,
   ],
   editorProps: {
     attributes: contentAttributes(),
@@ -226,6 +233,10 @@ const editorButtons = ref<EditorButton[]>([
   { name: 'orderedList', icon: markRaw(ListIcon) as Component, mirror: true, isActive: isActive('orderedList'), action: () => editor.value?.chain().focus().toggleOrderedList().run() },
   { name: 'blockquote', icon: markRaw(QuoteIcon) as Component, mirror: true, isActive: isActive('blockquote'), action: () => editor.value?.chain().focus().toggleBlockquote().run() },
   { name: 'codeBlock', icon: markRaw(CodeBlockIcon) as Component, isActive: isActive('codeBlock'), action: () => editor.value?.chain().focus().toggleCodeBlock().run() },
+  { name: 'insertTable', text: 'Tbl', isActive: isActive('table'), action: () => editor.value?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+  { name: 'addTableRow', text: '+Row', action: () => editor.value?.chain().focus().addRowAfter().run() },
+  { name: 'addTableColumn', text: '+Col', action: () => editor.value?.chain().focus().addColumnAfter().run() },
+  { name: 'deleteTable', text: '-Tbl', action: () => editor.value?.chain().focus().deleteTable().run() },
   { name: 'undo', icon: markRaw(UndoIcon) as Component, mirror: true, action: () => editor.value?.chain().focus().undo().run() },
   { name: 'redo', icon: markRaw(RedoIcon) as Component, mirror: true, action: () => editor.value?.chain().focus().redo().run() },
   { name: 'alignLeft', icon: markRaw(Bars3BottomLeftIcon) as Component, isActive: isAligned('left'), action: () => editor.value?.chain().focus().setTextAlign('left').run() },
@@ -308,6 +319,35 @@ onUnmounted(() => {
   blockquote {
     padding-inline-start: 1rem;
     border-inline-start: 2px solid var(--color-line-default);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin: 0.5rem 0;
+  }
+
+  th,
+  td {
+    min-width: 1em;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--color-line-default);
+    vertical-align: top;
+    text-align: start;
+
+    > * {
+      margin: 0;
+    }
+  }
+
+  th {
+    background: var(--color-surface-secondary);
+    font-weight: normal;
+  }
+
+  .selectedCell {
+    background: var(--color-surface-tertiary);
   }
 
   code {

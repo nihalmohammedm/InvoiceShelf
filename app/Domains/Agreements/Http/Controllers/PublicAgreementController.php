@@ -9,6 +9,7 @@ use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Models\Agreement;
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
+use App\Platform\Pdf\Rendering\ImageUtils;
 use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Support\SpaStylesheets;
 use App\Support\SpaTranslations;
@@ -88,12 +89,18 @@ class PublicAgreementController extends Controller
 
         $agreement->loadMissing(['customer', 'company']);
 
-        App::setLocale($this->language($agreement));
+        $locale = $this->language($agreement);
+        App::setLocale($locale);
+
+        // The PDF engine reads the logo from disk; a remote disk gives an address it cannot always reach.
+        $logo = $agreement->company->logo_path;
 
         View::share([
             'agreement' => $agreement,
             'company' => $agreement->company,
             'body' => $this->renderer->render($agreement),
+            'logoSrc' => $logo ? ImageUtils::toBase64Src($logo) : null,
+            't' => fn (string $key, array $replace = []): string => SpaTranslations::get($locale, $key, $replace),
         ]);
 
         return Pdf::loadView('app.pdf.agreement.agreement', PdfMetadata::forDocument(

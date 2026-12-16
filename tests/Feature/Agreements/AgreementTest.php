@@ -321,7 +321,7 @@ test('the starter template installs once per company and survives the sanitizer 
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
 
-    $templates = AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Design services agreement')->get();
+    $templates = AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Full Work Template')->get();
 
     expect($templates)->toHaveCount(1)
         ->and(AgreementTemplate::where('company_id', $this->otherCompanyId)->count())->toBe(0);
@@ -329,6 +329,7 @@ test('the starter template installs once per company and survives the sanitizer 
     $body = $templates->first()->body;
 
     expect($body)->toContain('<h2>Termination Clause</h2>')
+        ->and($body)->toContain('<blockquote>')->toContain('<table>')->toContain('<th>')
         ->and($body)->toContain('{COMPANY_NAME}')->toContain('{CUSTOMER_NAME}')->toContain('{AGREEMENT_VALUE}');
 
     // An agreement written from it fills the placeholders in.
@@ -348,5 +349,17 @@ test('editing a company\'s copy does not change what is installed for others, an
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
 
     expect(AgreementTemplate::where('company_id', $this->companyId)->pluck('name')->sort()->values()->all())
-        ->toBe(['Design services agreement', 'My own wording']);
+        ->toBe(['Full Work Template', 'My own wording']);
+});
+
+test('a copy installed under the old name is renamed, not duplicated', function () {
+    AgreementTemplate::factory()->create(['company_id' => $this->companyId, 'name' => 'Design services agreement', 'body' => '<p>Edited</p>']);
+
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+
+    $named = AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Full Work Template')->get();
+
+    expect($named)->toHaveCount(1)
+        ->and($named->first()->body)->toBe('<p>Edited</p>')
+        ->and(AgreementTemplate::where('name', 'Design services agreement')->count())->toBe(0);
 });
