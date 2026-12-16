@@ -26,7 +26,8 @@
     "source_code": "Source code",
     "grouped_item": "{group}: {item}",
     "projects": "Projects",
-    "time": "Time"
+    "time": "Time",
+    "agreements": "Agreements"
   },
   "general": {
     "add_company": "Add Company",
@@ -2446,6 +2447,9 @@
     "project_has_time_entries": "A project that has logged time cannot be deleted. Mark it completed instead.",
     "time_entry_is_billed": "This time has been billed on an invoice. Remove it from the invoice first.",
     "time_entry_project_completed": "This project is completed. Reopen it to log more time.",
+    "agreement_not_editable": "An agreement can only be changed while it is a draft.",
+    "agreement_cannot_be_deleted": "Only a draft agreement can be deleted.",
+    "agreement_wrong_status": "This agreement is not in a state that allows this.",
     "original_invoice_deleted": "This credit note reverses an invoice that is deleted. Restore the invoice together with it.",
     "payment_attached": "This invoice already has a payment attached to it. Make sure to delete the attached payments first in order to go ahead with the removal.",
     "credit_note_attached": "This invoice has been reversed by a credit note. Select the credit note as well to delete both documents together.",
@@ -2546,7 +2550,11 @@
     "estimate_send_failed": "The estimate could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "payment_send_failed": "The receipt could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
     "invoice_reminder_failed": "The reminder could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
-    "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden."
+    "announcement_from_feed": "Announcements from the InvoiceShelf project can only be hidden.",
+    "agreement_send_no_email": "This customer has no email address to send the agreement to.",
+    "agreement_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, and no email address, so the agreement cannot be sent.",
+    "agreement_send_failed": "The agreement could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
+    "agreement_expired": "This agreement has passed its end date and can no longer be signed."
   },
   "pdf_estimate_label": "Estimate",
   "pdf_estimate_number": "Estimate Number",
@@ -2936,7 +2944,8 @@
     "purchases_report": "Review purchase costs and cash movement for the selected period and supplier. Payables show current balances as of the displayed date.",
     "credit_notes": "Use a credit note to reduce the charges on a customer invoice. A credit note records the adjustment; it does not itself record money returned to the customer.",
     "projects": "Track the work you bill for, hourly, for a fixed fee or on a retainer. Link a project to an invoice to see what has been billed and what is left of its budget.",
-    "time_entries": "Log the hours you work on a project, then add the unbilled time to an invoice. Time that has been billed is locked until it is removed from its invoice."
+    "time_entries": "Log the hours you work on a project, then add the unbilled time to an invoice. Time that has been billed is locked until it is removed from its invoice.",
+    "agreements": "Write service agreements for your customers from reusable templates. Draft one, review it, and keep a record of who agreed and when."
   },
   "view_switcher": {
     "view": "View",
@@ -3134,6 +3143,18 @@
         "description": "A payment reminder is sent to a customer on WhatsApp.",
         "title": "Reminder sent for invoice {number}",
         "body": "{customer} was reminded about invoice {number}. {amount} is still open."
+      },
+      "agreement_signed": {
+        "label": "Agreement signed",
+        "description": "A customer signs an agreement.",
+        "title": "Agreement {number} signed",
+        "body": "{customer} signed agreement {number}."
+      },
+      "agreement_declined": {
+        "label": "Agreement declined",
+        "description": "A customer declines an agreement.",
+        "title": "Agreement {number} declined",
+        "body": "{customer} declined agreement {number}."
       }
     }
   },
@@ -3219,5 +3240,78 @@
       "ends_at": "Show until"
     },
     "add_button": "Add"
-  }
+  },
+  "agreements": {
+    "title": "Agreements",
+    "agreement": "Agreement | Agreements",
+    "number": "Number",
+    "title_field": "Title",
+    "customer": "Customer",
+    "project": "Project",
+    "status": "Status",
+    "start_date": "Start date",
+    "end_date": "End date",
+    "value": "Value",
+    "value_help": "Optional. The contract value, shown on the agreement; it does not create an invoice.",
+    "template": "Template",
+    "template_help": "Choosing a template copies its text below, where you can still change it.",
+    "no_template": "No template",
+    "body": "Agreement text",
+    "placeholders_help": "These placeholders are filled in when the agreement is shown:",
+    "templates": "Templates",
+    "template_name": "Template name",
+    "add_template": "Add template",
+    "no_templates": "No templates yet.",
+    "template_saved": "Template saved.",
+    "template_deleted": "Template deleted.",
+    "confirm_delete_template": "This template will be deleted. Agreements already written from it are not changed.",
+    "add_agreement": "Add agreement",
+    "add_new_agreement": "Add a new agreement",
+    "new_agreement": "New agreement",
+    "edit_agreement": "Edit agreement",
+    "save_agreement": "Save agreement",
+    "update_agreement": "Update agreement",
+    "no_agreements": "No agreements yet",
+    "empty_description": "Write a service agreement for a customer, starting from a template.",
+    "no_matching_agreements": "No agreements match.",
+    "confirm_delete": "This agreement will be deleted. Only drafts can be deleted. | These agreements will be deleted. Only drafts can be deleted.",
+    "confirm_terminate": "This ends the agreement early. It cannot be undone.",
+    "terminate": "Terminate",
+    "signed_by": "Signed by",
+    "signed_text_locked": "This is the text the customer signed. It can no longer be changed.",
+    "fix_errors": "Please fix the highlighted fields before saving.",
+    "created_message": "Agreement created.",
+    "updated_message": "Agreement updated.",
+    "deleted_message": "Agreement deleted.",
+    "terminated_message": "Agreement terminated.",
+    "statuses": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "VIEWED": "Viewed",
+      "SIGNED": "Signed",
+      "DECLINED": "Declined",
+      "EXPIRED": "Expired",
+      "TERMINATED": "Terminated"
+    },
+    "send": "Send",
+    "sent_message": "Agreement sent.",
+    "copy_link": "Copy customer link",
+    "link_copied": "Link copied.",
+    "download_pdf": "Download PDF",
+    "public_name": "Type your full name to sign",
+    "public_consent": "I have read this agreement and I agree to it.",
+    "public_consent_required": "Please tick the box to agree.",
+    "public_not_certified": "Typing your name records your agreement with the time and your internet address. It is not a certified electronic signature.",
+    "public_sign": "Sign agreement",
+    "public_decline": "Decline",
+    "public_download": "Download PDF",
+    "public_signed": "Signed by {name} on {date}.",
+    "public_declined": "This agreement was declined.",
+    "public_closed": "This agreement can no longer be signed."
+  },
+  "agreement_mail_subject": "Agreement {number} from {company}",
+  "agreement_mail_body": "{company} has sent you the agreement “{title}”. Please read it and let us know whether you accept.",
+  "agreement_mail_view": "View agreement",
+  "agreement_pdf_label": "Agreement",
+  "agreement_pdf_signed_by": "Signed by"
 }

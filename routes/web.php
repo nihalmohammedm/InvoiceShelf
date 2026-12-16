@@ -28,6 +28,7 @@ Route::middleware('pdf-auth')->group(function () {
 
 Route::prefix('/customer')->group(function () {
     require app_path('Domains/Sales/routes/public.php');
+    require app_path('Domains/Agreements/routes/public.php');
     require app_path('Domains/Receivables/routes/public.php');
 });
 

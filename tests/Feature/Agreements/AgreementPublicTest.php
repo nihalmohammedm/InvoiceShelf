@@ -1,0 +1,264 @@
+<?php
+
+use App\Domains\Accounts\Models\User;
+use App\Domains\Agreements\Application\AgreementDelivery;
+use App\Domains\Agreements\Events\AgreementAnswered;
+use App\Domains\Agreements\Mail\SendAgreementMail;
+use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Contacts\Models\Customer;
+use App\Domains\Accounts\Models\CompanySetting;
+use App\Platform\Mail\Models\EmailLog;
+use App\Platform\Notifications\AppNotification;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+use Laravel\Sanctum\Sanctum;
+use Silber\Bouncer\BouncerFacade;
+
+use function Pest\Laravel\get;
+use function Pest\Laravel\post;
+use function Pest\Laravel\postJson;
+
+beforeEach(function () {
+    Artisan::call('db:seed', ['--class' => 'DatabaseSeeder', '--force' => true]);
+    Artisan::call('db:seed', ['--class' => 'DemoSeeder', '--force' => true]);
+
+    $this->user = User::find(1);
+    $this->companyId = $this->user->companies()->first()->id;
+    $this->customer = Customer::factory()->create(['email' => 'client@example.test', 'name' => 'Client Co']);
+    $this->withHeaders(['company' => $this->companyId]);
+});
+
+function sentAgreement(Customer $customer, array $overrides = []): Agreement
+{
+    return Agreement::factory()->create(array_merge([
+        'customer_id' => $customer->id,
+        'status' => Agreement::STATUS_SENT,
+        'body' => '<p>Work for {CUSTOMER_NAME}</p>',
+    ], $overrides));
+}
+
+function publicUrl(Agreement $agreement, string $page = 'view'): string
+{
+    return "customer/agreements/{$page}/{$agreement->unique_hash}";
+}
+
+test('sending emails the customer the link, logs it and marks the agreement sent', function () {
+    Mail::fake();
+    Sanctum::actingAs($this->user, ['*']);
+    $agreement = Agreement::factory()->create(['customer_id' => $this->customer->id]);
+
+    $response = postJson("api/v1/agreements/{$agreement->id}/send")->assertOk()->assertJsonPath('data.status', 'SENT');
+
+    Mail::assertSent(SendAgreementMail::class, fn ($mail) => $mail->hasTo('client@example.test')
+        && str_contains($mail->data['url'], $agreement->unique_hash));
+    expect($agreement->fresh()->sent_at)->not->toBeNull()
+        ->and($response->json('data.public_url'))->toContain($agreement->unique_hash);
+});
+
+test('sending goes to the customer on WhatsApp, not by email, when they can be reached there', function () {
+    Mail::fake();
+    Http::fake(['gowa.test/*' => Http::response(['code' => 'SUCCESS'])]);
+    config(['services.gowa.url' => 'http://gowa.test']);
+    CompanySetting::setSettings(['whatsapp_enabled' => 'YES', 'whatsapp_default_country_code' => '91'], $this->companyId);
+
+    $this->customer->update(['phone' => '9876543210']);
+    $agreement = Agreement::factory()->create(['customer_id' => $this->customer->id]);
+
+    postJson("api/v1/agreements/{$agreement->id}/send")->assertOk()->assertJsonPath('data.status', 'SENT');
+
+    Mail::assertNothingSent();
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'gowa.test')
+        && str_contains((string) $request->body(), $agreement->unique_hash));
+});
+
+test('a customer with only a phone number who cannot be reached on WhatsApp gets a clear refusal', function () {
+    Mail::fake();
+
+    $customer = Customer::factory()->create(['email' => null, 'phone' => '9876543210']);
+    $agreement = Agreement::factory()->create(['customer_id' => $customer->id]);
+
+    postJson("api/v1/agreements/{$agreement->id}/send")->assertJsonValidationErrors('to');
+
+    expect($agreement->fresh()->status)->toBe(Agreement::STATUS_DRAFT);
+    Mail::assertNothingSent();
+});
+
+test('the send can go to another address with its own message', function () {
+    Mail::fake();
+    Sanctum::actingAs($this->user, ['*']);
+    $agreement = Agreement::factory()->create(['customer_id' => $this->customer->id]);
+
+    postJson("api/v1/agreements/{$agreement->id}/send", ['to' => 'legal@example.test', 'subject' => 'Please sign', 'body' => 'Hello'])->assertOk();
+
+    Mail::assertSent(SendAgreementMail::class, fn ($mail) => $mail->hasTo('legal@example.test') && $mail->data['subject'] === 'Please sign');
+    postJson("api/v1/agreements/{$agreement->id}/send", ['to' => 'not-an-address'])->assertJsonValidationErrors('to');
+});
+
+test('a customer with no address, or an agreement already sent, sends nothing', function () {
+    Mail::fake();
+    Sanctum::actingAs($this->user, ['*']);
+    $noEmail = Customer::factory()->create(['email' => null]);
+    $draft = Agreement::factory()->create(['customer_id' => $noEmail->id]);
+
+    postJson("api/v1/agreements/{$draft->id}/send")->assertJsonValidationErrors('to');
+    expect($draft->fresh()->status)->toBe(Agreement::STATUS_DRAFT);
+
+    postJson('api/v1/agreements/'.sentAgreement($this->customer)->id.'/send')->assertJsonValidationErrors('id');
+
+    Mail::assertNothingSent();
+});
+
+test('sending needs the send ability', function () {
+    Mail::fake();
+    $member = User::factory()->create(['role' => 'user']);
+    $member->companies()->attach($this->companyId);
+    BouncerFacade::scope()->to($this->companyId);
+    BouncerFacade::allow($member)->to(['view-agreement', 'edit-agreement'], Agreement::class);
+    BouncerFacade::refresh();
+    Sanctum::actingAs($member, ['*']);
+    $agreement = Agreement::factory()->create(['customer_id' => $this->customer->id]);
+
+    postJson("api/v1/agreements/{$agreement->id}/send")->assertForbidden();
+    Mail::assertNothingSent();
+});
+
+test('a draft has no public page, and a draft agreement shows no public link', function () {
+    Sanctum::actingAs($this->user, ['*']);
+    $draft = Agreement::factory()->create(['customer_id' => $this->customer->id]);
+
+    get(publicUrl($draft))->assertNotFound();
+    get(publicUrl($draft, 'pdf'))->assertNotFound();
+    post(publicUrl($draft, 'sign'), ['signed_name' => 'X Y', 'consent' => 1])->assertNotFound();
+
+    $this->getJson("api/v1/agreements/{$draft->id}")->assertJsonMissingPath('data.public_url');
+});
+
+test('opening the page marks it viewed and shows the filled-in text, escaped', function () {
+    $customer = Customer::factory()->create(['name' => 'Acme <b>Bold</b> & Co']);
+    $agreement = sentAgreement($customer, ['title' => 'Retainer <script>x</script>']);
+
+    get(publicUrl($agreement))
+        ->assertOk()
+        ->assertSee('Acme')
+        ->assertDontSee('<script>x</script>', false)
+        ->assertDontSee('{CUSTOMER_NAME}', false)
+        ->assertHeader('X-Frame-Options', 'DENY');
+
+    expect($agreement->fresh()->status)->toBe(Agreement::STATUS_VIEWED)
+        ->and($agreement->fresh()->viewed_at)->not->toBeNull();
+});
+
+test('an unknown link is a 404', function () {
+    get('customer/agreements/view/not-a-real-hash')->assertNotFound();
+});
+
+test('the customer signs with a typed name and the text is kept', function () {
+    Event::fake([AgreementAnswered::class]);
+    $agreement = sentAgreement($this->customer);
+
+    post(publicUrl($agreement, 'sign'), ['signed_name' => '  Jane Doe ', 'consent' => 1], ['REMOTE_ADDR' => '203.0.113.7'])
+        ->assertRedirect(route('agreement.public', ['agreement' => $agreement->unique_hash]));
+
+    $signed = $agreement->fresh();
+
+    expect($signed->status)->toBe(Agreement::STATUS_SIGNED)
+        ->and($signed->signed_name)->toBe('Jane Doe')
+        ->and($signed->signed_at)->not->toBeNull()
+        ->and($signed->signed_body)->toContain('Client Co');
+
+    Event::assertDispatched(AgreementAnswered::class, fn ($e) => $e->agreementId === $agreement->id && $e->status === 'SIGNED');
+
+    get(publicUrl($agreement))->assertOk()->assertSee('Jane Doe')->assertDontSee('Sign agreement');
+});
+
+test('signing needs a name and the consent box', function (array $input, string $field) {
+    $agreement = sentAgreement($this->customer);
+
+    post(publicUrl($agreement, 'sign'), $input)->assertSessionHasErrors($field);
+
+    expect($agreement->fresh()->status)->toBe(Agreement::STATUS_SENT);
+})->with([
+    'no name' => [['signed_name' => '', 'consent' => 1], 'signed_name'],
+    'one letter' => [['signed_name' => 'J', 'consent' => 1], 'signed_name'],
+    'no consent' => [['signed_name' => 'Jane Doe'], 'consent'],
+]);
+
+test('a signed agreement cannot be signed or declined again', function () {
+    $agreement = sentAgreement($this->customer, ['status' => Agreement::STATUS_SIGNED, 'signed_name' => 'First', 'signed_body' => '<p>kept</p>']);
+
+    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Second Person', 'consent' => 1])->assertSessionHasErrors('agreement');
+    post(publicUrl($agreement, 'decline'))->assertSessionHasErrors('agreement');
+
+    expect($agreement->fresh()->signed_name)->toBe('First')
+        ->and($agreement->fresh()->status)->toBe(Agreement::STATUS_SIGNED);
+});
+
+test('an agreement past its end date cannot be signed even before the sweep runs', function () {
+    $agreement = sentAgreement($this->customer, ['end_date' => now()->subDay()->toDateString()]);
+
+    get(publicUrl($agreement))->assertOk()->assertDontSee('Sign agreement');
+    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1])->assertSessionHasErrors('agreement');
+
+    expect($agreement->fresh()->status)->not->toBe(Agreement::STATUS_SIGNED);
+});
+
+test('the customer can decline', function () {
+    Event::fake([AgreementAnswered::class]);
+    $agreement = sentAgreement($this->customer);
+
+    post(publicUrl($agreement, 'decline'))->assertRedirect();
+
+    expect($agreement->fresh()->status)->toBe(Agreement::STATUS_DECLINED);
+    Event::assertDispatched(AgreementAnswered::class, fn ($e) => $e->status === 'DECLINED');
+});
+
+test('the pdf is served for a sent agreement', function () {
+    $agreement = sentAgreement($this->customer);
+
+    $response = get(publicUrl($agreement, 'pdf'))->assertOk();
+
+    expect($response->headers->get('content-type'))->toContain('pdf');
+});
+
+test('staff are told when a customer signs or declines', function () {
+    Notification::fake();
+    $signed = sentAgreement($this->customer);
+    $declined = sentAgreement($this->customer);
+
+    post(publicUrl($signed, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1]);
+    post(publicUrl($declined, 'decline'));
+
+    $notices = fn (string $type) => Notification::sent($this->user, AppNotification::class)
+        ->filter(fn ($notification) => $notification->message->type === $type);
+
+    expect($notices('agreement_signed'))->toHaveCount(1)
+        ->and($notices('agreement_signed')->first()->message->params)->toBe(['customer' => 'Client Co', 'number' => $signed->agreement_number])
+        ->and($notices('agreement_declined'))->toHaveCount(1);
+});
+
+test('building the mail writes it to the email log', function () {
+    $agreement = Agreement::factory()->create(['customer_id' => $this->customer->id]);
+
+    (new SendAgreementMail([
+        'from' => 'from@example.test', 'to' => 'client@example.test', 'subject' => 'Subject', 'body' => 'Body',
+        'url' => 'https://example.test/x', 'company_name' => 'Acme', 'logo' => null,
+    ], $agreement->id))->build();
+
+    expect(EmailLog::where('mailable_id', $agreement->id)->where('subject', 'Subject')->exists())->toBeTrue();
+});
+
+test('with a portal host the link points there, the host serves the page, and the app host hands customers over', function () {
+    config(['invoiceshelf.customer_portal.url' => 'https://clients.example.test']);
+    $agreement = sentAgreement($this->customer);
+
+    expect(AgreementDelivery::publicUrl($agreement))->toStartWith('https://clients.example.test/customer/agreements/view/');
+
+    get('https://clients.example.test/'.publicUrl($agreement))->assertOk();
+    get('https://clients.example.test/'.publicUrl($agreement, 'pdf'))->assertOk();
+    get('https://app.example.test/'.publicUrl($agreement))
+        ->assertStatus(301)
+        ->assertRedirect('https://clients.example.test/'.publicUrl($agreement));
+});

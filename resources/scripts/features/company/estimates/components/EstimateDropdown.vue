@@ -136,8 +136,8 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useEstimateStore } from '../store'
 import { useDialogStore } from '../../../../stores/dialog.store'
-import { useModalStore } from '../../../../stores/modal.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
+import { sendDirect } from '@/scripts/utils/send-direct'
 import { absoluteDocumentUrl } from '@/scripts/utils/documents'
 import type { Estimate } from '../../../../types/domain/estimate'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
@@ -172,7 +172,6 @@ const extensionContext = entityContext('estimate', 'list', () => props.row, () =
 
 const estimateStore = useEstimateStore()
 const dialogStore = useDialogStore()
-const modalStore = useModalStore()
 const notificationStore = useNotificationStore()
 const { t } = useI18n()
 const route = useRoute()
@@ -250,13 +249,12 @@ function onMarkAsSent(): void {
   })
 }
 
-function sendEstimate(): void {
-  modalStore.openModal({
-    title: t('estimates.send_estimate'),
-    componentName: 'SendEstimateModal',
-    id: props.row.id,
-    data: props.row,
-    variant: 'lg',
+async function sendEstimate(): Promise<void> {
+  await sendDirect({
+    send: () => estimateStore.sendEstimate({ id: props.row.id }),
+    successMessage: 'estimates.estimate_sent_successfully',
+    failureMessage: 'estimates.something_went_wrong',
+    onSent: () => props.table?.refresh(),
   })
 }
 

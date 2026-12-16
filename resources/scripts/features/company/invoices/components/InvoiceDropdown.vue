@@ -134,6 +134,7 @@ import { useInvoiceStore } from '../store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import { useModalStore } from '../../../../stores/modal.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
+import { sendDirect } from '@/scripts/utils/send-direct'
 import { absoluteDocumentUrl } from '@/scripts/utils/documents'
 import {
   handleApiError,
@@ -328,13 +329,12 @@ function onMarkAsSent(): void {
   })
 }
 
-function sendInvoice(): void {
-  modalStore.openModal({
-    title: t('invoices.send_invoice'),
-    componentName: 'SendInvoiceModal',
-    id: props.row.id,
-    data: props.row,
-    variant: 'sm',
+async function sendInvoice(): Promise<void> {
+  await sendDirect({
+    send: () => invoiceStore.sendInvoice({ id: props.row.id }),
+    successMessage: 'invoices.invoice_sent_successfully',
+    failureMessage: 'invoices.something_went_wrong',
+    onSent: () => props.table?.refresh(),
   })
 }
 

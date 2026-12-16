@@ -77,7 +77,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { usePaymentStore } from '../store'
 import { useDialogStore } from '../../../../stores/dialog.store'
-import { useModalStore } from '../../../../stores/modal.store'
+import { sendDirect } from '@/scripts/utils/send-direct'
 import { absoluteDocumentUrl } from '@/scripts/utils/documents'
 import type { Payment } from '../../../../types/domain/payment'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
@@ -110,7 +110,6 @@ const extensionContext = entityContext('payment', 'list', () => props.row, () =>
 
 const paymentStore = usePaymentStore()
 const dialogStore = useDialogStore()
-const modalStore = useModalStore()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -162,14 +161,13 @@ function copyPdfUrl(): void {
   document.body.removeChild(textarea)
 }
 
-function sendPayment(): void {
+async function sendPayment(): Promise<void> {
   const payment = props.row as Payment
-  modalStore.openModal({
-    title: t('payments.send_payment'),
-    componentName: 'SendPaymentModal',
-    id: payment.id,
-    data: payment,
-    variant: 'lg',
+  await sendDirect({
+    send: () => paymentStore.sendEmail({ id: payment.id }),
+    successMessage: 'payments.payment_sent_successfully',
+    failureMessage: 'payments.something_went_wrong',
+    onSent: () => props.table?.refresh(),
   })
 }
 </script>

@@ -13,6 +13,7 @@ export {
   itemService,
   projectService,
   timeEntryService,
+  agreementService,
   companyService,
   userService,
   memberService,

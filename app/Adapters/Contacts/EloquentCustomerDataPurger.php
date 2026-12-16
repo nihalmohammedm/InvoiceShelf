@@ -4,6 +4,9 @@ namespace App\Adapters\Contacts;
 
 use App\Domains\Contacts\Contracts\CustomerDataPurger;
 use App\Domains\Contacts\Models\Customer;
+use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Receivables\Models\PaymentAllocation;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
@@ -38,6 +41,12 @@ class EloquentCustomerDataPurger implements CustomerDataPurger
         Bill::query()->whereIn('invoice_id', $invoiceIds)->update(['invoice_id' => null]);
 
         $customer->expenses->each->delete();
+
+        Agreement::query()->where('customer_id', $customer->id)->delete();
+
+        $projectIds = Project::withTrashed()->where('customer_id', $customer->id)->pluck('id');
+        TimeEntry::query()->whereIn('project_id', $projectIds)->delete();
+        Project::withTrashed()->whereIn('id', $projectIds)->forceDelete();
 
         $customer->recurringInvoices->each(function (Model $recurringInvoice): void {
             $this->clearDocumentData($recurringInvoice);

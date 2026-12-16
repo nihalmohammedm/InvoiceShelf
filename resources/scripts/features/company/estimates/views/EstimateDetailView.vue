@@ -182,7 +182,6 @@
       </RecordListItem>
     </RecordListPane>
 
-    <SendEstimateModal @update="updateSentEstimate" />
   </div>
 </template>
 
@@ -192,14 +191,13 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useEstimateStore } from '../store'
 import EstimateDropdown from '../components/EstimateDropdown.vue'
-import SendEstimateModal from '../components/SendEstimateModal.vue'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import BasePdfPreview from '@/scripts/components/base/BasePdfPreview.vue'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
-import { useModalStore } from '../../../../stores/modal.store'
+import { sendDirect } from '@/scripts/utils/send-direct'
 import type { Estimate } from '../../../../types/domain/estimate'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
@@ -238,7 +236,6 @@ const estimateStore = useEstimateStore()
 const extensionContext = entityContext('estimate', 'detail', () => estimateData.value, () => loadEstimate())
 const userStore = useUserStore()
 const dialogStore = useDialogStore()
-const modalStore = useModalStore()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -469,13 +466,15 @@ function onMarkAsSent(): void {
   })
 }
 
-function onSendEstimate(): void {
-  modalStore.openModal({
-    title: t('estimates.send_estimate'),
-    componentName: 'SendEstimateModal',
-    id: estimateData.value!.id,
-    data: estimateData.value,
-    refreshData: () => loadEstimate(),
+async function onSendEstimate(): Promise<void> {
+  await sendDirect({
+    send: () => estimateStore.sendEstimate({ id: estimateData.value!.id }),
+    successMessage: 'estimates.estimate_sent_successfully',
+    failureMessage: 'estimates.something_went_wrong',
+    onSent: async () => {
+      updateSentEstimate()
+      await loadEstimate()
+    },
   })
 }
 

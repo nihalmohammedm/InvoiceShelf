@@ -10,9 +10,7 @@ import ReceivablesHero from '../components/ReceivablesHero.vue'
 import PayablesCard from '../components/PayablesCard.vue'
 import DashboardChart from '../components/DashboardChart.vue'
 import DashboardTable from '../components/DashboardTable.vue'
-import SendInvoiceModal from '@/scripts/features/company/invoices/components/SendInvoiceModal.vue'
 import CreditNoteModal from '@/scripts/features/company/invoices/components/CreditNoteModal.vue'
-import SendEstimateModal from '@/scripts/features/company/estimates/components/SendEstimateModal.vue'
 
 interface Count {
   key: string
@@ -126,7 +124,5 @@ onMounted(() => {
     </div>
   </BasePage>
 
-  <SendInvoiceModal />
   <CreditNoteModal />
-  <SendEstimateModal />
 </template>

@@ -12,6 +12,8 @@ use App\Domains\Accounts\Models\RolePreset;
 use App\Domains\Accounts\Models\SsoIdentity;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Accounts\Models\UserSetting;
+use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Agreements\Models\AgreementTemplate;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Catalog\Models\Unit;
 use App\Domains\Contacts\Models\Address;
@@ -89,6 +91,8 @@ final class ModelIdentityMap
     {
         return [
             'address' => Address::class,
+            'agreement' => Agreement::class,
+            'agreement_template' => AgreementTemplate::class,
             'company' => Company::class,
             'company_invitation' => CompanyInvitation::class,
             'company_setting' => CompanySetting::class,

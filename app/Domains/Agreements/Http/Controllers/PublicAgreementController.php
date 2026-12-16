@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Domains\Agreements\Http\Controllers;
+
+use App\Domains\Accounts\Models\CompanySetting;
+use App\Domains\Agreements\Application\AgreementRenderer;
+use App\Domains\Agreements\Application\AgreementService;
+use App\Domains\Agreements\Events\AgreementAnswered;
+use App\Domains\Agreements\Models\Agreement;
+use App\Platform\Http\Controller;
+use App\Platform\Pdf\Facades\Pdf;
+use App\Platform\Pdf\Rendering\PdfMetadata;
+use App\Support\SpaStylesheets;
+use App\Support\SpaTranslations;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\View;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * The page a customer opens from the link in the email: read the agreement,
+ * sign or decline it, and keep a PDF. The address carries the agreement's
+ * secret hash and nothing else; a draft has no page at all.
+ */
+class PublicAgreementController extends Controller
+{
+    public function __construct(
+        private readonly AgreementService $agreements,
+        private readonly AgreementRenderer $renderer,
+    ) {}
+
+    public function show(Agreement $agreement): Response
+    {
+        $this->open($agreement);
+
+        $this->agreements->markViewed($agreement);
+
+        return $this->page($agreement->refresh());
+    }
+
+    /**
+     * Click-to-sign: a typed name and a ticked consent box. The name, the
+     * time, the address it came from and the text as it stood are kept.
+     */
+    public function sign(Request $request, Agreement $agreement): RedirectResponse
+    {
+        $this->open($agreement);
+
+        $data = $request->validate([
+            'signed_name' => ['required', 'string', 'min:2', 'max:255'],
+            'consent' => ['accepted'],
+        ]);
+
+        try {
+            $this->agreements->markSigned($agreement, trim($data['signed_name']), $request->ip());
+        } catch (ValidationException $error) {
+            return $this->back($agreement)->withErrors(['agreement' => $error->errors()['id'][0] ?? 'agreement_wrong_status']);
+        }
+
+        AgreementAnswered::dispatch($agreement->id, $agreement->company_id, Agreement::STATUS_SIGNED);
+
+        return $this->back($agreement);
+    }
+
+    public function decline(Agreement $agreement): RedirectResponse
+    {
+        $this->open($agreement);
+
+        try {
+            $this->agreements->markDeclined($agreement);
+        } catch (ValidationException $error) {
+            return $this->back($agreement)->withErrors(['agreement' => $error->errors()['id'][0] ?? 'agreement_wrong_status']);
+        }
+
+        AgreementAnswered::dispatch($agreement->id, $agreement->company_id, Agreement::STATUS_DECLINED);
+
+        return $this->back($agreement);
+    }
+
+    /**
+     * The agreement as a PDF: the signed text once signed, with who signed it.
+     */
+    public function pdf(Agreement $agreement)
+    {
+        $this->open($agreement);
+
+        $agreement->loadMissing(['customer', 'company']);
+
+        App::setLocale($this->language($agreement));
+
+        View::share([
+            'agreement' => $agreement,
+            'company' => $agreement->company,
+            'body' => $this->renderer->render($agreement),
+        ]);
+
+        return Pdf::loadView('app.pdf.agreement.agreement', PdfMetadata::forDocument(
+            __('agreement_pdf_label'),
+            $agreement->agreement_number,
+            $agreement->company,
+        ))->stream($agreement->agreement_number.'.pdf');
+    }
+
+    /**
+     * A draft has not gone to anyone, so it has no public page.
+     */
+    private function open(Agreement $agreement): void
+    {
+        abort_if($agreement->status === Agreement::STATUS_DRAFT, 404);
+    }
+
+    private function back(Agreement $agreement): RedirectResponse
+    {
+        return redirect()->route('agreement.public', ['agreement' => $agreement->unique_hash]);
+    }
+
+    private function language(Agreement $agreement): string
+    {
+        return (string) (CompanySetting::getSetting('language', $agreement->company_id) ?: config('app.locale'));
+    }
+
+    private function page(Agreement $agreement): Response
+    {
+        $agreement->loadMissing(['customer', 'company']);
+
+        $locale = $this->language($agreement);
+        App::setLocale($locale);
+
+        $answerable = in_array($agreement->status, [Agreement::STATUS_SENT, Agreement::STATUS_VIEWED], true)
+            && ($agreement->end_date === null || ! $agreement->end_date->lt(today()));
+
+        return response()
+            ->view('agreements.public', [
+                'agreement' => $agreement,
+                'company' => $agreement->company,
+                'body' => $this->renderer->render($agreement),
+                'answerable' => $answerable,
+                'stylesheets' => SpaStylesheets::urls(),
+                'theme' => get_company_setting('customer_portal_theme', $agreement->company_id) ?: 'invoiceshelf',
+                'locale' => $locale,
+                't' => fn (string $key, array $replace = []): string => SpaTranslations::get($locale, $key, $replace),
+            ])
+            ->header('X-Frame-Options', 'DENY')
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+}

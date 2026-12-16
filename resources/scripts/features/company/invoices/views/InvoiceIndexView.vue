@@ -495,7 +495,6 @@
     </template>
   </BasePage>
 
-  <SendInvoiceModal />
   <CreditNoteModal />
 </template>
 
@@ -509,7 +508,6 @@ import { debouncedWatch } from '@vueuse/core'
 import { useInvoiceStore } from '../store'
 import { useRecurringInvoiceStore } from '../../recurring-invoices/store'
 import InvoiceDropdown from '../components/InvoiceDropdown.vue'
-import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
 import CompanyCurrencyEquivalent from '../components/CompanyCurrencyEquivalent.vue'
 import RecurringInvoiceDropdown from '../../recurring-invoices/components/RecurringInvoiceDropdown.vue'

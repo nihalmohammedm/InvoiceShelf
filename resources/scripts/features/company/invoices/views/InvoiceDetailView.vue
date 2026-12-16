@@ -301,7 +301,6 @@
       </RecordListItem>
     </RecordListPane>
 
-    <SendInvoiceModal />
     <CreditNoteModal />
   </div>
 </template>
@@ -315,7 +314,6 @@ import InvoiceDropdown from '../components/InvoiceDropdown.vue'
 import InvoiceLinkedCosts from '../components/InvoiceLinkedCosts.vue'
 import InvoiceLinkCostModal from '../components/InvoiceLinkCostModal.vue'
 import InvoiceRemindersCard from '../components/InvoiceRemindersCard.vue'
-import SendInvoiceModal from '../components/SendInvoiceModal.vue'
 import CreditNoteModal from '../components/CreditNoteModal.vue'
 import CompanyCurrencyEquivalent from '../components/CompanyCurrencyEquivalent.vue'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
@@ -324,7 +322,7 @@ import BasePdfPreview from '@/scripts/components/base/BasePdfPreview.vue'
 import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
-import { useModalStore } from '../../../../stores/modal.store'
+import { sendDirect } from '@/scripts/utils/send-direct'
 import type { Invoice, InvoicePaymentAllocation, LinkedCost } from '../../../../types/domain/invoice'
 import { invoiceService } from '../../../../api/services/invoice.service'
 import { scrollBehavior } from '@/scripts/utils/motion'
@@ -361,7 +359,6 @@ const ABILITIES = {
 const invoiceStore = useInvoiceStore()
 const userStore = useUserStore()
 const dialogStore = useDialogStore()
-const modalStore = useModalStore()
 const { t } = useI18n()
 const route = useRoute()
 
@@ -516,13 +513,12 @@ async function unlinkCost(cost: LinkedCost): Promise<void> {
   await loadInvoice()
 }
 
-function onSendInvoice(): void {
-  modalStore.openModal({
-    title: t('invoices.send_invoice'),
-    componentName: 'SendInvoiceModal',
-    id: invoiceData.value!.id,
-    data: invoiceData.value,
-    refreshData: () => loadInvoice(),
+async function onSendInvoice(): Promise<void> {
+  await sendDirect({
+    send: () => invoiceStore.sendInvoice({ id: invoiceData.value!.id }),
+    successMessage: 'invoices.invoice_sent_successfully',
+    failureMessage: 'invoices.something_went_wrong',
+    onSent: () => loadInvoice(),
   })
 }
 

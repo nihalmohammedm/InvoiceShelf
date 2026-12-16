@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
@@ -429,6 +430,53 @@ return [
             'model' => TimeEntry::class,
             'depends_on' => [
                 'view-time-entry',
+            ],
+        ],
+
+        // Agreement
+        [
+            'name' => 'view agreement',
+            'ability' => 'view-agreement',
+            'presets' => ['manager', 'read-only'],
+            'model' => Agreement::class,
+            'depends_on' => [
+                'view-customer',
+            ],
+        ],
+        [
+            'name' => 'create agreement',
+            'ability' => 'create-agreement',
+            'presets' => ['manager'],
+            'model' => Agreement::class,
+            'depends_on' => [
+                'view-agreement',
+            ],
+        ],
+        [
+            'name' => 'edit agreement',
+            'ability' => 'edit-agreement',
+            'presets' => ['manager'],
+            'model' => Agreement::class,
+            'depends_on' => [
+                'view-agreement',
+            ],
+        ],
+        [
+            'name' => 'delete agreement',
+            'ability' => 'delete-agreement',
+            'presets' => ['manager'],
+            'model' => Agreement::class,
+            'depends_on' => [
+                'view-agreement',
+            ],
+        ],
+        [
+            'name' => 'send agreement',
+            'ability' => 'send-agreement',
+            'presets' => ['manager'],
+            'model' => Agreement::class,
+            'depends_on' => [
+                'view-agreement',
             ],
         ],
 

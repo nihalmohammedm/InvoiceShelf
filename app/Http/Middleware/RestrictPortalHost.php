@@ -31,7 +31,7 @@ class RestrictPortalHost
         '#^api/v1/app/version$#',
         '#^[^/]+/customer(/.*)?$#',
         '#^api/v1/[^/]+/customer(/.*)?$#',
-        '#^customer/(invoices|estimates|payments)/.+$#',
+        '#^customer/(invoices|estimates|payments|agreements)/.+$#',
         '#^(invoices|estimates|payments)/pdf/[^/]+$#',
         '#^modules/(scripts|styles)/[^/]+$#',
     ];
@@ -42,7 +42,7 @@ class RestrictPortalHost
      */
     private const CUSTOMER_PAGES = [
         '#^[^/]+/customer(/.*)?$#',
-        '#^customer/(invoices|estimates|payments)/view/.+$#',
+        '#^customer/(invoices|estimates|payments|agreements)/view/.+$#',
     ];
 
     public function handle(Request $request, Closure $next): Response

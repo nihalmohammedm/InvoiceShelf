@@ -7,6 +7,8 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanyInvitation;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Agreements\Events\AgreementAnswered;
+use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Purchases\Events\BillBecameOverdue;
 use App\Domains\Purchases\Events\BillDueSoon;
 use App\Domains\Purchases\Events\RecurringCostFailed;
@@ -57,6 +59,7 @@ class NotifyStaff
         RecurringCostGenerated::class => 'recurringCostGenerated',
         RecurringCostFailed::class => 'recurringCostFailed',
         EstimateAnswered::class => 'estimateAnswered',
+        AgreementAnswered::class => 'agreementAnswered',
         PaymentRecorded::class => 'paymentRecorded',
         InvoicePaid::class => 'invoicePaid',
         InvoiceBecameOverdue::class => 'invoiceBecameOverdue',
@@ -237,6 +240,23 @@ class NotifyStaff
             subject: $estimate,
             params: ['customer' => (string) $estimate->customer?->name, 'number' => (string) $estimate->estimate_number],
             url: "/admin/estimates/{$estimate->id}/view",
+        ));
+    }
+
+    public function agreementAnswered(AgreementAnswered $event): void
+    {
+        $agreement = Agreement::query()->with('customer')->find($event->agreementId);
+
+        if ($agreement === null) {
+            return;
+        }
+
+        $this->center->send(new NotificationMessage(
+            type: $event->status === Agreement::STATUS_SIGNED ? 'agreement_signed' : 'agreement_declined',
+            companyId: $event->companyId,
+            subject: $agreement,
+            params: ['customer' => (string) $agreement->customer?->name, 'number' => (string) $agreement->agreement_number],
+            url: "/admin/agreements/{$agreement->id}/view",
         ));
     }
 

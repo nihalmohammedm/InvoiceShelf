@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Metadata\Models\CustomField;
@@ -526,6 +527,18 @@ return [
             'owner_only' => false,
             'ability' => 'view-time-entry',
             'model' => TimeEntry::class,
+        ],
+        [
+            'title' => 'navigation.agreements',
+            'group' => 'main',
+            'group_label' => '',
+            'priority' => 37,
+            'link' => '/admin/agreements',
+            'icon' => 'DocumentTextIcon',
+            'name' => 'Agreements',
+            'owner_only' => false,
+            'ability' => 'view-agreement',
+            'model' => Agreement::class,
         ],
         [
             'title' => 'navigation.estimates',

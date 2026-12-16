@@ -20,6 +20,13 @@ export const ABILITIES = {
   EDIT_PROJECT: 'edit-project',
   VIEW_PROJECT: 'view-project',
 
+  // Agreements
+  CREATE_AGREEMENT: 'create-agreement',
+  DELETE_AGREEMENT: 'delete-agreement',
+  EDIT_AGREEMENT: 'edit-agreement',
+  VIEW_AGREEMENT: 'view-agreement',
+  SEND_AGREEMENT: 'send-agreement',
+
   // Time entries
   CREATE_TIME_ENTRY: 'create-time-entry',
   DELETE_TIME_ENTRY: 'delete-time-entry',

@@ -4,6 +4,7 @@ namespace App\Platform\Notifications;
 
 use App\Domains\Accounts\Events\CompanyAccessRevoked;
 use App\Domains\Accounts\Events\UserAccessRevoked;
+use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Receivables\Models\Payment;
 use App\Domains\Sales\Models\Estimate;
@@ -55,6 +56,8 @@ class NotificationsServiceProvider extends ServiceProvider
             new NotificationType('estimate_viewed', NotificationType::GROUP_SALES, 'view-estimate', Estimate::class),
             new NotificationType('estimate_accepted', NotificationType::GROUP_SALES, 'view-estimate', Estimate::class, mail: true),
             new NotificationType('estimate_rejected', NotificationType::GROUP_SALES, 'view-estimate', Estimate::class, mail: true),
+            new NotificationType('agreement_signed', NotificationType::GROUP_SALES, 'view-agreement', Agreement::class, mail: true),
+            new NotificationType('agreement_declined', NotificationType::GROUP_SALES, 'view-agreement', Agreement::class, mail: true),
             new NotificationType('payment_received', NotificationType::GROUP_SALES, 'view-payment', Payment::class),
             new NotificationType('invoice_paid', NotificationType::GROUP_SALES, 'view-invoice', Invoice::class),
             new NotificationType('invoice_overdue', NotificationType::GROUP_SALES, 'view-invoice', Invoice::class),

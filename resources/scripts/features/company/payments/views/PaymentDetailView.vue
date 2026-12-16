@@ -125,7 +125,6 @@
       </RecordListItem>
     </RecordListPane>
 
-    <SendPaymentModal />
   </div>
 </template>
 
@@ -135,11 +134,10 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { usePaymentStore } from '../store'
 import PaymentDropdown from '../components/PaymentDropdown.vue'
-import SendPaymentModal from '../components/SendPaymentModal.vue'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import { useUserStore } from '../../../../stores/user.store'
-import { useModalStore } from '../../../../stores/modal.store'
+import { sendDirect } from '@/scripts/utils/send-direct'
 import type { Payment, PaymentAllocation } from '../../../../types/domain/payment'
 import type { Invoice } from '../../../../types/domain/invoice'
 import { scrollBehavior } from '@/scripts/utils/motion'
@@ -172,7 +170,6 @@ const paymentStore = usePaymentStore()
 /** Module actions and panels on this page; see registerEntityAction / registerEntityPanel. */
 const extensionContext = entityContext('payment', 'detail', () => paymentData.value, () => loadPayment())
 const userStore = useUserStore()
-const modalStore = useModalStore()
 const { t } = useI18n()
 const route = useRoute()
 
@@ -373,14 +370,12 @@ function sortData(): void {
   onSearch()
 }
 
-function onPaymentSend(): void {
-  modalStore.openModal({
-    title: t('payments.send_payment'),
-    componentName: 'SendPaymentModal',
-    id: (paymentData.value as Payment).id,
-    data: paymentData.value,
-    variant: 'lg',
-    refreshData: () => loadPayment(),
+async function onPaymentSend(): Promise<void> {
+  await sendDirect({
+    send: () => paymentStore.sendEmail({ id: (paymentData.value as Payment).id }),
+    successMessage: 'payments.payment_sent_successfully',
+    failureMessage: 'payments.something_went_wrong',
+    onSent: () => loadPayment(),
   })
 }
 </script>

@@ -3,6 +3,8 @@
 use App\Domains\Accounts\Application\CompanyService;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Agreements\Models\AgreementTemplate;
 use App\Domains\Catalog\Models\Item;
 use App\Domains\Catalog\Models\Unit;
 use App\Domains\Contacts\Models\Customer;
@@ -64,6 +66,8 @@ dataset('company records', [
     'item' => [Item::class],
     'unit' => [Unit::class],
     'project' => [Project::class],
+    'agreement' => [Agreement::class],
+    'agreement template' => [AgreementTemplate::class],
     'time entry' => [TimeEntry::class],
     'expense' => [Expense::class],
     'expense category' => [ExpenseCategory::class],

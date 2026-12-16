@@ -1,0 +1,51 @@
+import type { Currency } from './currency'
+import type { Customer } from './customer'
+
+export type AgreementStatus =
+  | 'DRAFT'
+  | 'SENT'
+  | 'VIEWED'
+  | 'SIGNED'
+  | 'DECLINED'
+  | 'EXPIRED'
+  | 'TERMINATED'
+
+export interface Agreement {
+  id: number
+  agreement_number: string
+  title: string
+  status: AgreementStatus
+  customer_id: number
+  project_id: number | null
+  template_id: number | null
+  start_date: string
+  end_date: string | null
+  /** Optional contract value, in minor units. */
+  value: number | null
+  currency_id: number | null
+  unique_hash: string
+  /** The customer's page; absent while the agreement is a draft. */
+  public_url?: string
+  public_pdf_url?: string
+  sent_at: string | null
+  viewed_at: string | null
+  signed_at: string | null
+  signed_name: string | null
+  declined_at: string | null
+  terminated_at: string | null
+  created_at: string
+  /** The text as written, placeholders included. Only on a single agreement. */
+  body?: string
+  /** What the customer reads; the signed text once signed. Only on a single agreement. */
+  rendered_body?: string
+  customer?: Customer
+  currency?: Currency
+  project?: { id: number; name: string } | null
+}
+
+export interface AgreementTemplate {
+  id: number
+  name: string
+  body: string
+  created_at: string
+}
