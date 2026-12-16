@@ -32,6 +32,9 @@
             <td class="gap"></td>
             <td class="right">
                 <div class="label">{{ $t('agreements.company_signature', ['company' => $company->name]) }}</div>
+                @if (! empty($companySignatureSrc))
+                    <img class="signature" src="{{ $companySignatureSrc }}" alt="">
+                @endif
                 <div class="line">{{ $agreement->start_date->toDateString() }}</div>
             </td>
         </tr>

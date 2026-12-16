@@ -147,6 +147,7 @@ class PublicAgreementController extends Controller
             'company' => $agreement->company,
             'body' => $this->renderer->render($agreement),
             'logoSrc' => $logo ? ImageUtils::toBase64Src($logo) : null,
+            'companySignatureSrc' => ($companySignature = $agreement->company->signature_path) ? ImageUtils::toBase64Src($companySignature) : null,
             't' => fn (string $key, array $replace = []): string => SpaTranslations::get($locale, $key, $replace),
         ]);
 
@@ -210,6 +211,7 @@ class PublicAgreementController extends Controller
                 'agreement' => $agreement,
                 'company' => $agreement->company,
                 'body' => $this->renderer->render($agreement),
+                'companySignatureSrc' => $agreement->company->signature,
                 'answerable' => $answerable,
                 'codeChannel' => $answerable ? $this->codes->channel($agreement) : null,
                 'codeTo' => $answerable ? $this->codes->maskedDestination($agreement) : null,

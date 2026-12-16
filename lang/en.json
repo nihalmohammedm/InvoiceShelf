@@ -1572,6 +1572,8 @@
       "tax_id": "Tax Identification Number",
       "vat_id": "VAT Identification Number",
       "company_logo": "Company Logo",
+      "company_signature": "Signature",
+      "company_signature_hint": "Printed on the company's side of every agreement. A PNG with a transparent background looks best.",
       "section_description": "Information about your company that will be displayed on invoices, estimates and other documents created by Nihals Invoicer.",
       "phone": "Phone",
       "country": "Country",

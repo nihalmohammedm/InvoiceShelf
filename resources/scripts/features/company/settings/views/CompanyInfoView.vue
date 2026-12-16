@@ -77,6 +77,15 @@ const logoFileBlob = ref<string | null>(null)
 const logoFileName = ref<string | null>(null)
 const isCompanyLogoRemoved = ref<boolean>(false)
 
+const previewSignature = ref<FilePreview[]>([])
+const signatureFileBlob = ref<string | null>(null)
+const signatureFileName = ref<string | null>(null)
+const isSignatureRemoved = ref<boolean>(false)
+
+if (companyStore.selectedCompany?.signature) {
+  previewSignature.value.push({ image: companyStore.selectedCompany.signature })
+}
+
 if (companyForm.logo) {
   previewLogo.value.push({ image: companyForm.logo })
 }
@@ -115,6 +124,40 @@ function onFileInputRemove(): void {
   isCompanyLogoRemoved.value = true
 }
 
+function onSignatureChange(
+  _fileName: string,
+  file: string,
+  _fileCount: number,
+  fileList: { name: string }
+): void {
+  signatureFileName.value = fileList.name
+  signatureFileBlob.value = file
+  isSignatureRemoved.value = false
+}
+
+function onSignatureRemove(): void {
+  signatureFileBlob.value = null
+  isSignatureRemoved.value = true
+}
+
+async function saveSignature(): Promise<void> {
+  if (!signatureFileBlob.value && !isSignatureRemoved.value) return
+
+  const data = new FormData()
+
+  if (signatureFileBlob.value) {
+    data.append(
+      'company_signature',
+      JSON.stringify({ name: signatureFileName.value, data: signatureFileBlob.value })
+    )
+  }
+  data.append('is_company_signature_removed', String(isSignatureRemoved.value))
+
+  await companyStore.updateCompanySignature(data)
+  signatureFileBlob.value = null
+  isSignatureRemoved.value = false
+}
+
 async function updateCompanyData(): Promise<void> {
   v$.value.$touch()
   if (v$.value.$invalid) return
@@ -148,6 +191,8 @@ async function updateCompanyData(): Promise<void> {
       logoFileBlob.value = null
       isCompanyLogoRemoved.value = false
     }
+
+    await saveSignature()
   }
 
   isSaving.value = false
@@ -167,6 +212,21 @@ async function updateCompanyData(): Promise<void> {
             base64
             @change="onFileInputChange"
             @remove="onFileInputRemove"
+          />
+        </BaseInputGroup>
+      </BaseInputGrid>
+
+      <BaseInputGrid class="mt-5">
+        <BaseInputGroup
+          :label="$t('settings.company_info.company_signature')"
+          :help-text="$t('settings.company_info.company_signature_hint')"
+        >
+          <BaseFileUploader
+            v-model="previewSignature"
+            base64
+            accept="image/png,image/jpeg"
+            @change="onSignatureChange"
+            @remove="onSignatureRemove"
           />
         </BaseInputGroup>
       </BaseInputGrid>

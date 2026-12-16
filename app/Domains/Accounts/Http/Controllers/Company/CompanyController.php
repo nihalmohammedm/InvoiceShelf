@@ -6,6 +6,7 @@ use App\Domains\Accounts\Contracts\CompanyAddressWriter;
 use App\Domains\Accounts\Contracts\CompanyLogoManager;
 use App\Domains\Accounts\Http\Requests\CompanyLogoRequest;
 use App\Domains\Accounts\Http\Requests\CompanyRequest;
+use App\Domains\Accounts\Http\Requests\CompanySignatureRequest;
 use App\Domains\Accounts\Http\Resources\CompanyResource;
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Metadata\Contracts\CustomFieldValueWriter;
@@ -84,6 +85,32 @@ class CompanyController extends Controller
 
         return response()->json([
             'success' => true,
+        ]);
+    }
+
+    /**
+     * Replace or drop the signature the company prints on its agreements. It
+     * works like the logo: a removal flag, then a submitted image.
+     */
+    public function uploadCompanySignature(CompanySignatureRequest $request)
+    {
+        $company = $this->companyFromHeader($request);
+
+        $this->authorize('manage company', $company);
+
+        if (filter_var($request->input('is_company_signature_removed'), FILTER_VALIDATE_BOOLEAN)) {
+            $this->companyLogoManager->clearSignature($company);
+        }
+
+        $envelope = json_decode((string) $request->input('company_signature'));
+
+        if ($envelope) {
+            $this->companyLogoManager->replaceSignatureBase64($company, $envelope->data, $envelope->name);
+        }
+
+        return response()->json([
+            'success' => true,
+            'signature' => $company->refresh()->signature,
         ]);
     }
 

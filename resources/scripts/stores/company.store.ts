@@ -109,6 +109,21 @@ export const useCompanyStore = defineStore('company', () => {
     }
   }
 
+  async function updateCompanySignature(data: FormData): Promise<{ success: boolean; signature: string | null }> {
+    try {
+      const response = await companyService.uploadSignature(data)
+
+      if (selectedCompany.value) {
+        selectedCompany.value = { ...selectedCompany.value, signature: response.signature }
+      }
+
+      return response
+    } catch (err: unknown) {
+      handleApiError(err)
+      throw err
+    }
+  }
+
   async function addNewCompany(data: CreateCompanyPayload): Promise<ApiResponse<Company>> {
     try {
       const response = await companyService.create(data)
@@ -204,6 +219,7 @@ export const useCompanyStore = defineStore('company', () => {
     fetchBasicMailConfig,
     updateCompany,
     updateCompanyLogo,
+    updateCompanySignature,
     addNewCompany,
     fetchCompany,
     fetchUserCompanies,

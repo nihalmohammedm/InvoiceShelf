@@ -43,6 +43,11 @@ export const companyService = {
     return data
   },
 
+  async uploadSignature(payload: FormData): Promise<{ success: boolean; signature: string | null }> {
+    const { data } = await client.post(API.COMPANY_UPLOAD_SIGNATURE, payload)
+    return data
+  },
+
   async getSettings(settings?: string[]): Promise<Record<string, string>> {
     const { data } = await client.get(API.COMPANY_SETTINGS, {
       params: { settings },

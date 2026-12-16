@@ -103,6 +103,7 @@ export const API = {
   // Company
   COMPANY: '/api/v1/company',
   COMPANY_UPLOAD_LOGO: '/api/v1/company/upload-logo',
+  COMPANY_UPLOAD_SIGNATURE: '/api/v1/company/upload-signature',
   COMPANY_SETTINGS: '/api/v1/company/settings',
   COMPANY_HAS_TRANSACTIONS: '/api/v1/company/has-transactions',
   COMPANIES: '/api/v1/companies',

@@ -70,6 +70,7 @@ class Company extends Model implements HasMedia
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('logo')->useDisk('public')->singleFile();
+        $this->addMediaCollection('signature')->useDisk('public')->singleFile();
     }
 
     /*
@@ -253,6 +254,32 @@ class Company extends Model implements HasMedia
         $logo = $this->logoMedia();
 
         return $logo ? $logo->getFullUrl() : null;
+    }
+
+    /**
+     * Publicly reachable address of the signature image the company prints on
+     * agreements, null when none is attached.
+     */
+    public function getSignatureAttribute()
+    {
+        return $this->getMedia('signature')->first()?->getFullUrl();
+    }
+
+    /**
+     * Where the signature image lives, by the same rule as the logo: a local
+     * path on a system disk (PDF rendering needs it), an address otherwise.
+     */
+    public function getSignaturePathAttribute()
+    {
+        $signature = $this->getMedia('signature')->first();
+
+        if (! $signature) {
+            return null;
+        }
+
+        return FileDisk::query()->where('set_as_default', true)->first()->isSystem()
+            ? $signature->getPath()
+            : $signature->getFullUrl();
     }
 
     /**
