@@ -11,6 +11,7 @@ use App\Support\Urls\CustomerUrl;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Sending an agreement to its customer: a message with the link to the
@@ -106,5 +107,59 @@ class AgreementDelivery
         }
 
         return $this->agreements->markSent($agreement);
+    }
+
+    /**
+     * Tell the customer a signed agreement has been ended: on WhatsApp when it
+     * can reach them, else by email. The agreement is already terminated, so a
+     * notice that cannot go out is reported and never undoes it.
+     *
+     * @return string|null `whatsapp`, `email`, or null when the customer could not be reached
+     */
+    public function notifyTerminated(Agreement $agreement): ?string
+    {
+        $agreement->loadMissing(['customer', 'company']);
+
+        $customer = $agreement->customer?->toArray();
+        $to = $agreement->customer?->email;
+
+        $language = CompanySetting::getSetting('language', $agreement->company_id) ?: config('app.locale');
+        $previous = App::getLocale();
+        App::setLocale($language);
+
+        try {
+            $company = $agreement->company;
+            $replace = ['company' => $company->name, 'title' => $agreement->title, 'number' => $agreement->agreement_number];
+            $body = __('agreement_terminated_message', $replace);
+            $url = self::publicUrl($agreement);
+
+            if ($this->whatsApp->sendText($customer, $body."\n\n".$url)) {
+                return 'whatsapp';
+            }
+
+            if (blank($to)) {
+                return null;
+            }
+
+            $this->mailConfigurator->applyCompanyConfig($agreement->company_id);
+
+            Mail::to($to)->send(new SendAgreementMail([
+                'from' => (string) config('mail.from.address'),
+                'to' => $to,
+                'subject' => __('agreement_terminated_subject', $replace),
+                'body' => $body,
+                'url' => $url,
+                'company_name' => $company->name,
+                'logo' => $company->logo_path,
+            ], $agreement->id));
+
+            return 'email';
+        } catch (Throwable $error) {
+            report($error);
+
+            return null;
+        } finally {
+            App::setLocale($previous);
+        }
     }
 }

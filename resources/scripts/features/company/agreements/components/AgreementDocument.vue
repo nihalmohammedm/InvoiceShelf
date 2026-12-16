@@ -55,7 +55,13 @@ const period = computed<string>(() =>
           </td>
           <td class="gap" />
           <td class="right">
-            <div class="label">{{ t('agreements.company_signature', { company: companyName }) }}</div>
+            <div class="label">
+              {{
+                agreement.company_signatory
+                  ? t('agreements.company_signature', { name: agreement.company_signatory, company: companyName })
+                  : t('agreements.company_signature_unnamed', { company: companyName })
+              }}
+            </div>
             <img v-if="company?.signature" class="signature" :src="company.signature" alt="" />
             <div class="line">{{ agreement.start_date }}</div>
           </td>

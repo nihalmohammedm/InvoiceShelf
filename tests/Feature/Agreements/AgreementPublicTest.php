@@ -358,3 +358,18 @@ test('signing needs a drawn signature that is really a small png', function (?st
     'markup in the data' => ['data:image/png;base64,AAAA" onerror="x'],
     'a web address' => ['https://example.test/signature.png'],
 ]);
+
+test('the company side of the signature line names the person signing for the company', function () {
+    $agreement = sentAgreement($this->customer);
+    $company = $agreement->company;
+    $owner = $company->owner;
+
+    get(publicUrl($agreement))->assertOk()->assertSee("{$owner->name} for {$company->name}", false)
+        ->assertDontSee("{$company->name}’s signature", false);
+
+    $pdf = get(publicUrl($agreement, 'pdf'));
+    $pdf->assertOk();
+
+    Sanctum::actingAs($this->user, ['*']);
+    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.company_signatory', $owner->name);
+});

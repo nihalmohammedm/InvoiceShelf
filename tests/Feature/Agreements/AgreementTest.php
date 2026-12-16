@@ -3,6 +3,7 @@
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Agreements\Application\AgreementRenderer;
+use App\Domains\Agreements\Application\AgreementTemplateInstaller;
 use App\Domains\Agreements\Application\AgreementService;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Agreements\Models\AgreementTemplate;
@@ -344,12 +345,12 @@ test('the starter template installs once per company and survives the sanitizer 
 
 test('editing a company\'s copy does not change what is installed for others, and a rename keeps both', function () {
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
-    AgreementTemplate::where('company_id', $this->companyId)->update(['name' => 'My own wording']);
+    AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Full Work Template')->update(['name' => 'My own wording']);
 
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
 
     expect(AgreementTemplate::where('company_id', $this->companyId)->pluck('name')->sort()->values()->all())
-        ->toBe(['Full Work Template', 'My own wording']);
+        ->toBe(collect(array_keys(AgreementTemplateInstaller::STARTERS))->push('My own wording')->sort()->values()->all());
 });
 
 test('a copy installed under the old name is renamed, not duplicated', function () {
@@ -365,7 +366,7 @@ test('a copy installed under the old name is renamed, not duplicated', function 
 });
 
 test('the starter templates can be added from the app, once, and only by someone who may create agreements', function () {
-    postJson('api/v1/agreement-templates/install-starters')->assertOk()->assertJson(['success' => true, 'added' => 1]);
+    postJson('api/v1/agreement-templates/install-starters')->assertOk()->assertJson(['success' => true, 'added' => count(AgreementTemplateInstaller::STARTERS)]);
     postJson('api/v1/agreement-templates/install-starters')->assertOk()->assertJson(['added' => 0]);
 
     expect(AgreementTemplate::where('company_id', $this->companyId)->where('name', 'Full Work Template')->count())->toBe(1);
@@ -376,3 +377,26 @@ test('the starter templates can be added from the app, once, and only by someone
 
     postJson('api/v1/agreement-templates/install-starters')->assertForbidden();
 });
+
+test('every starter template is sound: sanitized text keeps its structure, uses only known placeholders and fills them in', function (string $name) {
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+
+    $template = AgreementTemplate::where('company_id', $this->companyId)->where('name', $name)->firstOrFail();
+
+    expect($template->body)->toContain('<blockquote>')->toContain('<table>')->toContain('<th>')->toContain('<h2>Copyright</h2>')
+        ->toContain('{COMPANY_NAME}')->toContain('{CUSTOMER_NAME}')->toContain('{AGREEMENT_VALUE}')
+        ->not->toContain('Cost');
+
+    // Only placeholders the renderer fills in, so nothing is left unfilled on a customer's page.
+    preg_match_all('/\{([A-Z_]+)\}/', $template->body, $found);
+    expect(array_diff(array_unique($found[1]), [
+        'AGREEMENT_NUMBER', 'AGREEMENT_TITLE', 'START_DATE', 'END_DATE', 'AGREEMENT_VALUE',
+        'CUSTOMER_NAME', 'CUSTOMER_COMPANY', 'CUSTOMER_EMAIL', 'COMPANY_NAME', 'PROJECT_NAME',
+    ]))->toBe([]);
+
+    $id = postJson('api/v1/agreements', [
+        'title' => 'Test', 'customer_id' => $this->customer->id, 'template_id' => $template->id, 'start_date' => '2026-01-01',
+    ])->assertCreated()->json('data.id');
+
+    expect(getJson("api/v1/agreements/{$id}")->json('data.rendered_body'))->not->toMatch('/\{[A-Z_]+\}/')->toContain($this->customer->name);
+})->with(fn () => array_keys(AgreementTemplateInstaller::STARTERS));

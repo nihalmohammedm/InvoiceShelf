@@ -19,6 +19,10 @@ class AgreementTemplateInstaller
      */
     public const STARTERS = [
         'Full Work Template' => 'full-work.html',
+        'Logo Design (Logo Only)' => 'logo-design.html',
+        'Brand Identity Design (Full Brand)' => 'brand-identity.html',
+        'Event Identity Design' => 'event-identity.html',
+        'Multiple Deliverables Design' => 'multiple-deliverables.html',
     ];
 
     /**

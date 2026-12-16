@@ -80,7 +80,16 @@ export const useAgreementStore = defineStore('agreement', () => {
   async function terminateAgreement(id: number): Promise<ApiResponse<Agreement>> {
     try {
       const response = await agreementService.terminate(id)
-      notify('agreements.terminated_message')
+      const { customer_notified: notified, customer_should_be_notified: shouldTell } = response as unknown as {
+        customer_notified?: string | null
+        customer_should_be_notified?: boolean
+      }
+
+      if (notified === 'whatsapp' || notified === 'email') {
+        notify(`agreements.terminated_notified_${notified}`)
+      } else {
+        notify(shouldTell ? 'agreements.terminated_not_notified' : 'agreements.terminated_message')
+      }
       return response
     } catch (err: unknown) {
       reportApiError(err)

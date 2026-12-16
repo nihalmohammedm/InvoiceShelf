@@ -103,12 +103,20 @@ class AgreementsController extends Controller
     }
 
     /**
-     * End an agreement that has gone to the customer.
+     * End an agreement that has gone to the customer. When the customer had
+     * signed it they are told, and the answer says how or that they could not be.
      */
     public function terminate(Agreement $agreement)
     {
         $this->authorize('update', $agreement);
 
-        return new AgreementResource($this->agreements->terminate($agreement)->load(['customer', 'currency', 'project']));
+        $wasSigned = $agreement->status === Agreement::STATUS_SIGNED;
+
+        $terminated = $this->agreements->terminate($agreement)->load(['customer', 'currency', 'project']);
+
+        // A customer who signed is told it has ended; one who only received the link is not.
+        $notified = $wasSigned ? $this->delivery->notifyTerminated($terminated) : null;
+
+        return (new AgreementResource($terminated))->additional(['customer_notified' => $notified, 'customer_should_be_notified' => $wasSigned]);
     }
 }

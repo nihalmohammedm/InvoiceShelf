@@ -31,7 +31,8 @@
             </td>
             <td class="gap"></td>
             <td class="right">
-                <div class="label">{{ $t('agreements.company_signature', ['company' => $company->name]) }}</div>
+                @php($signatory = $company->owner?->name)
+                <div class="label">{{ $signatory ? $t('agreements.company_signature', ['name' => $signatory, 'company' => $company->name]) : $t('agreements.company_signature_unnamed', ['company' => $company->name]) }}</div>
                 @if (! empty($companySignatureSrc))
                     <img class="signature" src="{{ $companySignatureSrc }}" alt="">
                 @endif
