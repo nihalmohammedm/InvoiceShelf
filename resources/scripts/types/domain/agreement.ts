@@ -31,6 +31,7 @@ export interface Agreement {
   viewed_at: string | null
   signed_at: string | null
   signed_name: string | null
+  signature_image?: string | null
   declined_at: string | null
   terminated_at: string | null
   created_at: string

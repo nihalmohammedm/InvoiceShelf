@@ -8,6 +8,7 @@ use App\Domains\Agreements\Application\AgreementService;
 use App\Domains\Agreements\Application\AgreementSigningCode;
 use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Agreements\Rules\SignatureImage;
 use App\Platform\Http\Controller;
 use App\Platform\Pdf\Facades\Pdf;
 use App\Platform\Pdf\Rendering\ImageUtils;
@@ -15,6 +16,7 @@ use App\Platform\Pdf\Rendering\PdfMetadata;
 use App\Platform\Pdf\Rendering\PdfPageSetup;
 use App\Support\SpaStylesheets;
 use App\Support\SpaTranslations;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -51,7 +53,7 @@ class PublicAgreementController extends Controller
      * Send the one-time code to the customer's WhatsApp. The typed name comes
      * back with the page so the signer does not lose it.
      */
-    public function code(Request $request, Agreement $agreement): RedirectResponse
+    public function code(Request $request, Agreement $agreement): RedirectResponse|JsonResponse
     {
         $this->open($agreement);
 
@@ -59,8 +61,18 @@ class PublicAgreementController extends Controller
             $this->assertAnswerable($agreement);
             $this->codes->send($agreement->loadMissing(['customer', 'company']));
         } catch (ValidationException $error) {
-            return $this->back($agreement)->withInput($request->only('signed_name'))
-                ->withErrors(['agreement' => $error->errors()['id'][0] ?? 'agreement_wrong_status']);
+            $key = $error->errors()['id'][0] ?? 'agreement_wrong_status';
+
+            // The page asks in the background so a drawn signature is not lost to a reload.
+            if ($request->expectsJson()) {
+                return response()->json(['error' => $key], 422);
+            }
+
+            return $this->back($agreement)->withInput($request->only('signed_name'))->withErrors(['agreement' => $key]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['sent' => true]);
         }
 
         return $this->back($agreement)->withInput($request->only('signed_name'))->with('code_sent', true);
@@ -68,29 +80,26 @@ class PublicAgreementController extends Controller
 
     /**
      * Click-to-sign: a typed name, a ticked consent box and, when the customer
-     * can be reached on WhatsApp, the code sent there. The name, the time, the
+     * the code sent to them on WhatsApp or by email. The name, the time, the
      * address it came from and the text as it stood are kept.
      */
     public function sign(Request $request, Agreement $agreement): RedirectResponse
     {
         $this->open($agreement);
 
-        $needsCode = $this->codes->required($agreement);
-
         $data = $request->validate([
             'signed_name' => ['required', 'string', 'min:2', 'max:255'],
             'consent' => ['accepted'],
-            'code' => [$needsCode ? 'required' : 'nullable', 'string', 'max:12'],
+            'signature' => ['required', new SignatureImage],
+            'code' => ['required', 'string', 'max:12'],
         ]);
 
         try {
             $this->assertAnswerable($agreement);
 
-            if ($needsCode) {
-                $this->codes->verify($agreement, $data['code']);
-            }
+            $this->codes->verify($agreement, $data['code']);
 
-            $this->agreements->markSigned($agreement, trim($data['signed_name']), $request->ip());
+            $this->agreements->markSigned($agreement, trim($data['signed_name']), $request->ip(), $data['signature']);
         } catch (ValidationException $error) {
             return $this->back($agreement)->withInput($request->only('signed_name'))
                 ->withErrors(isset($error->errors()['code'])
@@ -169,6 +178,11 @@ class PublicAgreementController extends Controller
         if (! in_array($agreement->status, [Agreement::STATUS_SENT, Agreement::STATUS_VIEWED], true)) {
             throw ValidationException::withMessages(['id' => ['agreement_wrong_status']]);
         }
+
+        // Past its end date it waits for the daily sweep; it cannot be signed meanwhile.
+        if ($agreement->end_date !== null && $agreement->end_date->lt(today())) {
+            throw ValidationException::withMessages(['id' => ['agreement_expired']]);
+        }
     }
 
     private function back(Agreement $agreement): RedirectResponse
@@ -197,7 +211,8 @@ class PublicAgreementController extends Controller
                 'company' => $agreement->company,
                 'body' => $this->renderer->render($agreement),
                 'answerable' => $answerable,
-                'codeNumber' => $answerable && $this->codes->required($agreement) ? $this->codes->maskedNumber($agreement) : null,
+                'codeChannel' => $answerable ? $this->codes->channel($agreement) : null,
+                'codeTo' => $answerable ? $this->codes->maskedDestination($agreement) : null,
                 'stylesheets' => SpaStylesheets::urls(),
                 'theme' => get_company_setting('customer_portal_theme', $agreement->company_id) ?: 'invoiceshelf',
                 'locale' => $locale,

@@ -22,6 +22,9 @@
             <td>
                 <div class="label">{{ $t('agreements.client_signature') }}</div>
                 @if ($agreement->signed_at)
+                    @if ($agreement->signature_image)
+                        <img class="signature" src="{{ $agreement->signature_image }}" alt="">
+                    @endif
                     <div class="signed">{{ $agreement->signed_name }}</div>
                 @endif
                 <div class="line">@if ($agreement->signed_at){{ $agreement->signed_at->toDateString() }}@endif</div>

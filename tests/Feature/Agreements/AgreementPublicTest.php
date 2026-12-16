@@ -4,6 +4,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Agreements\Application\AgreementDelivery;
 use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Mail\SendAgreementMail;
+use App\Domains\Agreements\Mail\SendSigningCodeMail;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Accounts\Models\CompanySetting;
@@ -38,6 +39,31 @@ function sentAgreement(Customer $customer, array $overrides = []): Agreement
         'status' => Agreement::STATUS_SENT,
         'body' => '<p>Work for {CUSTOMER_NAME}</p>',
     ], $overrides));
+}
+
+if (! function_exists('validSignature')) {
+    /** A real one-pixel PNG as a data URL, the shape the signature pad sends. */
+    function validSignature(): string
+    {
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    }
+}
+
+/**
+ * Sign the way a customer does: ask for the code, read it from the email they
+ * get, and send it back with the name and the consent box.
+ *
+ * @param  array<string, mixed>  $input
+ */
+function signWithCode(Agreement $agreement, array $input = [], array $server = [])
+{
+    Mail::fake();
+
+    post(publicUrl($agreement, 'code'), ['signed_name' => 'Jane Doe']);
+
+    $code = Mail::sent(SendSigningCodeMail::class)->first()?->data['code'];
+
+    return post(publicUrl($agreement, 'sign'), array_merge(['signed_name' => 'Jane Doe', 'consent' => 1, 'code' => $code, 'signature' => validSignature()], $input), $server);
 }
 
 function publicUrl(Agreement $agreement, string $page = 'view'): string
@@ -139,7 +165,7 @@ test('a draft has no public page, and a draft agreement shows no public link', f
 
     get(publicUrl($draft))->assertNotFound();
     get(publicUrl($draft, 'pdf'))->assertNotFound();
-    post(publicUrl($draft, 'sign'), ['signed_name' => 'X Y', 'consent' => 1])->assertNotFound();
+    post(publicUrl($draft, 'sign'), ['signed_name' => 'X Y', 'consent' => 1, 'code' => '123456', 'signature' => validSignature()])->assertNotFound();
 
     $this->getJson("api/v1/agreements/{$draft->id}")->assertJsonMissingPath('data.public_url');
 });
@@ -167,7 +193,7 @@ test('the customer signs with a typed name and the text is kept', function () {
     Event::fake([AgreementAnswered::class]);
     $agreement = sentAgreement($this->customer);
 
-    post(publicUrl($agreement, 'sign'), ['signed_name' => '  Jane Doe ', 'consent' => 1], ['REMOTE_ADDR' => '203.0.113.7'])
+    signWithCode($agreement, ['signed_name' => '  Jane Doe '], ['REMOTE_ADDR' => '203.0.113.7'])
         ->assertRedirect(route('agreement.public', ['agreement' => $agreement->unique_hash]));
 
     $signed = $agreement->fresh();
@@ -185,7 +211,7 @@ test('the customer signs with a typed name and the text is kept', function () {
 test('signing needs a name and the consent box', function (array $input, string $field) {
     $agreement = sentAgreement($this->customer);
 
-    post(publicUrl($agreement, 'sign'), $input)->assertSessionHasErrors($field);
+    post(publicUrl($agreement, 'sign'), $input + ['code' => '123456', 'signature' => validSignature()])->assertSessionHasErrors($field);
 
     expect($agreement->fresh()->status)->toBe(Agreement::STATUS_SENT);
 })->with([
@@ -197,7 +223,7 @@ test('signing needs a name and the consent box', function (array $input, string 
 test('a signed agreement cannot be signed or declined again', function () {
     $agreement = sentAgreement($this->customer, ['status' => Agreement::STATUS_SIGNED, 'signed_name' => 'First', 'signed_body' => '<p>kept</p>']);
 
-    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Second Person', 'consent' => 1])->assertSessionHasErrors('agreement');
+    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Second Person', 'consent' => 1, 'code' => '123456', 'signature' => validSignature()])->assertSessionHasErrors('agreement');
     post(publicUrl($agreement, 'decline'))->assertSessionHasErrors('agreement');
 
     expect($agreement->fresh()->signed_name)->toBe('First')
@@ -208,7 +234,7 @@ test('an agreement past its end date cannot be signed even before the sweep runs
     $agreement = sentAgreement($this->customer, ['end_date' => now()->subDay()->toDateString()]);
 
     get(publicUrl($agreement))->assertOk()->assertDontSee('Sign agreement');
-    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1])->assertSessionHasErrors('agreement');
+    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1, 'code' => '123456', 'signature' => validSignature()])->assertSessionHasErrors('agreement');
 
     expect($agreement->fresh()->status)->not->toBe(Agreement::STATUS_SIGNED);
 });
@@ -236,7 +262,7 @@ test('staff are told when a customer signs or declines', function () {
     $signed = sentAgreement($this->customer);
     $declined = sentAgreement($this->customer);
 
-    post(publicUrl($signed, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1]);
+    signWithCode($signed);
     post(publicUrl($declined, 'decline'));
 
     $notices = fn (string $type) => Notification::sent($this->user, AppNotification::class)
@@ -289,7 +315,7 @@ test('the page and the pdf use the document layout: header, the text with its ta
 
     expect(get(publicUrl($agreement, 'pdf'))->assertOk()->headers->get('content-type'))->toContain('pdf');
 
-    post(publicUrl($agreement, 'sign'), ['signed_name' => 'Jane Doe', 'consent' => 1]);
+    signWithCode($agreement);
 
     get(publicUrl($agreement))->assertSee('class="signed"', false)->assertSee('Jane Doe');
 });
@@ -302,3 +328,33 @@ test('an agreement page setup keeps the paper but adds a margin', function () {
     expect($page->marginTop)->toBe('18mm')->and($page->marginRight)->toBe('18mm')
         ->and($page->marginBottom)->toBe('18mm')->and($page->marginLeft)->toBe('18mm');
 });
+
+test('the drawn signature is kept and shown on the page, the pdf and the staff view', function () {
+    $agreement = sentAgreement($this->customer);
+
+    signWithCode($agreement)->assertSessionHasNoErrors();
+
+    expect($agreement->fresh()->signature_image)->toBe(validSignature());
+
+    get(publicUrl($agreement))->assertOk()->assertSee('class="signature"', false)->assertSee(validSignature(), false);
+    get(publicUrl($agreement, 'pdf'))->assertOk();
+
+    Sanctum::actingAs($this->user, ['*']);
+    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.signature_image', validSignature());
+    $this->getJson('api/v1/agreements')->assertOk()->assertJsonMissingPath('data.0.signature_image');
+});
+
+test('signing needs a drawn signature that is really a small png', function (?string $signature) {
+    $agreement = sentAgreement($this->customer);
+
+    signWithCode($agreement, ['signature' => $signature])->assertSessionHasErrors('signature');
+
+    expect($agreement->fresh()->status)->toBe(Agreement::STATUS_SENT)->and($agreement->fresh()->signature_image)->toBeNull();
+})->with([
+    'none' => [null],
+    'empty' => [''],
+    'an svg that could carry a script' => ['data:image/svg+xml;base64,PHN2ZyBvbmxvYWQ9ImFsZXJ0KDEpIi8+'],
+    'a png label on something else' => ['data:image/png;base64,'.base64_encode('<script>alert(1)</script>')],
+    'markup in the data' => ['data:image/png;base64,AAAA" onerror="x'],
+    'a web address' => ['https://example.test/signature.png'],
+]);

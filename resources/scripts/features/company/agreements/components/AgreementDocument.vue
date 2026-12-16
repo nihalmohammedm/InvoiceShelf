@@ -49,6 +49,7 @@ const period = computed<string>(() =>
         <tr>
           <td>
             <div class="label">{{ t('agreements.client_signature') }}</div>
+            <img v-if="agreement.signed_at && agreement.signature_image" class="signature" :src="agreement.signature_image" alt="" />
             <div v-if="agreement.signed_at" class="signed">{{ agreement.signed_name }}</div>
             <div class="line">{{ agreement.signed_at ? agreement.signed_at.slice(0, 10) : '' }}</div>
           </td>
@@ -195,6 +196,17 @@ const period = computed<string>(() =>
   font-weight: normal;
 }
 
+.agr-body th:first-child,
+.agr-body td:first-child {
+  width: 30%;
+}
+
+.agr-body th:nth-child(2),
+.agr-body td:nth-child(2) {
+  width: 16%;
+  min-width: 92px;
+}
+
 .agr-body td p,
 .agr-body th p {
   margin: 0 0 4px 0;
@@ -236,6 +248,13 @@ const period = computed<string>(() =>
   min-height: 16px;
 }
 
+.agr-sign .signature {
+  display: block;
+  max-width: 100%;
+  max-height: 72px;
+  margin-bottom: 4px;
+}
+
 .agr-sign .signed {
   font-size: 16px;
   font-style: italic;
@@ -249,7 +268,7 @@ const period = computed<string>(() =>
 
 /* Phones: a wide table scrolls sideways inside the page instead of running off it. */
 .agr-doc {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @media (max-width: 640px) {

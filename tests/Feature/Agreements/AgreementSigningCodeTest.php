@@ -2,11 +2,14 @@
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Agreements\Mail\SendSigningCodeMail;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Contacts\Models\Customer;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use App\Platform\Mail\Models\EmailLog;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 use function Pest\Laravel\post;
 
@@ -31,6 +34,13 @@ beforeEach(function () {
         'body' => '<p>Work</p>',
     ]);
 });
+
+if (! function_exists('validSignature')) {
+    function validSignature(): string
+    {
+        return 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    }
+}
 
 /** The six digits in the last WhatsApp message GOWA was asked to send. */
 function sentCode(): string
@@ -70,12 +80,12 @@ test('asking for a code sends it on WhatsApp and says so', function () {
 });
 
 test('signing without a code, or with a wrong one, is refused and nothing is signed', function () {
-    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1'])
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature()])
         ->assertSessionHasErrors('code');
 
     post(signUrl($this->agreement, 'code'), ['signed_name' => 'Jane Client']);
 
-    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'code' => '000000'])
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => '000000'])
         ->assertSessionHasErrors(['code' => 'signing_code_invalid']);
 
     expect($this->agreement->fresh()->status)->not->toBe(Agreement::STATUS_SIGNED);
@@ -85,14 +95,14 @@ test('the right code signs, and it works only once', function () {
     post(signUrl($this->agreement, 'code'), ['signed_name' => 'Jane Client']);
     $code = sentCode();
 
-    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'code' => $code])
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => $code])
         ->assertSessionHasNoErrors();
 
     expect($this->agreement->fresh())->status->toBe(Agreement::STATUS_SIGNED)->signed_name->toBe('Jane Client');
 
     // Used up: the same code cannot sign a second agreement for the same customer.
     $other = Agreement::factory()->create(['customer_id' => $this->customer->id, 'status' => Agreement::STATUS_SENT, 'body' => '<p>x</p>']);
-    post(signUrl($other), ['signed_name' => 'Jane Client', 'consent' => '1', 'code' => $code])
+    post(signUrl($other), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => $code])
         ->assertSessionHasErrors('code');
 });
 
@@ -102,7 +112,7 @@ test('a code is for one agreement only', function () {
     post(signUrl($this->agreement, 'code'), ['signed_name' => 'Jane Client']);
     $code = sentCode();
 
-    post(signUrl($other), ['signed_name' => 'Jane Client', 'consent' => '1', 'code' => $code])
+    post(signUrl($other), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => $code])
         ->assertSessionHasErrors('code');
 
     expect($other->fresh()->status)->toBe(Agreement::STATUS_SENT);
@@ -114,10 +124,10 @@ test('five wrong guesses burn the code', function () {
     $wrong = $code === '111111' ? '222222' : '111111';
 
     foreach (range(1, 5) as $_) {
-        post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'code' => $wrong]);
+        post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => $wrong]);
     }
 
-    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'code' => $code])
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => $code])
         ->assertSessionHasErrors(['code' => 'signing_code_expired']);
 
     expect($this->agreement->fresh()->status)->not->toBe(Agreement::STATUS_SIGNED);
@@ -143,18 +153,38 @@ test('a code that could not be sent leaves nothing to guess and can be asked for
         ->assertSessionHas('code_sent', true);
 });
 
-test('a customer WhatsApp cannot reach signs with a name alone, as before', function () {
+test('a customer WhatsApp cannot reach gets the code by email instead, and the code is not kept in the email log', function () {
+    Mail::fake();
     CompanySetting::setSettings(['whatsapp_enabled' => 'NO'], $this->companyId);
 
     $this->get("customer/agreements/view/{$this->agreement->unique_hash}")
-        ->assertOk()->assertDontSee('name="code"', false);
+        ->assertOk()->assertSee('name="code"', false)->assertSee('@example.test', false)->assertDontSee('client@example.test', false);
 
-    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1'])
-        ->assertSessionHasNoErrors();
+    post(signUrl($this->agreement, 'code'), ['signed_name' => 'Jane Client'])->assertSessionHas('code_sent', true);
+
+    Http::assertNothingSent();
+    $code = Mail::sent(SendSigningCodeMail::class)->first()->data['code'];
+    expect($code)->toMatch('/^\d{6}$/')
+        ->and(EmailLog::query()->where('body', 'like', "%{$code}%")->exists())->toBeFalse();
+
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature()])->assertSessionHasErrors('code');
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => $code])->assertSessionHasNoErrors();
 
     expect($this->agreement->fresh()->status)->toBe(Agreement::STATUS_SIGNED);
+});
 
-    post(signUrl($this->agreement, 'code'), [])->assertSessionHasErrors('agreement');
+test('a customer who can be reached nowhere cannot sign, and is told why', function () {
+    Mail::fake();
+    CompanySetting::setSettings(['whatsapp_enabled' => 'NO'], $this->companyId);
+    $this->customer->update(['email' => null, 'phone' => null]);
+
+    $this->get("customer/agreements/view/{$this->agreement->unique_hash}")->assertOk()->assertSee('no WhatsApp number or email', false);
+
+    post(signUrl($this->agreement, 'code'), [])->assertSessionHasErrors(['agreement' => 'signing_code_no_channel']);
+    post(signUrl($this->agreement), ['signed_name' => 'Jane Client', 'consent' => '1', 'signature' => validSignature(), 'code' => '123456'])->assertSessionHasErrors('code');
+
+    Mail::assertNothingSent();
+    expect($this->agreement->fresh()->status)->not->toBe(Agreement::STATUS_SIGNED);
 });
 
 test('no code is sent for an agreement that is already answered', function () {

@@ -125,7 +125,7 @@ class AgreementService
      *
      * @throws ValidationException
      */
-    public function markSigned(Agreement $agreement, string $name, ?string $ip): Agreement
+    public function markSigned(Agreement $agreement, string $name, ?string $ip, ?string $signatureImage = null): Agreement
     {
         $this->assertStatus($agreement, [Agreement::STATUS_SENT, Agreement::STATUS_VIEWED]);
 
@@ -139,6 +139,7 @@ class AgreementService
             'signed_body' => $this->renderer->render($agreement),
             'signed_name' => $name,
             'signed_ip' => $ip,
+            'signature_image' => $signatureImage,
             'signed_at' => now(),
             'status' => Agreement::STATUS_SIGNED,
         ]);

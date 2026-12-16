@@ -22,6 +22,9 @@
         })();
     </script>
     @include('agreements.partials.styles', ['web' => true])
+    <style>
+        .signature-pad { width: 100%; aspect-ratio: 3 / 1; touch-action: none; cursor: crosshair; background: #fff; border: 1px solid var(--color-line-strong); border-radius: 0.5rem; }
+    </style>
 </head>
 
 {{-- A customer reads and answers an agreement here. Everything typed by people (title, names, the text) is escaped or already sanitized by AgreementRenderer. --}}
@@ -68,26 +71,44 @@
                         @enderror
                     </div>
 
-                    @if ($codeNumber)
-                        <div>
-                            <label for="code" class="mb-1 block text-sm font-medium text-heading">{{ $t('agreements.public_code') }}</label>
-                            <p class="mb-2 text-xs text-muted">{{ $t('agreements.public_code_hint', ['number' => $codeNumber]) }}</p>
+                    <div>
+                        <label class="mb-1 block text-sm font-medium text-heading">{{ $t('agreements.public_signature') }}</label>
+                        <p class="mb-2 text-xs text-muted">{{ $t('agreements.public_signature_hint') }}</p>
+                        <canvas id="signature-pad" width="720" height="240" class="signature-pad" aria-label="{{ $t('agreements.public_signature') }}"></canvas>
+                        <input type="hidden" name="signature" id="signature" value="">
+                        <div class="mt-1 flex items-center justify-between gap-3">
+                            <button type="button" id="signature-clear" class="text-sm text-primary-600 hover:underline">{{ $t('agreements.public_signature_clear') }}</button>
+                            @error('signature')
+                                <p class="text-sm text-alert-error-text">{{ $t('agreements.public_signature_required') }}</p>
+                            @enderror
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="code" class="mb-1 block text-sm font-medium text-heading">{{ $t('agreements.public_code') }}</label>
+                        @if ($codeChannel)
+                            <p class="mb-2 text-xs text-muted">{{ $t($codeChannel === 'whatsapp' ? 'agreements.public_code_hint_whatsapp' : 'agreements.public_code_hint_email', ['to' => $codeTo]) }}</p>
                             @if (session('code_sent'))
-                                <p class="mb-2 text-sm text-alert-success-text">{{ $t('agreements.public_code_sent', ['number' => $codeNumber]) }}</p>
+                                <p class="mb-2 text-sm text-alert-success-text">{{ $t('agreements.public_code_sent', ['to' => $codeTo]) }}</p>
                             @endif
-                            <div class="flex flex-col gap-2 sm:flex-row">
-                                <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"
-                                    class="w-full rounded-lg px-3 py-2 text-sm tracking-widest text-body bg-surface border field-border sm:max-w-[10rem]">
-                                <button type="submit" formaction="{{ route('agreement.public.code', ['agreement' => $agreement->unique_hash]) }}" formnovalidate
+                        @else
+                            <p class="mb-2 text-sm text-alert-warning-text">{{ $t('agreements.public_code_unreachable') }}</p>
+                        @endif
+                        <div class="flex flex-col gap-2 sm:flex-row">
+                            <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"
+                                class="w-full rounded-lg px-3 py-2 text-sm tracking-widest text-body bg-surface border field-border sm:max-w-[10rem]">
+                            @if ($codeChannel)
+                                <button type="submit" id="code-send" formaction="{{ route('agreement.public.code', ['agreement' => $agreement->unique_hash]) }}" formnovalidate
                                     class="rounded-lg border border-line-default px-4 py-2 text-sm font-medium text-body hover:bg-hover">
                                     {{ session('code_sent') ? $t('agreements.public_code_resend') : $t('agreements.public_code_send') }}
                                 </button>
-                            </div>
-                            @error('code')
-                                <p class="mt-1 text-sm text-alert-error-text">{{ $t('errors.'.$message) }}</p>
-                            @enderror
+                            @endif
                         </div>
-                    @endif
+                        <p id="code-status" class="mt-1 hidden text-sm"></p>
+                        @error('code')
+                            <p class="mt-1 text-sm text-alert-error-text">{{ $t('errors.'.$message) }}</p>
+                        @enderror
+                    </div>
 
                     <div class="flex items-start gap-3">
                         <input id="consent" name="consent" type="checkbox" value="1" required class="mt-1">
@@ -119,6 +140,129 @@
             </p>
         </article>
     </main>
+
+    @if ($answerable)
+        @php
+            $codeMessages = [
+                'sent' => $codeTo ? $t('agreements.public_code_sent', ['to' => $codeTo]) : '',
+                'resend' => $t('agreements.public_code_resend'),
+                'failed' => $t('errors.signing_code_failed'),
+                'errors' => collect(['signing_code_wait', 'signing_code_too_many', 'signing_code_failed', 'signing_code_no_channel', 'agreement_wrong_status', 'agreement_expired'])
+                    ->mapWithKeys(fn ($key) => [$key => $t('errors.'.$key)])
+                    ->all(),
+            ];
+        @endphp
+        <script>
+            (function () {
+                var canvas = document.getElementById('signature-pad');
+                if (!canvas) return;
+
+                var ctx = canvas.getContext('2d');
+                var input = document.getElementById('signature');
+                var form = canvas.closest('form');
+                var drawing = false, dirty = false, last = null;
+
+                // A white sheet with black ink, so the signature reads the same on any theme and on the PDF.
+                function reset() {
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.strokeStyle = '#111';
+                    ctx.lineWidth = 4;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    dirty = false;
+                    input.value = '';
+                }
+
+                function point(event) {
+                    var rect = canvas.getBoundingClientRect();
+                    return {
+                        x: (event.clientX - rect.left) * canvas.width / rect.width,
+                        y: (event.clientY - rect.top) * canvas.height / rect.height
+                    };
+                }
+
+                function save() {
+                    input.value = dirty ? canvas.toDataURL('image/png') : '';
+                }
+
+                canvas.addEventListener('pointerdown', function (event) {
+                    event.preventDefault();
+                    canvas.setPointerCapture(event.pointerId);
+                    drawing = true;
+                    dirty = true;
+                    last = point(event);
+                    ctx.beginPath();
+                    ctx.arc(last.x, last.y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = '#111';
+                    ctx.fill();
+                });
+
+                canvas.addEventListener('pointermove', function (event) {
+                    if (!drawing) return;
+                    event.preventDefault();
+                    var next = point(event);
+                    ctx.beginPath();
+                    ctx.moveTo(last.x, last.y);
+                    ctx.lineTo(next.x, next.y);
+                    ctx.stroke();
+                    last = next;
+                });
+
+                ['pointerup', 'pointercancel'].forEach(function (name) {
+                    canvas.addEventListener(name, function () {
+                        drawing = false;
+                        save();
+                    });
+                });
+
+                document.getElementById('signature-clear').addEventListener('click', reset);
+                form.addEventListener('submit', save);
+                reset();
+
+                // Asking for a code in the background keeps the drawing on the page; without
+                // script the button posts the form and the page reloads as before.
+                var send = document.getElementById('code-send');
+                var status = document.getElementById('code-status');
+                var messages = @json($codeMessages);
+
+                if (send) {
+                    send.addEventListener('click', function (event) {
+                        event.preventDefault();
+                        send.disabled = true;
+                        var token = form.querySelector('input[name=_token]').value;
+
+                        fetch(send.getAttribute('formaction'), {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token, 'X-Requested-With': 'XMLHttpRequest' },
+                            credentials: 'same-origin'
+                        }).then(function (response) {
+                            return response.json().catch(function () { return {}; }).then(function (body) {
+                                return { ok: response.ok, body: body };
+                            });
+                        }).then(function (result) {
+                            status.classList.remove('hidden', 'text-alert-success-text', 'text-alert-error-text');
+                            if (result.ok) {
+                                status.textContent = messages.sent;
+                                status.classList.add('text-alert-success-text');
+                                send.textContent = messages.resend;
+                                setTimeout(function () { send.disabled = false; }, 60000);
+                            } else {
+                                status.textContent = messages.errors[result.body.error] || messages.failed;
+                                status.classList.add('text-alert-error-text');
+                                send.disabled = false;
+                            }
+                        }).catch(function () {
+                            status.classList.remove('hidden');
+                            status.classList.add('text-alert-error-text');
+                            status.textContent = messages.failed;
+                            send.disabled = false;
+                        });
+                    });
+                }
+            })();
+        </script>
+    @endif
 </body>
 
 </html>

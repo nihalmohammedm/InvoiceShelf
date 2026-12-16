@@ -29,6 +29,8 @@
     .agr-body table { width: 100%; border-collapse: collapse; margin: 14px 0 18px 0; font-size: 12px; }
     .agr-body th, .agr-body td { border: 1px solid {{ $c['line'] }}; padding: 10px 12px; text-align: left; vertical-align: top; }
     .agr-body th { background: {{ $c['head'] }}; font-weight: normal; color: {{ $c['body'] }}; }
+    .agr-body th:first-child, .agr-body td:first-child { width: 30%; }
+    .agr-body th:nth-child(2), .agr-body td:nth-child(2) { width: 16%; min-width: 92px; }
     .agr-body td p, .agr-body th p { margin: 0 0 4px 0; }
     .agr-body td ul, .agr-body th ul { margin: 4px 0; padding-left: 16px; }
 
@@ -38,11 +40,12 @@
     .agr-sign .label { font-weight: bold; color: {{ $c['heading'] }}; padding-bottom: 28px; }
     .agr-sign .line { border-top: 1px solid {{ $c['line'] }}; padding-top: 6px; color: {{ $c['muted'] }}; min-height: 16px; }
     .agr-sign .signed { font-size: 16px; font-style: italic; color: {{ $c['heading'] }}; padding-bottom: 4px; }
+    .agr-sign .signature { display: block; max-width: 100%; max-height: 72px; margin-bottom: 4px; background: #fff; }
     .agr-sign .right { text-align: right; }
 
     @if ($web)
     /* Phones: a wide table scrolls sideways inside the page instead of running off it. */
-    .agr-doc { overflow-wrap: anywhere; }
+    .agr-doc { overflow-wrap: break-word; }
     @media (max-width: 640px) {
         .agr-title { font-size: 22px; }
         .agr-body h2 { font-size: 16px; margin-top: 22px; padding-top: 18px; }
