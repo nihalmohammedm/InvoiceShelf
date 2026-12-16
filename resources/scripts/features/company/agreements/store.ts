@@ -7,7 +7,7 @@ import type {
   AgreementSendPayload,
 } from '../../../api/services/agreement.service'
 import { useNotificationStore } from '../../../stores/notification.store'
-import { handleApiError } from '../../../utils/error-handling'
+import { reportApiError } from '../../../utils/api-feedback'
 import type { Agreement } from '../../../types/domain/agreement'
 import type { ApiResponse, DeletePayload, PaginatedResponse } from '../../../types/api'
 
@@ -30,7 +30,7 @@ export const useAgreementStore = defineStore('agreement', () => {
       placeholders.value = response.meta.placeholders ?? []
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -39,7 +39,7 @@ export const useAgreementStore = defineStore('agreement', () => {
     try {
       return await agreementService.get(id)
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -50,7 +50,7 @@ export const useAgreementStore = defineStore('agreement', () => {
       notify('agreements.created_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -61,7 +61,7 @@ export const useAgreementStore = defineStore('agreement', () => {
       notify('agreements.updated_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -72,7 +72,7 @@ export const useAgreementStore = defineStore('agreement', () => {
       notify('agreements.sent_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -83,7 +83,7 @@ export const useAgreementStore = defineStore('agreement', () => {
       notify('agreements.terminated_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -97,7 +97,7 @@ export const useAgreementStore = defineStore('agreement', () => {
       notify('agreements.deleted_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }

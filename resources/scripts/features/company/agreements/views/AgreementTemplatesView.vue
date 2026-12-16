@@ -6,7 +6,7 @@ import { useDialogStore } from '../../../../stores/dialog.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
 import { useUserStore } from '../../../../stores/user.store'
 import { ABILITIES } from '../../../../config/abilities'
-import { handleApiError } from '../../../../utils/error-handling'
+import { reportApiError } from '../../../../utils/api-feedback'
 import type { AgreementTemplate } from '../../../../types/domain/agreement'
 
 const { t } = useI18n()
@@ -34,7 +34,7 @@ async function load(): Promise<void> {
   try {
     templates.value = (await agreementService.listTemplates()).data
   } catch (err: unknown) {
-    handleApiError(err)
+    reportApiError(err)
   } finally {
     isLoading.value = false
   }
@@ -81,7 +81,7 @@ async function save(): Promise<void> {
     showForm.value = false
     await load()
   } catch (err: unknown) {
-    handleApiError(err)
+    reportApiError(err)
   } finally {
     isSaving.value = false
   }
@@ -98,7 +98,7 @@ async function installStarters(): Promise<void> {
     })
     await load()
   } catch (err: unknown) {
-    handleApiError(err)
+    reportApiError(err)
   } finally {
     isInstalling.value = false
   }
@@ -122,7 +122,7 @@ function remove(template: AgreementTemplate): void {
           notificationStore.showNotification({ type: 'success', message: 'agreements.template_deleted' })
           await load()
         } catch (err: unknown) {
-          handleApiError(err)
+          reportApiError(err)
         }
       }
     })

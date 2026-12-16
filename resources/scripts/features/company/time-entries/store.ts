@@ -7,7 +7,7 @@ import type {
   TimeEntryPayload,
 } from '../../../api/services/time-entry.service'
 import { useNotificationStore } from '../../../stores/notification.store'
-import { handleApiError } from '../../../utils/error-handling'
+import { reportApiError } from '../../../utils/api-feedback'
 import type { TimeEntry } from '../../../types/domain/time-entry'
 import type { ApiResponse, DeletePayload } from '../../../types/api'
 
@@ -30,7 +30,7 @@ export const useTimeEntryStore = defineStore('time-entry', () => {
       billableMinutes.value = response.meta.billable_minutes
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -41,7 +41,7 @@ export const useTimeEntryStore = defineStore('time-entry', () => {
       notify('time_entries.created_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -52,7 +52,7 @@ export const useTimeEntryStore = defineStore('time-entry', () => {
       notify('time_entries.updated_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -63,7 +63,7 @@ export const useTimeEntryStore = defineStore('time-entry', () => {
       notify('time_entries.deleted_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }

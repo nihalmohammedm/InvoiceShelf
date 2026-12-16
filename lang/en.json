@@ -3321,7 +3321,10 @@
     "company_signature": "{company}’s signature",
     "add_starter_templates": "Add starter templates",
     "starters_added": "Starter templates added.",
-    "starters_already": "You already have the starter templates."
+    "starters_already": "You already have the starter templates.",
+    "send_title": "Send agreement",
+    "confirm_send": "Send this agreement to {to}? Once sent it can no longer be edited.",
+    "confirm_send_no_address": "This customer has no email address or phone number on file, so the agreement cannot be sent."
   },
   "agreement_mail_subject": "Agreement {number} from {company}",
   "agreement_mail_body": "{company} has sent you the agreement “{title}”. Please read it and let us know whether you accept.",

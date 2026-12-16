@@ -34,16 +34,44 @@ async function load(): Promise<void> {
   }
 }
 
-async function send(): Promise<void> {
+const isSending = ref<boolean>(false)
+
+function send(): void {
   if (!agreement.value) {
     return
   }
 
-  try {
-    agreement.value = (await agreementStore.sendAgreement(agreement.value.id)).data
-  } catch {
-    // The store has already reported the refusal.
-  }
+  const id = agreement.value.id
+  const customer = agreement.value.customer
+  const destination = customer?.email || customer?.phone || ''
+
+  dialogStore
+    .openDialog({
+      title: t('agreements.send_title'),
+      message: destination
+        ? t('agreements.confirm_send', { to: destination })
+        : t('agreements.confirm_send_no_address'),
+      yesLabel: t('agreements.send'),
+      noLabel: t('general.cancel'),
+      variant: 'primary',
+      hideNoButton: false,
+      size: 'lg',
+    })
+    .then(async (res: boolean) => {
+      if (!res) {
+        return
+      }
+
+      isSending.value = true
+
+      try {
+        agreement.value = (await agreementStore.sendAgreement(id)).data
+      } catch {
+        // The store has already reported the refusal.
+      } finally {
+        isSending.value = false
+      }
+    })
 }
 
 async function copyLink(): Promise<void> {
@@ -111,6 +139,8 @@ watch(() => route.params.id, load, { immediate: true })
 
           <BaseButton
             v-if="agreement && isEditable(agreement.status) && userStore.hasAbilities(ABILITIES.SEND_AGREEMENT)"
+            :loading="isSending"
+            :disabled="isSending"
             @click="send"
           >
             {{ $t('agreements.send') }}

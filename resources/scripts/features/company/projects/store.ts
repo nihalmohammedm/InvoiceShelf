@@ -7,7 +7,7 @@ import type {
   ProjectPayload,
 } from '../../../api/services/project.service'
 import { useNotificationStore } from '../../../stores/notification.store'
-import { handleApiError } from '../../../utils/error-handling'
+import { reportApiError } from '../../../utils/api-feedback'
 import type { Project } from '../../../types/domain/project'
 import type { ApiResponse, DeletePayload, PaginatedResponse } from '../../../types/api'
 
@@ -28,7 +28,7 @@ export const useProjectStore = defineStore('project', () => {
       totalProjects.value = response.meta.total
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -37,7 +37,7 @@ export const useProjectStore = defineStore('project', () => {
     try {
       return await projectService.get(id)
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -48,7 +48,7 @@ export const useProjectStore = defineStore('project', () => {
       notify('projects.created_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -59,7 +59,7 @@ export const useProjectStore = defineStore('project', () => {
       notify('projects.updated_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
@@ -73,7 +73,7 @@ export const useProjectStore = defineStore('project', () => {
       notify('projects.deleted_message')
       return response
     } catch (err: unknown) {
-      handleApiError(err)
+      reportApiError(err)
       throw err
     }
   }
