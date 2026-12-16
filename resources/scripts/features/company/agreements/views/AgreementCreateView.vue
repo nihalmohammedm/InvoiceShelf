@@ -71,7 +71,10 @@ const rules = computed(() => ({
   },
 }))
 
-const v$ = useVuelidate(rules, form)
+// Not collecting the validators of components inside the form: the customer
+// picker carries an add-customer dialog whose own required fields would
+// otherwise make this form permanently invalid.
+const v$ = useVuelidate(rules, form, { $scope: false })
 
 /** Choosing a template copies its text into the editor; the text stays editable. */
 watch(
