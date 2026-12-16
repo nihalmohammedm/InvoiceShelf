@@ -68,6 +68,27 @@
                         @enderror
                     </div>
 
+                    @if ($codeNumber)
+                        <div>
+                            <label for="code" class="mb-1 block text-sm font-medium text-heading">{{ $t('agreements.public_code') }}</label>
+                            <p class="mb-2 text-xs text-muted">{{ $t('agreements.public_code_hint', ['number' => $codeNumber]) }}</p>
+                            @if (session('code_sent'))
+                                <p class="mb-2 text-sm text-alert-success-text">{{ $t('agreements.public_code_sent', ['number' => $codeNumber]) }}</p>
+                            @endif
+                            <div class="flex flex-col gap-2 sm:flex-row">
+                                <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]*"
+                                    class="w-full rounded-lg px-3 py-2 text-sm tracking-widest text-body bg-surface border field-border sm:max-w-[10rem]">
+                                <button type="submit" formaction="{{ route('agreement.public.code', ['agreement' => $agreement->unique_hash]) }}" formnovalidate
+                                    class="rounded-lg border border-line-default px-4 py-2 text-sm font-medium text-body hover:bg-hover">
+                                    {{ session('code_sent') ? $t('agreements.public_code_resend') : $t('agreements.public_code_send') }}
+                                </button>
+                            </div>
+                            @error('code')
+                                <p class="mt-1 text-sm text-alert-error-text">{{ $t('errors.'.$message) }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     <div class="flex items-start gap-3">
                         <input id="consent" name="consent" type="checkbox" value="1" required class="mt-1">
                         <label for="consent" class="text-sm text-body">{{ $t('agreements.public_consent') }}</label>

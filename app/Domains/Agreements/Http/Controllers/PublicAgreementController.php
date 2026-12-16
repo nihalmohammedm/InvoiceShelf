@@ -5,6 +5,7 @@ namespace App\Domains\Agreements\Http\Controllers;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Agreements\Application\AgreementRenderer;
 use App\Domains\Agreements\Application\AgreementService;
+use App\Domains\Agreements\Application\AgreementSigningCode;
 use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Models\Agreement;
 use App\Platform\Http\Controller;
@@ -34,6 +35,7 @@ class PublicAgreementController extends Controller
     public function __construct(
         private readonly AgreementService $agreements,
         private readonly AgreementRenderer $renderer,
+        private readonly AgreementSigningCode $codes,
     ) {}
 
     public function show(Agreement $agreement): Response
@@ -46,22 +48,54 @@ class PublicAgreementController extends Controller
     }
 
     /**
-     * Click-to-sign: a typed name and a ticked consent box. The name, the
-     * time, the address it came from and the text as it stood are kept.
+     * Send the one-time code to the customer's WhatsApp. The typed name comes
+     * back with the page so the signer does not lose it.
+     */
+    public function code(Request $request, Agreement $agreement): RedirectResponse
+    {
+        $this->open($agreement);
+
+        try {
+            $this->assertAnswerable($agreement);
+            $this->codes->send($agreement->loadMissing(['customer', 'company']));
+        } catch (ValidationException $error) {
+            return $this->back($agreement)->withInput($request->only('signed_name'))
+                ->withErrors(['agreement' => $error->errors()['id'][0] ?? 'agreement_wrong_status']);
+        }
+
+        return $this->back($agreement)->withInput($request->only('signed_name'))->with('code_sent', true);
+    }
+
+    /**
+     * Click-to-sign: a typed name, a ticked consent box and, when the customer
+     * can be reached on WhatsApp, the code sent there. The name, the time, the
+     * address it came from and the text as it stood are kept.
      */
     public function sign(Request $request, Agreement $agreement): RedirectResponse
     {
         $this->open($agreement);
 
+        $needsCode = $this->codes->required($agreement);
+
         $data = $request->validate([
             'signed_name' => ['required', 'string', 'min:2', 'max:255'],
             'consent' => ['accepted'],
+            'code' => [$needsCode ? 'required' : 'nullable', 'string', 'max:12'],
         ]);
 
         try {
+            $this->assertAnswerable($agreement);
+
+            if ($needsCode) {
+                $this->codes->verify($agreement, $data['code']);
+            }
+
             $this->agreements->markSigned($agreement, trim($data['signed_name']), $request->ip());
         } catch (ValidationException $error) {
-            return $this->back($agreement)->withErrors(['agreement' => $error->errors()['id'][0] ?? 'agreement_wrong_status']);
+            return $this->back($agreement)->withInput($request->only('signed_name'))
+                ->withErrors(isset($error->errors()['code'])
+                    ? ['code' => $error->errors()['code'][0]]
+                    : ['agreement' => $error->errors()['id'][0] ?? 'agreement_wrong_status']);
         }
 
         AgreementAnswered::dispatch($agreement->id, $agreement->company_id, Agreement::STATUS_SIGNED);
@@ -127,6 +161,16 @@ class PublicAgreementController extends Controller
         abort_if($agreement->status === Agreement::STATUS_DRAFT, 404);
     }
 
+    /**
+     * @throws ValidationException when the agreement is no longer waiting for an answer
+     */
+    private function assertAnswerable(Agreement $agreement): void
+    {
+        if (! in_array($agreement->status, [Agreement::STATUS_SENT, Agreement::STATUS_VIEWED], true)) {
+            throw ValidationException::withMessages(['id' => ['agreement_wrong_status']]);
+        }
+    }
+
     private function back(Agreement $agreement): RedirectResponse
     {
         return redirect()->route('agreement.public', ['agreement' => $agreement->unique_hash]);
@@ -153,6 +197,7 @@ class PublicAgreementController extends Controller
                 'company' => $agreement->company,
                 'body' => $this->renderer->render($agreement),
                 'answerable' => $answerable,
+                'codeNumber' => $answerable && $this->codes->required($agreement) ? $this->codes->maskedNumber($agreement) : null,
                 'stylesheets' => SpaStylesheets::urls(),
                 'theme' => get_company_setting('customer_portal_theme', $agreement->company_id) ?: 'invoiceshelf',
                 'locale' => $locale,

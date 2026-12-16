@@ -2558,7 +2558,13 @@
     "agreement_send_no_email": "This customer has no email address to send the agreement to.",
     "agreement_send_no_whatsapp": "This customer has no usable WhatsApp number, or WhatsApp Delivery is off, and no email address, so the agreement cannot be sent.",
     "agreement_send_failed": "The agreement could not be sent on WhatsApp. Check that the WhatsApp server is connected and try again.",
-    "agreement_expired": "This agreement has passed its end date and can no longer be signed."
+    "agreement_expired": "This agreement has passed its end date and can no longer be signed.",
+    "signing_code_not_needed": "This agreement does not need a verification code.",
+    "signing_code_wait": "A code was sent a moment ago. Please wait a minute before asking for another.",
+    "signing_code_too_many": "Too many codes were requested. Please try again in an hour.",
+    "signing_code_failed": "The code could not be sent on WhatsApp. Please try again, or ask the sender for help.",
+    "signing_code_invalid": "That code is not right. Please check it and try again.",
+    "signing_code_expired": "That code has expired. Please ask for a new one."
   },
   "pdf_estimate_label": "Estimate",
   "pdf_estimate_number": "Estimate Number",
@@ -3307,6 +3313,11 @@
     "public_consent_required": "Please tick the box to agree.",
     "public_not_certified": "Typing your name records your agreement with the time and your internet address. It is not a certified electronic signature.",
     "public_sign": "Sign agreement",
+    "public_code": "Verification code",
+    "public_code_hint": "To sign, enter the 6-digit code we send to your WhatsApp number {number}.",
+    "public_code_send": "Send code",
+    "public_code_resend": "Send a new code",
+    "public_code_sent": "We sent a code to {number} on WhatsApp. It works for 10 minutes.",
     "public_decline": "Decline",
     "public_download": "Download PDF",
     "public_signed": "Signed by {name} on {date}.",
@@ -3329,6 +3340,7 @@
   "agreement_mail_subject": "Agreement :number from :company",
   "agreement_mail_body": ":company has sent you the agreement “:title”. Please read it and let us know whether you accept.",
   "agreement_mail_view": "View agreement",
+  "agreement_signing_code_message": ":code is your code to sign the agreement from :company. It works for :minutes minutes. Do not share it with anyone.",
   "agreement_pdf_label": "Agreement",
   "agreement_pdf_signed_by": "Signed by"
 }

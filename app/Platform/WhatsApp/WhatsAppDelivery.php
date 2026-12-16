@@ -36,6 +36,42 @@ class WhatsAppDelivery
     }
 
     /**
+     * A plain text message to the customer, such as a one-time code. Unlike
+     * `deliver` it has no email to fall back to, so it says whether it went.
+     *
+     * @param  array<string, mixed>|null  $customer
+     */
+    public function sendText(?array $customer, string $text): bool
+    {
+        $phone = $this->phoneFor($customer);
+
+        if ($phone === null) {
+            return false;
+        }
+
+        try {
+            $this->client->sendText($phone, $text);
+        } catch (Throwable $error) {
+            report($error);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * The number a message to this customer would go to, as digits with the
+     * country code, or null when WhatsApp cannot reach them.
+     *
+     * @param  array<string, mixed>|null  $customer
+     */
+    public function numberFor(?array $customer): ?string
+    {
+        return $this->phoneFor($customer);
+    }
+
+    /**
      * @param  array<string, mixed>  $data  the mail payload
      * @param  callable(array<string, mixed>): string  $publicUrl  makes the document's public link from a mail
      *                                                             payload, logging the recipient it holds

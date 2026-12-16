@@ -54,6 +54,7 @@ test('the customer-facing agreement pages sit outside the company middleware and
     expect($routes->map(fn ($route) => implode('|', $route->methods()).' '.$route->uri())->sort()->values()->all())->toBe([
         'GET|HEAD customer/agreements/pdf/{agreement}',
         'GET|HEAD customer/agreements/view/{agreement}',
+        'POST customer/agreements/code/{agreement}',
         'POST customer/agreements/decline/{agreement}',
         'POST customer/agreements/sign/{agreement}',
     ]);
