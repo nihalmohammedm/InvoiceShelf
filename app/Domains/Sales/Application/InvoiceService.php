@@ -77,6 +77,12 @@ class InvoiceService implements InvoicePdfDataProvider
         $invoice->unique_hash = PublicToken::make();
         $invoice->save();
 
+        // Nothing is owed on a zero-total invoice and no payment can ever be
+        // recorded against it, so it is born paid.
+        if ((int) $invoice->total === 0) {
+            $invoice->changeInvoiceStatus(0);
+        }
+
         $this->documentItemService->createItems($invoice, $items);
 
         $companyCurrency = CompanySetting::getSetting('currency', $invoice->company_id);
@@ -526,6 +532,10 @@ class InvoiceService implements InvoicePdfDataProvider
 
         $newInvoice->unique_hash = PublicToken::make();
         $newInvoice->save();
+
+        if ((int) $newInvoice->total === 0) {
+            $newInvoice->changeInvoiceStatus(0);
+        }
 
         $invoice->load('items.taxes');
         $this->documentItemService->createItems($newInvoice, $this->documentItemService->itemsForCopy($invoice));
