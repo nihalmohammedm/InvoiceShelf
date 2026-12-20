@@ -11,10 +11,12 @@ use App\Platform\Pdf\Rendering\QrCode;
  * from any UPI app.
  *
  * The company saves its UPI ID (a virtual payment address such as
- * name@bank) and the name to show as payee. For an INR invoice with a
- * balance left, the QR encodes a `upi://pay` link with the amount and the
- * invoice number filled in. UPI only moves rupees, so invoices in any other
- * currency, credit notes and settled invoices get nothing. Like the payment
+ * name@bank) and the name to show as payee. For an invoice with a balance
+ * left, the QR encodes a `upi://pay` link with the invoice number filled in,
+ * and the amount too when the invoice is in INR. UPI only moves rupees, so
+ * for any other currency the amount is left for the payer to enter rather
+ * than printing a foreign amount as rupees. Credit notes and settled invoices
+ * get nothing. Like the payment
  * link, this only points at where to pay: payments are still recorded by hand.
  */
 class UpiPayments
@@ -29,15 +31,11 @@ class UpiPayments
     public const ID_PATTERN = '/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9]{2,64}$/';
 
     /**
-     * @return array{id: string, name: string, uri: string, qr: string}|null
+     * @return array{id: string, name: string, uri: string, qr: string, has_amount: bool}|null
      */
     public function forInvoice(Invoice $invoice): ?array
     {
         if ($invoice->isCreditNote() || (int) $invoice->due_amount <= 0) {
-            return null;
-        }
-
-        if (strtoupper((string) $invoice->currency?->code) !== 'INR') {
             return null;
         }
 
@@ -49,11 +47,13 @@ class UpiPayments
 
         $name = trim((string) CompanySetting::getSetting(self::NAME_SETTING, $invoice->company_id));
 
+        $inRupees = strtoupper((string) $invoice->currency?->code) === 'INR';
+
         $query = [
             'pa' => $id,
             'pn' => $name,
-            'am' => number_format((int) $invoice->due_amount / 100, 2, '.', ''),
-            'cu' => 'INR',
+            'am' => $inRupees ? number_format((int) $invoice->due_amount / 100, 2, '.', '') : '',
+            'cu' => $inRupees ? 'INR' : '',
             'tn' => 'Invoice '.$invoice->invoice_number,
         ];
 
@@ -68,6 +68,7 @@ class UpiPayments
             'name' => $name,
             'uri' => $uri,
             'qr' => QrCode::svgDataUri($uri),
+            'has_amount' => $inRupees,
         ];
     }
 }

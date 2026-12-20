@@ -469,6 +469,8 @@
                 {!! $notes !!}
             @endif
 
+            @include('app.pdf.partials.upi-payment')
+
         </div>
     </div>
     @include('app.pdf.partials.document-footer')
