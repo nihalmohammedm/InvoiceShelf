@@ -428,7 +428,9 @@ class InvoiceService implements InvoicePdfDataProvider
             'logo' => $logo ?? null,
             'taxes' => $taxes,
             'upi_payment' => app(UpiPayments::class)->forInvoice($invoice),
-            'customer_terms' => $invoice->customer?->terms_and_conditions,
+            'customer_terms' => filled($invoice->customer?->terms_and_conditions)
+                ? $invoice->customer->terms_and_conditions
+                : CompanySetting::getSetting('default_terms_and_conditions', $company->id),
             'bank_details' => CompanySetting::getSetting('bank_details', $company->id),
             'document_footer' => CompanySetting::getSetting('document_footer', $company->id),
         ]);

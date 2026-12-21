@@ -471,6 +471,8 @@
 
             @include('app.pdf.partials.upi-payment')
 
+            @include('app.pdf.partials.terms-and-conditions')
+
         </div>
     </div>
     @include('app.pdf.partials.document-footer')

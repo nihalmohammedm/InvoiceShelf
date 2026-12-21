@@ -7,6 +7,7 @@ import EstimatesTabExpiryDate from './EstimatesTabExpiryDate.vue'
 import EstimatesTabConvertEstimate from './EstimatesTabConvertEstimate.vue'
 import EstimatesTabDefaultFormats from './EstimatesTabDefaultFormats.vue'
 import BankDetailsSettings from './BankDetailsSettings.vue'
+import DefaultTermsSettings from './DefaultTermsSettings.vue'
 import DocumentFooterSettings from './DocumentFooterSettings.vue'
 
 interface Utils {
@@ -58,6 +59,8 @@ const sendAsAttachmentField = computed<boolean>({
   <EstimatesTabDefaultFormats />
   <BaseDivider class="mt-6 mb-2" />
   <BankDetailsSettings />
+  <BaseDivider class="mt-6 mb-2" />
+  <DefaultTermsSettings />
 
   <DocumentFooterSettings />
   <BaseDivider class="mt-6 mb-2" />

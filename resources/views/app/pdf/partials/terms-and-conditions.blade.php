@@ -1,8 +1,9 @@
 {{--
     "Terms & Conditions" block, printed after the bank details on the invoice
-    and estimate PDFs. The text is saved on the customer (Customers > edit >
-    Terms & Conditions) and shared by getPdfData as `customer_terms`. Line
-    breaks are kept; nothing is printed when the customer has none.
+    and estimate PDFs. The text is the customer's own (Customers > edit >
+    Terms & Conditions) or, when the customer has none, the company default
+    (Settings > Customization), shared by getPdfData as `customer_terms`.
+    Line breaks are kept; nothing is printed when there is neither.
 --}}
 @if (filled($customer_terms ?? null))
     <div style="padding-top: 24px; page-break-inside: avoid;">

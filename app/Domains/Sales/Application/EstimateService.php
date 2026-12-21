@@ -266,7 +266,9 @@ class EstimateService implements EstimatePdfDataProvider
             'billing_address' => $estimate->getCustomerBillingAddress(),
             'notes' => $estimate->getNotes(),
             'taxes' => $taxes,
-            'customer_terms' => $estimate->customer?->terms_and_conditions,
+            'customer_terms' => filled($estimate->customer?->terms_and_conditions)
+                ? $estimate->customer->terms_and_conditions
+                : CompanySetting::getSetting('default_terms_and_conditions', $company->id),
             'bank_details' => CompanySetting::getSetting('bank_details', $company->id),
             'document_footer' => CompanySetting::getSetting('document_footer', $company->id),
         ]);

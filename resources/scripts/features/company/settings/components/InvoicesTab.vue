@@ -5,6 +5,7 @@ import { useInvoiceStore } from '@/scripts/features/company/invoices/store'
 import NumberCustomizer from './NumberCustomizer.vue'
 import InvoicesTabDueDate from './InvoicesTabDueDate.vue'
 import BankDetailsSettings from './BankDetailsSettings.vue'
+import DefaultTermsSettings from './DefaultTermsSettings.vue'
 import DocumentFooterSettings from './DocumentFooterSettings.vue'
 import UpiPaymentSettings from './UpiPaymentSettings.vue'
 import WhatsAppSettings from './WhatsAppSettings.vue'
@@ -72,6 +73,8 @@ const sendAsAttachmentField = computed<boolean>({
   <BaseDivider class="mt-6 mb-2" />
 
   <BankDetailsSettings />
+  <BaseDivider class="mt-6 mb-2" />
+  <DefaultTermsSettings />
 
   <DocumentFooterSettings />
 
