@@ -9,7 +9,7 @@ export interface PoweredBy {
 }
 
 const DEFAULT_POWERED_BY: PoweredBy = {
-  name: 'Dotbook',
+  name: 'Dotbook | Connected Dots',
   url: 'https://nihaal.in',
 }
 
