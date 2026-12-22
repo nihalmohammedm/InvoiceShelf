@@ -137,7 +137,7 @@ return [
     */
     'powered_by' => [
         'enabled' => (bool) env('INVOICESHELF_POWERED_BY', true),
-        'name' => env('INVOICESHELF_POWERED_BY_NAME', 'Nihals Invoicer'),
+        'name' => env('INVOICESHELF_POWERED_BY_NAME', 'Dotbook'),
         'url' => env('INVOICESHELF_POWERED_BY_URL', 'https://nihaal.in'),
     ],
 

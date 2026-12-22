@@ -71,7 +71,7 @@ function get_page_title($company_id)
         ? CompanySetting::getSetting('customer_portal_page_title', $company_id)
         : Setting::getSetting('admin_page_title');
 
-    return $configured ?: 'Nihals Invoicer';
+    return $configured ?: 'Dotbook';
 }
 
 /*

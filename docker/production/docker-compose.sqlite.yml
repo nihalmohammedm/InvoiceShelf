@@ -19,8 +19,8 @@ services:
       - invoiceshelf
       # - dokploy-network
     environment:
-      - APP_NAME=Nihals Invoicer
-      - INVOICESHELF_POWERED_BY_NAME=Nihals Invoicer
+      - APP_NAME=Dotbook
+      - INVOICESHELF_POWERED_BY_NAME=Dotbook
       - INVOICESHELF_POWERED_BY_URL=https://nihaal.in
       - APP_ENV=production
       - APP_DEBUG=false

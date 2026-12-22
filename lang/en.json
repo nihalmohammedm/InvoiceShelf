@@ -1105,14 +1105,14 @@
     "sso_no_account": "Your SSO account does not match a user here. Ask an administrator to add a user with your email address.",
     "sso_cancelled": "Signing in with SSO was cancelled.",
     "sso_email_unverified": "Your identity provider has not confirmed your email address, so it cannot be matched to a user here. Ask your administrator to verify it there, then try again.",
-    "sso_app_title": "Sign in to the Nihals Invoicer app on {device}?",
-    "sso_app_notice": "Continue only if you just started this sign-in in the Nihals Invoicer app yourself. If someone sent you this link, cancel: continuing would sign their device in to your account.",
+    "sso_app_title": "Sign in to the Dotbook app on {device}?",
+    "sso_app_notice": "Continue only if you just started this sign-in in the Dotbook app yourself. If someone sent you this link, cancel: continuing would sign their device in to your account.",
     "sso_app_continue": "Continue",
     "sso_app_cancel": "Cancel"
   },
   "client": {
     "connect_heading": "Connect to your server",
-    "connect_description": "Enter the address of the Nihals Invoicer server you want to use.",
+    "connect_description": "Enter the address of the Dotbook server you want to use.",
     "server_address": "Server address",
     "connect": "Connect",
     "connect_anyway": "Connect anyway",
@@ -1135,8 +1135,8 @@
     "app_lock_toggle": "Require Face ID or fingerprint to open the app",
     "app_lock_toggle_description": "The app locks when you open it, and when you come back to it after a while.",
     "app_lock_enable_failed": "The app lock was not turned on: this device did not confirm it is you.",
-    "app_lock_reason": "Unlock Nihals Invoicer",
-    "app_lock_locked_heading": "Nihals Invoicer is locked",
+    "app_lock_reason": "Unlock Dotbook",
+    "app_lock_locked_heading": "Dotbook is locked",
     "app_lock_locked_description": "Confirm it is you to get back to your account.",
     "app_lock_unlock": "Unlock",
     "app_lock_sign_out": "Sign out instead"
@@ -1229,7 +1229,7 @@
     "consent": {
       "page_title": "Connect an app",
       "title": "Connect {client}",
-      "subtitle": "{client} is asking to use your Nihals Invoicer account.",
+      "subtitle": "{client} is asking to use your Dotbook account.",
       "redirect_notice": "After you decide, you will be sent back to {host}. Only continue if you started this from there.",
       "signed_in_as": "Signed in as {email}",
       "company": "Company",
@@ -1246,9 +1246,9 @@
     },
     "connected_apps": {
       "title": "Connected apps",
-      "description": "AI assistants you have connected to Nihals Invoicer. Each works in one of your companies, with the access you gave it.",
+      "description": "AI assistants you have connected to Dotbook. Each works in one of your companies, with the access you gave it.",
       "connect_title": "Connect an assistant",
-      "connect_description": "Add this server to an assistant that supports MCP. It opens Nihals Invoicer in your browser, where you sign in and choose the company and what the assistant may do.",
+      "connect_description": "Add this server to an assistant that supports MCP. It opens Dotbook in your browser, where you sign in and choose the company and what the assistant may do.",
       "server_url": "Server address",
       "unavailable_title": "Not switched on",
       "unavailable_description": "An administrator has to allow AI assistants first, under Administration, Settings, AI connections.",
@@ -1280,12 +1280,12 @@
     "admin": {
       "menu_title": "AI connections",
       "title": "AI connections",
-      "description": "Let AI assistants such as Claude or ChatGPT work with Nihals Invoicer through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
+      "description": "Let AI assistants such as Claude or ChatGPT work with Dotbook through the Model Context Protocol (MCP). Each user connects their own assistant and chooses the company and what it may do.",
       "enable": "Allow AI assistants to connect",
       "enable_description": "When off, the server and its sign-in pages are closed and connected apps stop working. Turning it on again restores them.",
       "server_url": "Server address",
       "insecure_title": "This site is not served over HTTPS",
-      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve Nihals Invoicer over HTTPS before allowing assistants.",
+      "insecure_description": "Assistants refuse servers without HTTPS, and sign-in tokens would travel unencrypted. Serve Dotbook over HTTPS before allowing assistants.",
       "connections": "No connected apps yet | One connected app | {count} connected apps",
       "keys_title": "Signing keys",
       "keys_description": "The keys that sign every connected app's access.",
@@ -1574,7 +1574,7 @@
       "company_logo": "Company Logo",
       "company_signature": "Signature",
       "company_signature_hint": "Printed on the company's side of every agreement. A PNG with a transparent background looks best.",
-      "section_description": "Information about your company that will be displayed on invoices, estimates and other documents created by Nihals Invoicer.",
+      "section_description": "Information about your company that will be displayed on invoices, estimates and other documents created by Dotbook.",
       "phone": "Phone",
       "country": "Country",
       "state": "State",
@@ -1967,7 +1967,7 @@
       "entry_currency": "Currency of this amount",
       "entry_rate_unavailable": "No exchange rate to {currency} yet. Enter the exchange rate, or pick {currency}.",
       "title": "Fix Currency Exchange issues",
-      "description": "Please enter exchange rate of all the currencies mentioned below to help Nihals Invoicer properly calculate the amounts in {currency}.",
+      "description": "Please enter exchange rate of all the currencies mentioned below to help Dotbook properly calculate the amounts in {currency}.",
       "drivers": "Drivers",
       "new_driver": "Add New Provider",
       "edit_driver": "Edit Provider",
@@ -2003,7 +2003,7 @@
       "title": "Tax Types",
       "add_tax": "Add Tax",
       "edit_tax": "Edit Tax",
-      "description": "You can add or Remove Taxes as you please. Nihals Invoicer supports Taxes on Individual Items as well as on the invoice.",
+      "description": "You can add or Remove Taxes as you please. Dotbook supports Taxes on Individual Items as well as on the invoice.",
       "add_new_tax": "Add New Tax",
       "tax_settings": "Tax Settings",
       "tax_per_item": "Tax Per Item",
@@ -2120,9 +2120,9 @@
     },
     "update_app": {
       "title": "Update App",
-      "description": "You can easily update Nihals Invoicer by checking for a new update by clicking the button below",
+      "description": "You can easily update Dotbook by checking for a new update by clicking the button below",
       "client_title": "Server Update",
-      "client_description": "Check the server this app is connected to for a new Nihals Invoicer release and install it. The app itself is updated through your device's app store.",
+      "client_description": "Check the server this app is connected to for a new Dotbook release and install it. The app itself is updated through your device's app store.",
       "client_versions": "Connected to {server}, server {serverVersion}, app {appVersion}",
       "check_update": "Check for updates",
       "insider_consent": "Opt-in for Insider releases. Recommended for testing purposes only.",
@@ -2176,7 +2176,7 @@
     },
     "disk": {
       "title": "File Disks | File Disks",
-      "description": "By default, Nihals Invoicer will use your local disk for saving backups, avatar and other image files. You can configure more than one disk drivers like DigitalOcean, S3 and Dropbox according to your preference.",
+      "description": "By default, Dotbook will use your local disk for saving backups, avatar and other image files. You can configure more than one disk drivers like DigitalOcean, S3 and Dropbox according to your preference.",
       "created_at": "created at",
       "dropbox": "dropbox",
       "name": "Name",
@@ -2227,7 +2227,7 @@
       "disk_setting_description": "Enable this, if you wish to save a copy of each Invoice, Estimate & Payment Receipt PDF on your default disk automatically. Turning this option will decrease the load-time when viewing the PDFs.",
       "select_disk": "Select Disk",
       "disk_settings": "Disk Settings",
-      "confirm_delete": "Your existing files & folders in the specified disk will not be affected but your disk configuration will be deleted from Nihals Invoicer",
+      "confirm_delete": "Your existing files & folders in the specified disk will not be affected but your disk configuration will be deleted from Dotbook",
       "action": "Action",
       "edit_file_disk": "Edit File Disk",
       "success_create": "Disk added successfully",
@@ -2299,7 +2299,7 @@
     "skip": "Skip",
     "install_language": {
       "title": "Choose your language",
-      "description": "Select language wizard to install Nihals Invoicer"
+      "description": "Select language wizard to install Dotbook"
     },
     "database": {
       "database": "Site URL & Database",
@@ -2324,7 +2324,7 @@
     },
     "verify_domain": {
       "title": "Domain Verification",
-      "desc": "Nihals Invoicer uses Session based authentication which requires domain verification for security purposes. Please enter the domain on which you will be accessing your web application.",
+      "desc": "Dotbook uses Session based authentication which requires domain verification for security purposes. Please enter the domain on which you will be accessing your web application.",
       "app_domain": "App Domain",
       "verify_now": "Verify Now",
       "success": "Domain Verify Successfully.",
@@ -2383,7 +2383,7 @@
       "system_req": "System Requirements",
       "php_req_version": "Php (version {version} required)",
       "check_req": "Check Requirements",
-      "system_req_desc": "Nihals Invoicer has a few server requirements. Make sure that your server has the required php version and all the extensions mentioned below."
+      "system_req_desc": "Dotbook has a few server requirements. Make sure that your server has the required php version and all the extensions mentioned below."
     },
     "errors": {
       "migrate_failed": "Migrate Failed",
@@ -2706,7 +2706,7 @@
     "info": "Note"
   },
   "demo": {
-    "banner": "This is the Nihals Invoicer demo. Everyone shares it, and changes are wiped at every reset.",
+    "banner": "This is the Dotbook demo. Everyone shares it, and changes are wiped at every reset.",
     "resets_in_hours": "Next reset in {hours} h {minutes} min.",
     "resets_in_minutes": "Next reset in {minutes} min.",
     "short": "Shared demo",
@@ -3012,7 +3012,7 @@
     "empty_title": "You're all caught up",
     "empty_description": "Notices about your invoices, estimates and schedules show up here.",
     "empty_unread_description": "There is nothing you have not read yet.",
-    "open": "Open in Nihals Invoicer",
+    "open": "Open in Dotbook",
     "mail_footer": "Choose which notifications you get by email",
     "deleted": "Notification deleted",
     "just_now": "Just now",
@@ -3146,7 +3146,7 @@
         "label": "Module switched off",
         "description": "A module is switched off after an upgrade because it does not fit this version.",
         "title": "Module {module} was switched off",
-        "body": "{module} does not fit this version of Nihals Invoicer and was switched off after the upgrade. {problems}"
+        "body": "{module} does not fit this version of Dotbook and was switched off after the upgrade. {problems}"
       },
       "backup_failed": {
         "label": "Backup failed",

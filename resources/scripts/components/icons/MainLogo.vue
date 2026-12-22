@@ -24,12 +24,12 @@ const style = computed(() => (props.lightColor ? { color: props.lightColor } : u
 
 <template>
   <svg
-    viewBox="0 0 238 48"
+    viewBox="0 0 164 48"
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     :style="style"
     role="img"
-    aria-label="Nihals Invoicer"
+    aria-label="Dotbook"
   >
     <LogoTile />
     <text
@@ -39,8 +39,8 @@ const style = computed(() => (props.lightColor ? { color: props.lightColor } : u
       font-family="inherit"
       font-size="25"
       font-weight="600"
-      textLength="172"
+      textLength="98"
       lengthAdjust="spacingAndGlyphs"
-    >Nihals Invoicer</text>
+    >Dotbook</text>
   </svg>
 </template>

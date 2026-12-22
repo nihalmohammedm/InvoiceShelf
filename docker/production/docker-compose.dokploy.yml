@@ -1,0 +1,54 @@
+#-------------------------------------------
+# Dotbook on Dokploy (SQLite)
+#
+# In Dokploy: create a "Compose" application from this repository, set the
+# compose path to
+#     docker/production/docker-compose.dokploy.yml
+# then, under Environment, set:
+#     APP_DOMAIN=books.example.com        (required, no https://)
+# and, to send documents on WhatsApp through GOWA (optional):
+#     GOWA_URL=https://gowa.example.com
+#     GOWA_USERNAME=...
+#     GOWA_PASSWORD=...
+#     GOWA_DEVICE_ID=...                  (only if your GOWA needs one)
+# Finally, under Domains, add APP_DOMAIN with service "webapp" and port 8080
+# (HTTPS on, certificate "letsencrypt"). Dokploy's proxy does the rest, so no
+# host port is published here.
+#
+# APP_KEY is generated on first start and kept on the storage volume.
+#-------------------------------------------
+
+services:
+  webapp:
+    build:
+      context: ../../
+      dockerfile: docker/production/Dockerfile
+    restart: unless-stopped
+    expose:
+      - "8080"
+    volumes:
+      - dotbook_storage:/var/www/html/storage
+      - dotbook_modules:/var/www/html/Modules
+    environment:
+      - APP_NAME=Dotbook
+      - APP_ENV=production
+      - APP_DEBUG=false
+      - APP_URL=https://${APP_DOMAIN:?Set APP_DOMAIN in the Dokploy environment, for example books.example.com}
+      - SESSION_DOMAIN=${APP_DOMAIN}
+      - SANCTUM_STATEFUL_DOMAINS=${APP_DOMAIN}
+      - DB_CONNECTION=sqlite
+      - DB_DATABASE=/var/www/html/storage/app/database.sqlite # please don't touch this!
+      - CACHE_STORE=file
+      - SESSION_DRIVER=file
+      - SESSION_LIFETIME=240
+      - INVOICESHELF_POWERED_BY_NAME=Dotbook
+      - INVOICESHELF_POWERED_BY_URL=https://nihaal.in
+      # WhatsApp delivery through GOWA. Empty GOWA_URL = email only.
+      - GOWA_URL=${GOWA_URL:-}
+      - GOWA_USERNAME=${GOWA_USERNAME:-}
+      - GOWA_PASSWORD=${GOWA_PASSWORD:-}
+      - GOWA_DEVICE_ID=${GOWA_DEVICE_ID:-}
+
+volumes:
+  dotbook_storage:
+  dotbook_modules:

@@ -9,7 +9,7 @@ export interface PoweredBy {
 }
 
 const DEFAULT_POWERED_BY: PoweredBy = {
-  name: 'Nihals Invoicer',
+  name: 'Dotbook',
   url: 'https://nihaal.in',
 }
 

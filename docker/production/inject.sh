@@ -3,7 +3,7 @@ function replace_or_insert() {
     local value="$2"
 
     # A value with whitespace or a # must be quoted in .env, or the dotenv
-    # parser refuses the whole file ("Nihals Invoicer" as APP_NAME, say).
+    # parser refuses the whole file ("Dotbook" as APP_NAME, say).
     if [[ "$value" =~ [[:space:]\#] ]]; then
         value="${value//\\/\\\\}"
         value="${value//\"/\\\"}"

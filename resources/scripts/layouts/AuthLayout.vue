@@ -17,7 +17,7 @@
         <img
           v-else
           :src="loginPageLogo"
-          alt="Nihals Invoicer"
+          alt="Dotbook"
           class="h-12 w-auto"
         />
       </div>

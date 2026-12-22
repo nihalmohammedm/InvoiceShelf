@@ -5,7 +5,7 @@
     xmlns="http://www.w3.org/2000/svg"
     fill="none"
     role="img"
-    aria-label="Nihals Invoicer"
+    aria-label="Dotbook"
   >
     <LogoTile />
   </svg>
