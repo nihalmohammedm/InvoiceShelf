@@ -35,7 +35,7 @@
         .header-logo {
 
             text-transform: capitalize;
-            color: #817AE3;
+            color: #0C1C44;
             padding-top: 0px;
         }
 
@@ -117,7 +117,7 @@
             font-size: 12px;
             line-height: 18px;
             text-align: left;
-            color: #55547A
+            color: #4A5473
         }
 
         .attribute-value {
@@ -158,7 +158,7 @@
             text-align: center;
             color: rgba(0, 0, 0, 0.85);
             padding: 5px;
-            color: #55547A;
+            color: #4A5473;
         }
 
         tr.item-table-heading-row th {
@@ -210,7 +210,7 @@
 
         .total-table-attribute-label {
             font-size: 12px;
-            color: #55547A;
+            color: #4A5473;
             text-align: left;
             padding-left: 10px;
         }
@@ -264,7 +264,7 @@
         /* -- Helpers -- */
 
         .text-primary {
-            color: #5851DB;
+            color: #0C1C44;
         }
 
         .text-center {
@@ -399,7 +399,7 @@
         </div>
 
         <div class="items-table-wrapper">
-            @include('app.pdf.invoice.partials.table')
+            @include('app.pdf.invoice.partials.table', ['accent' => '#0C1C44'])
         </div>
 
         <div class="notes">

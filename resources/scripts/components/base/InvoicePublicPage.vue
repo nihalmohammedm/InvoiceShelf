@@ -43,7 +43,7 @@ const shareableLink = computed<string>(() => {
 })
 
 function getLogo(): URL {
-  const imgUrl = new URL('$images/logo-gray.png', import.meta.url)
+  const imgUrl = new URL('$images/logo-new.png', import.meta.url)
   return imgUrl
 }
 
