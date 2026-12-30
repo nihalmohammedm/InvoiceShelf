@@ -5,11 +5,11 @@
     <main
       class="
         relative flex min-h-screen flex-col items-center justify-center
-        px-4 py-12 sm:px-6
+        px-5 py-10 sm:px-6 sm:py-12
       "
     >
       <!-- Logo above the card -->
-      <div class="mb-8 flex justify-center">
+      <div class="mb-6 flex justify-center sm:mb-8">
         <MainLogo
           v-if="!loginPageLogo"
           class="w-auto h-11 text-heading"
@@ -24,15 +24,15 @@
 
       <!-- Auth card — same visual language as BaseCard -->
       <article
-        :class="showHeading ? 'py-10 sm:py-12' : 'pt-0 pb-10 sm:pb-12'"
+        :class="showHeading ? 'py-8 sm:py-12' : 'pt-0 pb-8 sm:pb-12'"
         class="
           w-full max-w-md
           bg-surface
-          rounded-xl
+          rounded-3xl sm:rounded-2xl
           border border-line-default
-          shadow-sm
+          shadow-lg shadow-primary-900/5
           backdrop-blur-sm
-          px-8 sm:px-10
+          px-6 sm:px-10
         "
       >
         <header v-if="showHeading" class="text-center mb-8">

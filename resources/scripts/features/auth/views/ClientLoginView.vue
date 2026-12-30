@@ -30,6 +30,10 @@
         <!-- eslint-enable vuejs-accessibility/no-autofocus -->
       </BaseInputGroup>
 
+      <p class="mt-2 text-xs text-subtle">
+        {{ $t('client.connect_hint') }}
+      </p>
+
       <ul
         v-if="warnings.length"
         class="

@@ -5,7 +5,7 @@
   "description": "Capacitor shell for the InvoiceShelf thin client. The web bundle is built at the repository root into mobile/www.",
   "scripts": {
     "sync": "cap sync",
-    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#4a3dff' --iconBackgroundColorDark '#4a3dff' --splashBackgroundColor '#4a3dff' --splashBackgroundColorDark '#4a3dff'",
+    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#0c1c44' --iconBackgroundColorDark '#0c1c44' --splashBackgroundColor '#0c1c44' --splashBackgroundColorDark '#0c1c44'",
     "android:build": "cd android && ./gradlew assembleDebug"
   },
   "dependencies": {

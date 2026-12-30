@@ -1,21 +1,6 @@
-<!--
-  Source artwork for `pnpm -C mobile run assets`, which rasterises these into
-  every density the two native projects want. All five are the mark from
-  `resources/static/img/logo-mark.svg`, re-cut per layer; the rounded corners
-  of that file are gone because iOS and Android each apply their own mask and
-  artwork that carried its own would be rounded twice.
-
-  icon-only: the whole icon, plate included. iOS uses it as the app
-  icon and Android as the pre-adaptive launcher icon, and neither
-  composites a background under it, so it has to carry its own.
--->
-<svg width="1024" height="1024" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="48" height="48" fill="#4A3DFF"></rect>
-  <g transform="translate(22.5 24) scale(0.78) translate(-24 -24)">
-    <path d="M12,11 a4,4 0 0 1 4,-4 h16 a4,4 0 0 1 4,4 v22 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 l-2,4 l-2,-4 Z" fill="none" stroke="#fff" stroke-width="2.9" stroke-linejoin="round"></path>
-    <line x1="17" y1="16" x2="31" y2="16" stroke="#fff" stroke-width="2.9" stroke-linecap="round"></line>
-    <line x1="17" y1="21.5" x2="26" y2="21.5" stroke="#fff" stroke-width="2.9" stroke-linecap="round"></line>
-    <circle cx="33" cy="33" r="9" fill="#fff"></circle>
-    <path d="M29.2 33.2 l2.6 2.7 l4.6 -5.6" fill="none" stroke="#4A3DFF" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path>
-  </g>
-</svg>
+<!-- Dotbook mark (resources/static/img/logo-white.svg) on the brand navy gradient. Source for `pnpm -C mobile run assets`. -->
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2F4F9E"/><stop offset="1" stop-color="#0C1C44"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(512 512) scale(2.1352) translate(-217.5 -219.5)"><rect x="128" y="156" width="93" height="22" rx="11" fill="white"/>
+<rect x="128" y="242" width="63" height="22" rx="11" fill="white"/>
+<rect x="128" y="199" width="112" height="22" rx="11" fill="white"/>
+<path d="M235.127 82.0117C244.343 82.2376 253.179 85.6413 260.155 91.6133C260.886 92.239 261.682 92.7856 262.495 93.2998C263.713 94.0699 264.878 95.0124 265.963 96.1387L284.536 115.417L319.268 149.518L320.843 151.034C321.207 151.385 321.553 151.745 321.88 152.111C329.004 159.546 333 169.456 333 179.784V242H308V193C308 186.925 303.075 182 297 182H253C243.059 182 235 173.941 235 164V120.5C235 113.044 228.963 107 221.507 107H117C108.716 107 102 113.716 102 122V308C102 316.284 108.716 323 117 323H267V348H117L115.968 347.987C94.6965 347.448 77.5515 330.304 77.0127 309.032L77 308V122C77 100.254 94.3534 82.5602 115.968 82.0127L117 82H234.146L235.127 82.0117Z" fill="white"/>
+<path d="M288.372 225.665C324.693 223.691 355.775 251.442 357.9 287.741C360.024 324.04 332.391 355.225 296.089 357.499C259.575 359.786 228.157 331.966 226.02 295.455C223.883 258.944 251.841 227.651 288.372 225.665ZM270.165 252.841V260.206H272.697C276.609 260.206 279.908 260.628 282.593 261.472C285.355 262.316 287.541 263.658 289.152 265.499C290.763 267.263 291.836 269.565 292.373 272.403H270.165V279.768H292.489C292.182 282.836 291.223 285.252 289.612 287.017C288.001 288.781 285.776 290.047 282.938 290.814C280.176 291.582 276.762 291.965 272.697 291.965H270.165V297.027L291.914 335.001H303.651L281.672 298.754C287.809 297.91 292.719 295.954 296.401 292.886C300.16 289.741 302.308 285.368 302.845 279.768H317.804V272.403H302.615C302.308 269.718 301.579 267.378 300.428 265.384C299.278 263.389 297.82 261.664 296.056 260.206H317.804V252.841H270.165Z" fill="white"/></g></svg>

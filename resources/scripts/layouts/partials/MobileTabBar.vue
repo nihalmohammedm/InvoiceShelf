@@ -17,7 +17,7 @@
           :class="[
             hasActiveUrl(tab.link) ? 'text-primary-600' : 'text-muted',
           ]"
-          class="relative flex flex-col items-center justify-center h-full gap-0.5 px-1"
+          class="relative flex flex-col items-center justify-center h-full gap-0.5 px-1 transition-transform active:scale-95"
         >
           <span
             :class="hasActiveUrl(tab.link) ? 'bg-primary-600/12' : ''"
@@ -34,7 +34,7 @@
         <button
           type="button"
           :class="[isMoreActive ? 'text-primary-600' : 'text-muted']"
-          class="flex flex-col items-center justify-center w-full h-full gap-0.5 px-1"
+          class="flex flex-col items-center justify-center w-full h-full gap-0.5 px-1 transition-transform active:scale-95"
           aria-haspopup="dialog"
           :aria-expanded="globalStore.isSidebarOpen"
           @click="globalStore.setSidebarVisibility(true)"

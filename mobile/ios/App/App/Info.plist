@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>InvoiceShelf</string>
+        <string>Dotbook</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleURLTypes</key>
@@ -59,7 +59,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>InvoiceShelf uses the camera so you can photograph a receipt and attach it to an expense.</string>
+	<string>Dotbook uses the camera so you can photograph a receipt and attach it to an expense.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>InvoiceShelf uses Face ID to unlock the app, so your account stays closed to anyone else holding your phone.</string>
 	<!--

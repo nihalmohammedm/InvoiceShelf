@@ -1113,6 +1113,7 @@
   "client": {
     "connect_heading": "Connect to your server",
     "connect_description": "Enter the address of the Dotbook server you want to use.",
+    "connect_hint": "It is the same address you open in a browser. You only need to do this once.",
     "server_address": "Server address",
     "connect": "Connect",
     "connect_anyway": "Connect anyway",
