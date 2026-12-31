@@ -147,3 +147,25 @@ test('the website template is filled in from the estimate and the stages', funct
         ->toContain('EST-000042')->toContain('Cart and checkout')->toContain('6 weeks')->toContain('Development')
         ->not->toMatch('/\{[A-Z_]+\}/')->not->toMatch('/\[[A-Za-z]/');
 });
+
+test('an agreement lists the consumables of its estimate apart from the work', function () {
+    EstimateItem::factory()->create([
+        'estimate_id' => $this->estimate->id, 'company_id' => $this->companyId,
+        'name' => 'Cloud <server>', 'quantity' => 1, 'total' => 234106, 'is_consumable' => true,
+    ]);
+    $id = ($this->agreement)([
+        'estimate_id' => $this->estimate->id,
+        'body' => '<p>{ESTIMATE_ITEMS}</p><p>{CONSUMABLES}</p>',
+    ])->json('data.id');
+
+    $body = ($this->show)($id)->json('data.rendered_body');
+
+    // The consumable sits under its own heading, with its amount, not in the scope.
+    expect($body)->toContain('<h2>Consumables</h2>')->toContain('Cloud &lt;server&gt;')->toContain('2,341.06')
+        ->and(substr_count($body, 'Cloud &lt;server&gt;'))->toBe(1)
+        ->and($body)->toContain('Online &lt;shop&gt;')->not->toContain('{');
+
+    // No consumables, no heading and no leftover placeholder.
+    EstimateItem::query()->where('is_consumable', true)->delete();
+    expect(($this->show)($id)->json('data.rendered_body'))->not->toContain('Consumables')->not->toContain('{');
+});

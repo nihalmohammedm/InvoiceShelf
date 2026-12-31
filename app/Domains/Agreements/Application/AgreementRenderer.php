@@ -38,6 +38,7 @@ class AgreementRenderer
         '{ESTIMATE_NUMBER}',
         '{ESTIMATE_ITEMS}',
         '{MILESTONES}',
+        '{CONSUMABLES}',
         '{DURATION}',
         '{COMPLETION_DATE}',
     ];
@@ -102,6 +103,7 @@ class AgreementRenderer
 
         $items = $estimate ? $this->estimateItems($estimate) : '';
         $milestones = $this->milestones($agreement);
+        $consumables = $estimate ? $this->consumables($estimate) : '';
 
         return [
             '{ESTIMATE_NUMBER}' => e((string) $estimate?->estimate_number),
@@ -113,6 +115,11 @@ class AgreementRenderer
             '{ESTIMATE_ITEMS}' => $items,
             '<p>{MILESTONES}</p>' => $milestones,
             '{MILESTONES}' => $milestones,
+            // Like the lists above, a block that holds nothing else goes along
+            // with its placeholder, and nothing is left behind when there are
+            // no consumables.
+            '<p>{CONSUMABLES}</p>' => $consumables,
+            '{CONSUMABLES}' => $consumables,
         ];
     }
 
@@ -125,7 +132,7 @@ class AgreementRenderer
         $html = '';
         $open = false;
 
-        foreach ($estimate->items->sortBy('id') as $item) {
+        foreach ($estimate->items->sortBy('id')->reject(fn ($item) => $item->is_consumable) as $item) {
             if (filled($item->section_heading)) {
                 $html .= ($open ? '</ul>' : '').'<h3>'.e($item->section_heading).'</h3>';
                 $open = false;
@@ -140,6 +147,32 @@ class AgreementRenderer
         }
 
         return $html.($open ? '</ul>' : '');
+    }
+
+    /**
+     * The estimate's consumables (a server, a domain and the like): costs billed
+     * as they are and passed on, so they are not part of the work above. Empty
+     * when the estimate has none.
+     */
+    private function consumables(Estimate $estimate): string
+    {
+        $items = $estimate->items->sortBy('id')->filter(fn ($item) => $item->is_consumable);
+
+        if ($items->isEmpty()) {
+            return '';
+        }
+
+        $currency = $estimate->customer?->currency;
+        $money = fn (int $amount): string => e(trim(strip_tags(format_money_pdf($amount, $currency)).' '.($currency?->code ?? '')));
+        $row = fn (string $tag, string $name, string $amount): string => "<tr><{$tag}><p>{$name}</p></{$tag}><{$tag}><p>{$amount}</p></{$tag}></tr>";
+
+        return '<h2>'.e(__('agreement_consumables_heading')).'</h2>'
+            .'<p>'.e(__('agreement_consumables_intro')).'</p>'
+            .'<table>'
+            .$row('th', e(__('agreement_consumables_item')), e(__('agreement_consumables_amount')))
+            .$items->map(fn ($item): string => $row('td', '<strong>'.e($item->name).'</strong>', $money((int) $item->total)))->implode('')
+            .$row('td', '<strong>'.e(__('agreement_stage_total')).'</strong>', '<strong>'.$money((int) $items->sum('total')).'</strong>')
+            .'</table>';
     }
 
     /**
