@@ -6,6 +6,7 @@ use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Agreements\Application\AgreementRenderer;
 use App\Domains\Agreements\Application\AgreementService;
 use App\Domains\Agreements\Application\AgreementSigningCode;
+use App\Domains\Agreements\Application\Letterhead;
 use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Agreements\Rules\SignatureImage;
@@ -31,8 +32,12 @@ use Illuminate\Validation\ValidationException;
  */
 class PublicAgreementController extends Controller
 {
-    /** The page margin of an agreement's PDF, on all four sides. */
-    private const PDF_MARGIN = '18mm';
+    /** The margins of an agreement's PDF: the letterhead is in the top one, the footer in the bottom one. */
+    private const PDF_MARGIN_TOP = '40mm';
+
+    private const PDF_MARGIN_SIDE = '18mm';
+
+    private const PDF_MARGIN_BOTTOM = '24mm';
 
     public function __construct(
         private readonly AgreementService $agreements,
@@ -139,6 +144,8 @@ class PublicAgreementController extends Controller
         $locale = $this->language($agreement);
         App::setLocale($locale);
 
+        $pageLabel = SpaTranslations::get($locale, 'agreements.page_of');
+
         // The PDF engine reads the logo from disk; a remote disk gives an address it cannot always reach.
         $logo = $agreement->company->logo_path;
 
@@ -147,14 +154,19 @@ class PublicAgreementController extends Controller
             'company' => $agreement->company,
             'body' => $this->renderer->render($agreement),
             'logoSrc' => $logo ? ImageUtils::toBase64Src($logo) : null,
+            'letterhead' => Letterhead::lines($agreement->company),
+            'pageLabel' => $pageLabel,
             'companySignatureSrc' => ($companySignature = $agreement->company->signature_path) ? ImageUtils::toBase64Src($companySignature) : null,
             't' => fn (string $key, array $replace = []): string => SpaTranslations::get($locale, $key, $replace),
         ]);
 
         // The configured paper with a real margin on every page. Invoices keep
         // the configured margin of zero because their header band bleeds to the
-        // edge; an agreement is a letter and needs room around its text.
-        $page = PdfPageSetup::fromConfig()->withUniformMargin(self::PDF_MARGIN);
+        // edge; an agreement is a letter: room around its text, and the
+        // letterhead, footer and page number in the margins.
+        $page = PdfPageSetup::fromConfig()
+            ->withMargins(self::PDF_MARGIN_TOP, self::PDF_MARGIN_SIDE, self::PDF_MARGIN_BOTTOM, self::PDF_MARGIN_SIDE)
+            ->withPageNumbers($pageLabel);
 
         return Pdf::loadView('app.pdf.agreement.agreement', PdfMetadata::forDocument(
             __('agreement_pdf_label'),
@@ -211,6 +223,7 @@ class PublicAgreementController extends Controller
                 'agreement' => $agreement,
                 'company' => $agreement->company,
                 'body' => $this->renderer->render($agreement),
+                'letterhead' => Letterhead::lines($agreement->company),
                 'companySignatureSrc' => $agreement->company->signature,
                 'answerable' => $answerable,
                 'codeChannel' => $answerable ? $this->codes->channel($agreement) : null,

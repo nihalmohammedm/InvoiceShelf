@@ -45,6 +45,8 @@ export interface Agreement {
   signed_at_label?: string | null
   signed_name: string | null
   company_signatory?: string | null
+  /** The lines beside the logo on the company's letterhead. Only on a single agreement. */
+  letterhead?: string[]
   signature_image?: string | null
   declined_at: string | null
   terminated_at: string | null

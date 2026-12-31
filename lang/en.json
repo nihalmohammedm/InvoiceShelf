@@ -3415,6 +3415,7 @@
     "not_found": "This agreement could not be found.",
     "customer_none": "No agreements for this customer yet.",
     "prepared_by": "Prepared by {company} for {customer}",
+    "page_of": "Page {page} of {total}",
     "client_signature": "Client’s signature and date",
     "company_signature": "{name} for {company}",
     "company_signature_unnamed": "{company}’s signature",

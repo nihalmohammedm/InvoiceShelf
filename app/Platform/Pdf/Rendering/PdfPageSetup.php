@@ -44,6 +44,7 @@ final class PdfPageSetup
         public readonly string $marginRight,
         public readonly string $marginBottom,
         public readonly string $marginLeft,
+        public readonly ?string $pageNumbers = null,
     ) {}
 
     public static function fromConfig(): self
@@ -85,16 +86,47 @@ final class PdfPageSetup
      */
     public function withUniformMargin(string $margin): self
     {
-        $margin = self::assertLength($margin, "Invalid PDF page margin: \"{$margin}\".");
+        return $this->withMargins($margin, $margin, $margin, $margin);
+    }
+
+    /**
+     * A copy of this page with the given margins, in CSS order.
+     */
+    public function withMargins(string $top, string $right, string $bottom, string $left): self
+    {
+        $check = fn (string $margin): string => self::assertLength($margin, "Invalid PDF page margin: \"{$margin}\".");
 
         return new self(
             width: $this->width,
             height: $this->height,
             orientation: $this->orientation,
-            marginTop: $margin,
-            marginRight: $margin,
-            marginBottom: $margin,
-            marginLeft: $margin,
+            marginTop: $check($top),
+            marginRight: $check($right),
+            marginBottom: $check($bottom),
+            marginLeft: $check($left),
+            pageNumbers: $this->pageNumbers,
+        );
+    }
+
+    /**
+     * A copy of this page that prints its number at the bottom right of every
+     * page, from a label such as "Page {page} of {total}".
+     *
+     * Only dompdf acts on this. Its CSS knows no page total, so DompdfDriver
+     * draws the number once the pages exist. For Gotenberg the template brings
+     * a `_footer` view, where Chromium fills in the counts.
+     */
+    public function withPageNumbers(string $label): self
+    {
+        return new self(
+            width: $this->width,
+            height: $this->height,
+            orientation: $this->orientation,
+            marginTop: $this->marginTop,
+            marginRight: $this->marginRight,
+            marginBottom: $this->marginBottom,
+            marginLeft: $this->marginLeft,
+            pageNumbers: $label,
         );
     }
 

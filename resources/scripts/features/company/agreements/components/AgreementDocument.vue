@@ -5,7 +5,7 @@ import { useCompanyStore } from '../../../../stores/company.store'
 import type { Agreement } from '../../../../types/domain/agreement'
 
 /**
- * An agreement laid out as the customer receives it: logo, who it is for, the
+ * An agreement laid out as the customer receives it: letterhead, who it is for, the
  * text, and the signature lines. The same look as the customer's page and the
  * PDF (resources/views/agreements/partials), so what staff review is what the
  * customer reads.
@@ -31,10 +31,17 @@ const period = computed<string>(() =>
 
 <template>
   <div class="agr-doc">
-    <header class="agr-header">
-      <img v-if="company?.logo" class="agr-logo" :src="company.logo" :alt="companyName">
-      <div v-else class="agr-brand">{{ companyName }}</div>
+    <div class="agr-letterhead">
+      <div class="logo">
+        <img v-if="company?.logo" :src="company.logo" :alt="companyName">
+      </div>
+      <div class="details">
+        <div class="name">{{ companyName }}</div>
+        <div v-for="line in agreement.letterhead ?? []" :key="line">{{ line }}</div>
+      </div>
+    </div>
 
+    <header class="agr-header">
       <h1 class="agr-title">{{ customerName }}</h1>
       <p class="agr-prepared">
         {{ t('agreements.prepared_by', { company: companyName, customer: customerName }) }} | {{ period }}
@@ -81,19 +88,38 @@ const period = computed<string>(() =>
   border-bottom: 1px solid var(--color-line-default);
 }
 
-.agr-logo {
-  margin: 0 auto 16px auto;
-  height: 50px;
+.agr-letterhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 28px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--color-heading);
 }
 
-.agr-brand {
-  display: inline-block;
-  margin: 0 auto 16px auto;
-  padding: 14px 40px;
-  background: var(--color-surface-secondary);
-  border-radius: 12px;
+.agr-letterhead .logo {
+  width: 34%;
+}
+
+.agr-letterhead .logo img {
+  max-width: 100%;
+  max-height: 60px;
+}
+
+.agr-letterhead .details {
+  width: 66%;
+  text-align: end;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--color-muted);
+}
+
+.agr-letterhead .name {
+  font-size: 15px;
+  line-height: 20px;
   font-weight: bold;
-  color: var(--color-body);
+  color: var(--color-heading);
 }
 
 .agr-title {

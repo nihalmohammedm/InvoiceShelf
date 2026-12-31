@@ -1,23 +1,28 @@
 <?php
 
+use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Agreements\Application\AgreementDelivery;
+use App\Domains\Agreements\Application\Letterhead;
 use App\Domains\Agreements\Application\SignatureStamp;
 use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Mail\SendAgreementMail;
 use App\Domains\Agreements\Mail\SendSigningCodeMail;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Agreements\Models\AgreementTemplate;
+use App\Domains\Contacts\Models\Country;
 use App\Domains\Contacts\Models\Customer;
 use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Notifications\AppNotification;
+use App\Platform\Pdf\Rendering\GotenbergPdfDriver;
 use App\Platform\Pdf\Rendering\PdfPageSetup;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
@@ -410,4 +415,101 @@ test('the company side of the signature line is the authorised signatory, named 
 
     Sanctum::actingAs($this->user, ['*']);
     $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.company_signatory', $signatory);
+});
+
+/** A company whose Company Info is filled in, the way a letterhead needs it. */
+function fillCompanyInfo(int $companyId): Company
+{
+    $company = Company::findOrFail($companyId);
+    $company->update(['name' => 'Dotworld Technologies', 'tax_id' => '32ABCDE1234F1Z5']);
+    $company->address()->updateOrCreate([], [
+        'address_street_1' => '4th Floor, Hilite Tower',
+        'address_street_2' => null,
+        'city' => 'Kozhikode',
+        'state' => 'Kerala',
+        'zip' => '673014',
+        'phone' => '+91 495 123 4567',
+        'country_id' => Country::where('code', 'IN')->value('id'),
+    ]);
+
+    return $company->fresh();
+}
+
+test('an agreement is on the company letterhead, for the customer and for staff', function () {
+    $company = fillCompanyInfo($this->companyId);
+    $agreement = sentAgreement($this->customer);
+
+    $lines = [
+        '4th Floor, Hilite Tower, Kozhikode, Kerala 673014, India',
+        '+91 495 123 4567',
+        'Tax-ID: 32ABCDE1234F1Z5',
+    ];
+
+    expect(Letterhead::lines($company))->toBe($lines);
+
+    get(publicUrl($agreement))->assertOk()->assertSee('class="agr-letterhead"', false)->assertSeeInOrder(['Dotworld Technologies', ...$lines]);
+
+    Sanctum::actingAs($this->user, ['*']);
+    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.letterhead', $lines);
+    $this->getJson('api/v1/agreements')->assertOk()->assertJsonMissingPath('data.0.letterhead');
+});
+
+test('a letterhead leaves out what the company has not filled in', function () {
+    $company = Company::findOrFail($this->companyId);
+    $company->update(['tax_id' => null, 'vat_id' => null]);
+    $company->address()->delete();
+
+    expect(Letterhead::lines($company->fresh()))->toBe([]);
+
+    get(publicUrl(sentAgreement($this->customer), 'pdf'))->assertOk();
+});
+
+test('the letterhead, the agreement number and the page number are on every page of the pdf', function () {
+    fillCompanyInfo($this->companyId);
+    config(['pdf.driver' => 'dompdf', 'dompdf.options.compress' => false]);
+    $agreement = sentAgreement($this->customer, ['body' => str_repeat('<p>One more clause of the agreement.</p>', 90)]);
+
+    $canvas = null;
+    $this->app->resolving('dompdf.wrapper', function ($wrapper) use (&$canvas) {
+        $canvas = $wrapper;
+    });
+
+    get(publicUrl($agreement, 'pdf'))->assertOk();
+
+    $pages = $canvas->getDomPDF()->getCanvas()->get_page_count();
+    $cpdf = $canvas->getDomPDF()->getCanvas()->get_cpdf();
+    // Text is written as UTF-16, one string per run.
+    $drawn = fn (string $text): int => collect($cpdf->objects)
+        ->sum(fn (array $object): int => substr_count((string) ($object['c'] ?? ''), mb_convert_encoding($text, 'UTF-16BE')));
+
+    expect($pages)->toBeGreaterThan(1)
+        ->and($drawn('Dotworld'))->toBeGreaterThanOrEqual($pages)
+        ->and($drawn($agreement->agreement_number))->toBeGreaterThanOrEqual($pages);
+
+    foreach (range(1, $pages) as $page) {
+        expect($drawn("Page {$page} of {$pages}"))->toBe(1);
+    }
+});
+
+test('gotenberg gets the letterhead and page numbers as its own header and footer', function () {
+    fillCompanyInfo($this->companyId);
+    config(['pdf.driver' => 'gotenberg', 'pdf.connections.gotenberg.host' => 'http://gotenberg.example.com:3000']);
+    $agreement = sentAgreement($this->customer);
+
+    View::share([
+        'agreement' => $agreement,
+        'company' => $agreement->company,
+        'letterhead' => Letterhead::lines($agreement->company),
+        'logoSrc' => null,
+        'pageLabel' => 'Page {page} of {total}',
+        'body' => '',
+        't' => fn (string $key): string => $key,
+    ]);
+
+    $body = (string) (new GotenbergPdfDriver)->buildRequest('app.pdf.agreement.agreement')->getBody();
+
+    expect($body)->toContain('header.html')->toContain('Tax-ID: 32ABCDE1234F1Z5')
+        ->toContain('Page <span class="pageNumber"></span> of <span class="totalPages"></span>')
+        // The fixed copies are dompdf's; Chromium would print them over the text.
+        ->not->toContain('class="page-header"');
 });

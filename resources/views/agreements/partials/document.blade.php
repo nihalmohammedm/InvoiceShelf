@@ -1,12 +1,11 @@
-{{-- One agreement as a document: logo, who it is for, the text, and the signature lines. $logoSrc is already safe to print; $body is sanitized by AgreementRenderer. --}}
+{{-- One agreement as a document: the company's letterhead, who it is for, the text, and the signature lines. $body is sanitized by AgreementRenderer. --}}
 <div class="agr-doc">
-    <div class="agr-header">
-        @if ($logoSrc)
-            <img class="agr-logo" src="{{ $logoSrc }}" alt="{{ $company->name }}">
-        @else
-            <div class="agr-brand">{{ $company->name }}</div>
-        @endif
+    {{-- In the PDF the letterhead repeats in the margin of every page instead. --}}
+    @if ($web)
+        @include('agreements.partials.letterhead', ['ink' => ['heading' => 'var(--color-heading)', 'muted' => 'var(--color-muted)', 'rule' => 'var(--color-heading)']])
+    @endif
 
+    <div class="agr-header">
         <h1 class="agr-title">{{ $agreement->customer?->name }}</h1>
         <p class="agr-prepared">
             {{ $t('agreements.prepared_by', ['company' => $company->name, 'customer' => $agreement->customer?->name ?? '']) }}

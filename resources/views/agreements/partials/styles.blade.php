@@ -7,13 +7,12 @@
 <style type="text/css">
     .agr-doc { color: {{ $c['body'] }}; font-size: 14px; line-height: 1.6; }
     .agr-header { text-align: center; padding-bottom: 20px; margin-bottom: 24px; border-bottom: 1px solid {{ $c['line'] }}; }
-    .agr-logo { margin: 0 auto 16px auto; height: 50px; }
-    .agr-brand { display: inline-block; margin: 0 auto 16px auto; padding: 14px 40px; background: {{ $c['box'] }}; border-radius: 12px; font-weight: bold; color: {{ $c['body'] }}; }
+    .agr-letterhead { margin-bottom: 28px; }
     .agr-title { font-size: 28px; font-weight: bold; color: {{ $c['heading'] }}; margin: 0 0 8px 0; }
     .agr-prepared { font-size: 12px; color: {{ $c['muted'] }}; margin: 0; }
     .agr-ref { font-size: 12px; color: {{ $c['muted'] }}; margin: 4px 0 0 0; }
 
-    .agr-body h1, .agr-body h2, .agr-body h3 { color: {{ $c['heading'] }}; font-weight: bold; line-height: 1.3; }
+    .agr-body h1, .agr-body h2, .agr-body h3 { color: {{ $c['heading'] }}; font-weight: bold; line-height: 1.3; page-break-after: avoid; }
     .agr-body h2 { font-size: 18px; margin: 28px 0 10px 0; padding-top: 22px; border-top: 1px solid {{ $c['line'] }}; }
     .agr-body > h2:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
     .agr-body h3 { font-size: 15px; margin: 18px 0 6px 0; }
@@ -34,7 +33,7 @@
     .agr-body td p, .agr-body th p { margin: 0 0 4px 0; }
     .agr-body td ul, .agr-body th ul { margin: 4px 0; padding-left: 16px; }
 
-    .agr-sign { width: 100%; margin-top: 56px; border-collapse: collapse; }
+    .agr-sign { page-break-inside: avoid; width: 100%; margin-top: 56px; border-collapse: collapse; }
     .agr-sign td { width: 45%; vertical-align: top; padding: 0; font-size: 12px; }
     .agr-sign td.gap { width: 10%; }
     /* The signing area: one height on both sides, its content sitting at the bottom, on the line. */

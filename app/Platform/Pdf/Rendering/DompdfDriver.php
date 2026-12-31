@@ -3,6 +3,8 @@
 namespace App\Platform\Pdf\Rendering;
 
 use Barryvdh\DomPDF\PDF;
+use Dompdf\Canvas;
+use Dompdf\FontMetrics;
 use Illuminate\Support\Facades\App;
 
 /**
@@ -15,6 +17,11 @@ use Illuminate\Support\Facades\App;
  */
 class DompdfDriver implements PdfDriver
 {
+    /** Points: the size of a page number, and its distance from the foot of the paper. */
+    private const PAGE_NUMBER_SIZE = 7.5;
+
+    private const PAGE_NUMBER_BOTTOM = 50.0;
+
     /**
      * The `$attachment` argument is accepted and ignored: dompdf cannot build
      * the PDF/A-3 container a hybrid e-invoice needs. Nothing passes one
@@ -40,7 +47,44 @@ class DompdfDriver implements PdfDriver
             $pdf->addInfo($metadata);
         }
 
+        if ($page->pageNumbers !== null) {
+            $this->drawPageNumbers($pdf, $page);
+        }
+
         return new DompdfResponse($pdf);
+    }
+
+    /**
+     * "Page 2 of 5" in the bottom margin, flush with the right one.
+     *
+     * The bundled font covers Latin, Greek and Cyrillic, and text drawn on the
+     * canvas gets no fallback font, so a label in any other script is printed
+     * as the bare numbers.
+     */
+    private function drawPageNumbers(PDF $pdf, PdfPageSetup $page): void
+    {
+        $label = preg_match('/^[\p{Latin}\p{Greek}\p{Cyrillic}\p{Common}]*$/u', $page->pageNumbers) === 1
+            ? $page->pageNumbers
+            : '{page} / {total}';
+
+        $pdf->render();
+
+        $pdf->getDomPDF()->getCanvas()->page_script(
+            function (int $number, int $total, Canvas $canvas, FontMetrics $metrics) use ($label, $page): void {
+                $text = strtr($label, ['{page}' => (string) $number, '{total}' => (string) $total]);
+                $font = $metrics->getFont('NotoSans') ?? $metrics->getFont('DejaVu Sans');
+                $right = $canvas->get_width() - PdfPageSetup::toPoints($page->marginRight);
+
+                $canvas->text(
+                    $right - $metrics->getTextWidth($text, $font, self::PAGE_NUMBER_SIZE),
+                    $canvas->get_height() - self::PAGE_NUMBER_BOTTOM,
+                    $text,
+                    $font,
+                    self::PAGE_NUMBER_SIZE,
+                    [0.42, 0.45, 0.5],
+                );
+            }
+        );
     }
 
     /**

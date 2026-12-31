@@ -5,6 +5,7 @@ namespace App\Domains\Agreements\Http\Resources;
 use App\Domains\Agreements\Application\AgreementDelivery;
 use App\Domains\Agreements\Application\AgreementRenderer;
 use App\Domains\Agreements\Application\AgreementTimeline;
+use App\Domains\Agreements\Application\Letterhead;
 use App\Domains\Agreements\Application\SignatureStamp;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
@@ -57,6 +58,8 @@ class AgreementResource extends JsonResource
             'signed_at_label' => $this->when($request->route('agreement') !== null, fn () => SignatureStamp::signedAt($this->resource)),
             'signed_name' => $this->signed_name,
             'company_signatory' => $this->when($request->route('agreement') !== null, fn () => $this->creator?->name ?? $this->company?->owner?->name),
+            // The lines beside the logo on the company's letterhead.
+            'letterhead' => $this->when($request->route('agreement') !== null, fn () => $this->company ? Letterhead::lines($this->company) : []),
             'signature_image' => $this->when($request->route('agreement') !== null, fn () => $this->signature_image),
             'declined_at' => $this->declined_at,
             'terminated_at' => $this->terminated_at,
