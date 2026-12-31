@@ -20,6 +20,7 @@ class AgreementService
     public function __construct(
         private readonly AgreementRenderer $renderer,
         private readonly AgreementTimeline $timeline,
+        private readonly SignatureStamp $stamp,
     ) {}
 
     /**
@@ -132,7 +133,7 @@ class AgreementService
 
     /**
      * The customer agrees. What they read is kept, word for word, with who
-     * agreed and when.
+     * agreed and when. The same moment is written into the drawn signature.
      *
      * @throws ValidationException
      */
@@ -146,12 +147,16 @@ class AgreementService
             throw ValidationException::withMessages(['id' => ['agreement_expired']]);
         }
 
+        $signedAt = now();
+
         $agreement->update([
             'signed_body' => $this->renderer->render($agreement),
             'signed_name' => $name,
             'signed_ip' => $ip,
-            'signature_image' => $signatureImage,
-            'signed_at' => now(),
+            'signature_image' => $signatureImage === null
+                ? null
+                : $this->stamp->stamp($signatureImage, SignatureStamp::label($signedAt, $agreement->company_id)),
+            'signed_at' => $signedAt,
             'status' => Agreement::STATUS_SIGNED,
         ]);
 

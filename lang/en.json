@@ -556,7 +556,20 @@
     "logged": "Time logged",
     "unbilled_time": "Unbilled time",
     "unbilled_value": "Unbilled value",
-    "fix_errors": "Please fix the highlighted fields before saving."
+    "fix_errors": "Please fix the highlighted fields before saving.",
+    "project_type": "Project type",
+    "project_type_help": "Pick a type to fill in its usual stages. You can change, add or remove stages afterwards.",
+    "project_type_placeholder": "Choose a project type",
+    "project_type_replace_confirm": "Replace the stages you have entered with the usual stages for this project type?",
+    "project_types": {
+      "website_development": "Website Development",
+      "logo_design": "Logo Design",
+      "brand_identity": "Brand Identity",
+      "event_identity": "Event Identity",
+      "multiple_deliverables": "Multiple Deliverables",
+      "full_work": "Full Work",
+      "custom": "Custom (no preset)"
+    }
   },
   "time_entries": {
     "title": "Time",
@@ -3373,8 +3386,11 @@
     "public_not_certified": "Typing your name records your agreement with the time and your internet address. It is not a certified electronic signature.",
     "public_sign": "Sign agreement",
     "public_signature": "Your signature",
-    "public_signature_hint": "Draw your signature in the box with your finger or mouse.",
+    "public_signature_hint": "Draw your signature in the box with your finger or mouse. The date and time are added to it when you sign.",
     "public_signature_clear": "Clear",
+    "public_signature_fullscreen": "Sign in full screen",
+    "public_signature_done": "Done",
+    "public_signature_turn": "Turn your phone sideways and sign in the box.",
     "public_signature_required": "Please draw your signature in the box before signing.",
     "public_code": "Verification code",
     "public_code_hint_whatsapp": "To sign, enter the 6-digit code we send to your WhatsApp number {to}.",

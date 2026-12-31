@@ -41,6 +41,8 @@
     .agr-sign .line { border-top: 1px solid {{ $c['line'] }}; padding-top: 6px; color: {{ $c['muted'] }}; min-height: 16px; }
     .agr-sign .signed { font-size: 16px; font-style: italic; color: {{ $c['heading'] }}; padding-bottom: 4px; }
     .agr-sign .signature { display: block; max-width: 100%; max-height: 72px; margin-bottom: 4px; background: #fff; }
+    /* Taller, so the date and time written under the drawing can be read. */
+    .agr-sign .stamped { max-height: 110px; }
     .agr-sign .right { text-align: right; }
 
     @if ($web)

@@ -20,14 +20,15 @@
     <table class="agr-sign">
         <tr>
             <td>
+                @php($signedAt = \App\Domains\Agreements\Application\SignatureStamp::signedAt($agreement))
                 <div class="label">{{ $t('agreements.client_signature') }}</div>
                 @if ($agreement->signed_at)
                     @if ($agreement->signature_image)
-                        <img class="signature" src="{{ $agreement->signature_image }}" alt="">
+                        <img class="signature stamped" src="{{ $agreement->signature_image }}" alt="{{ $signedAt }}">
                     @endif
                     <div class="signed">{{ $agreement->signed_name }}</div>
                 @endif
-                <div class="line">@if ($agreement->signed_at){{ $agreement->signed_at->toDateString() }}@endif</div>
+                <div class="line">{{ $signedAt }}</div>
             </td>
             <td class="gap"></td>
             <td class="right">

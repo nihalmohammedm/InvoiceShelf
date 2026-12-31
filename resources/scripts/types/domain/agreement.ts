@@ -41,6 +41,8 @@ export interface Agreement {
   sent_at: string | null
   viewed_at: string | null
   signed_at: string | null
+  /** Date, time and offset in the company's time zone. Only on a single agreement. */
+  signed_at_label?: string | null
   signed_name: string | null
   company_signatory?: string | null
   signature_image?: string | null
@@ -73,6 +75,8 @@ export interface PortalAgreement {
   end_date: string | null
   value: number | null
   signed_at: string | null
+  /** Date, time and offset in the company's time zone. Only on a single agreement. */
+  signed_at_label?: string | null
   signed_name: string | null
   /** Where the customer reads, signs or declines. */
   public_url: string

@@ -39,7 +39,7 @@
 
       <BaseCard container-class="p-4 md:p-5">
         <p v-if="agreement.signed_at" class="mb-4 text-sm text-muted">
-          {{ $t('agreements.public_signed', { name: agreement.signed_name, date: agreement.signed_at.slice(0, 10) }) }}
+          {{ $t('agreements.public_signed', { name: agreement.signed_name, date: agreement.signed_at_label ?? agreement.signed_at.slice(0, 10) }) }}
         </p>
         <BaseSanitizedHtml :html="agreement.rendered_body" />
       </BaseCard>

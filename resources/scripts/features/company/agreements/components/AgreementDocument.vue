@@ -49,9 +49,9 @@ const period = computed<string>(() =>
         <tr>
           <td>
             <div class="label">{{ t('agreements.client_signature') }}</div>
-            <img v-if="agreement.signed_at && agreement.signature_image" class="signature" :src="agreement.signature_image" alt="" />
+            <img v-if="agreement.signed_at && agreement.signature_image" class="signature stamped" :src="agreement.signature_image" :alt="agreement.signed_at_label ?? ''" />
             <div v-if="agreement.signed_at" class="signed">{{ agreement.signed_name }}</div>
-            <div class="line">{{ agreement.signed_at ? agreement.signed_at.slice(0, 10) : '' }}</div>
+            <div class="line">{{ agreement.signed_at_label ?? '' }}</div>
           </td>
           <td class="gap" />
           <td class="right">
@@ -260,6 +260,11 @@ const period = computed<string>(() =>
   max-width: 100%;
   max-height: 72px;
   margin-bottom: 4px;
+}
+
+/* Taller, so the date and time written under the drawing can be read. */
+.agr-sign .stamped {
+  max-height: 110px;
 }
 
 .agr-sign .signed {

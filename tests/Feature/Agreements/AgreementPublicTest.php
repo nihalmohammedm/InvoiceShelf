@@ -1,20 +1,24 @@
 <?php
 
+use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Agreements\Application\AgreementDelivery;
+use App\Domains\Agreements\Application\SignatureStamp;
 use App\Domains\Agreements\Events\AgreementAnswered;
 use App\Domains\Agreements\Mail\SendAgreementMail;
 use App\Domains\Agreements\Mail\SendSigningCodeMail;
 use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Agreements\Models\AgreementTemplate;
 use App\Domains\Contacts\Models\Customer;
-use App\Domains\Accounts\Models\CompanySetting;
 use App\Platform\Mail\Models\EmailLog;
 use App\Platform\Notifications\AppNotification;
+use App\Platform\Pdf\Rendering\PdfPageSetup;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
 
@@ -299,7 +303,7 @@ test('with a portal host the link points there, the host serves the page, and th
 
 test('the page and the pdf use the document layout: header, the text with its table, and signature lines', function () {
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
-    $template = App\Domains\Agreements\Models\AgreementTemplate::where('name', 'Full Work Template')->firstOrFail();
+    $template = AgreementTemplate::where('name', 'Full Work Template')->firstOrFail();
     $agreement = sentAgreement($this->customer, ['body' => $template->body, 'title' => 'Grocery app', 'value' => 650000]);
 
     get(publicUrl($agreement))
@@ -310,7 +314,7 @@ test('the page and the pdf use the document layout: header, the text with its ta
         ->assertSee('Milestone 1')
         ->assertSee('<table>', false)
         ->assertSee('<blockquote>', false)
-        ->assertSee("Client’s signature and date", false)
+        ->assertSee('Client’s signature and date', false)
         ->assertDontSee('{COMPANY_NAME}', false);
 
     expect(get(publicUrl($agreement, 'pdf'))->assertOk()->headers->get('content-type'))->toContain('pdf');
@@ -323,7 +327,7 @@ test('the page and the pdf use the document layout: header, the text with its ta
 test('an agreement page setup keeps the paper but adds a margin', function () {
     config(['pdf.page.margin_top' => '0', 'pdf.page.margin_left' => '0']);
 
-    $page = App\Platform\Pdf\Rendering\PdfPageSetup::fromConfig()->withUniformMargin('18mm');
+    $page = PdfPageSetup::fromConfig()->withUniformMargin('18mm');
 
     expect($page->marginTop)->toBe('18mm')->and($page->marginRight)->toBe('18mm')
         ->and($page->marginBottom)->toBe('18mm')->and($page->marginLeft)->toBe('18mm');
@@ -334,14 +338,46 @@ test('the drawn signature is kept and shown on the page, the pdf and the staff v
 
     signWithCode($agreement)->assertSessionHasNoErrors();
 
-    expect($agreement->fresh()->signature_image)->toBe(validSignature());
+    $image = $agreement->fresh()->signature_image;
 
-    get(publicUrl($agreement))->assertOk()->assertSee('class="signature"', false)->assertSee(validSignature(), false);
+    get(publicUrl($agreement))->assertOk()->assertSee('class="signature stamped"', false)->assertSee($image, false);
     get(publicUrl($agreement, 'pdf'))->assertOk();
 
     Sanctum::actingAs($this->user, ['*']);
-    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.signature_image', validSignature());
+    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.signature_image', $image);
     $this->getJson('api/v1/agreements')->assertOk()->assertJsonMissingPath('data.0.signature_image');
+});
+
+test('the date and time of signing, in the company time zone, are written into the signature and shown', function () {
+    CompanySetting::setSettings(['time_zone' => 'Asia/Kolkata', 'carbon_date_format' => 'd M Y'], $this->companyId);
+    $this->travelTo('2026-06-01 20:15:30');
+    $agreement = sentAgreement($this->customer);
+
+    signWithCode($agreement)->assertSessionHasNoErrors();
+
+    $label = '02 Jun 2026 01:45:30 (GMT+05:30)';
+    $signed = $agreement->fresh();
+    $png = base64_decode(Str::after($signed->signature_image, 'base64,'));
+
+    // The drawing keeps its 720x240 and the time goes in a strip below it.
+    expect(array_slice(getimagesizefromstring($png), 0, 3))->toBe([720, 300, IMAGETYPE_PNG])
+        ->and($signed->signature_image)->toBe(app(SignatureStamp::class)->stamp(validSignature(), $label))
+        ->and($signed->signature_image)->not->toBe(app(SignatureStamp::class)->stamp(validSignature(), '02 Jun 2026 01:45:31 (GMT+05:30)'));
+
+    get(publicUrl($agreement))->assertOk()->assertSee($label);
+
+    Sanctum::actingAs($this->user, ['*']);
+    $this->getJson("api/v1/agreements/{$agreement->id}")->assertJsonPath('data.signed_at_label', $label);
+});
+
+test('the page offers to sign in full screen only while it can be signed', function () {
+    $agreement = sentAgreement($this->customer);
+
+    get(publicUrl($agreement))->assertOk()->assertSee('id="signature-dialog"', false)->assertSee('Sign in full screen');
+
+    signWithCode($agreement)->assertSessionHasNoErrors();
+
+    get(publicUrl($agreement))->assertOk()->assertDontSee('id="signature-dialog"', false);
 });
 
 test('signing needs a drawn signature that is really a small png', function (?string $signature) {

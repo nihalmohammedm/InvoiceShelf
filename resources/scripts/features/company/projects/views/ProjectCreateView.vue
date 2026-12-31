@@ -11,7 +11,8 @@ import { useNotificationStore } from '../../../../stores/notification.store'
 import { itemService } from '../../../../api/services/item.service'
 import { estimateService } from '../../../../api/services/estimate.service'
 import { addDays, workDuration } from '../../../../utils/work-duration'
-import { PROJECT_STATUSES, PROJECT_BILLING_TYPES } from '../options'
+import { PROJECT_STATUSES, PROJECT_BILLING_TYPES, PROJECT_TYPES, PROJECT_TYPE_STAGES } from '../options'
+import type { ProjectType } from '../options'
 import type { ProjectPayload } from '../../../../api/services/project.service'
 import type { Unit } from '../../../../types/domain/item'
 import type { ProjectMilestone } from '../../../../types/domain/project'
@@ -92,6 +93,25 @@ function addStage(): void {
 function moveStage(index: number, by: number): void {
   const [stage] = form.milestones.splice(index, 1)
   form.milestones.splice(index + by, 0, stage)
+}
+
+const projectType = ref<ProjectType | null>(null)
+
+const projectTypeOptions = computed(() =>
+  PROJECT_TYPES.map((value) => ({ value, label: t(`projects.project_types.${value}`) }))
+)
+
+/** Fills the stages with the usual ones for the chosen project type. */
+function applyProjectType(type: ProjectType | null): void {
+  if (!type) return
+
+  const hasStages = form.milestones.some((stage) => stage.name.trim() || stage.duration_days)
+  if (hasStages && !window.confirm(t('projects.project_type_replace_confirm'))) {
+    projectType.value = null
+    return
+  }
+
+  form.milestones = PROJECT_TYPE_STAGES[type].map((stage) => ({ ...stage }))
 }
 
 const stagesInvalid = computed<boolean>(() =>
@@ -391,6 +411,24 @@ async function submitProject(): Promise<void> {
       <BaseCard class="w-full" container-class="p-4 md:p-5">
         <h2 class="text-lg font-medium text-heading">{{ $t('projects.stages') }}</h2>
         <p class="mt-1 text-sm text-muted">{{ $t('projects.stages_help') }}</p>
+
+        <BaseInputGroup
+          v-if="!isEdit"
+          class="mt-4 max-w-sm"
+          :label="$t('projects.project_type')"
+          :help-text="$t('projects.project_type_help')"
+        >
+          <BaseMultiselect
+            v-model="projectType"
+            :options="projectTypeOptions"
+            value-prop="value"
+            label="label"
+            track-by="label"
+            :placeholder="$t('projects.project_type_placeholder')"
+            class="w-full"
+            @update:model-value="applyProjectType"
+          />
+        </BaseInputGroup>
 
         <ol class="mt-4 space-y-4">
           <li

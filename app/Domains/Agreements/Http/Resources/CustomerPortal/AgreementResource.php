@@ -4,6 +4,7 @@ namespace App\Domains\Agreements\Http\Resources\CustomerPortal;
 
 use App\Domains\Agreements\Application\AgreementDelivery;
 use App\Domains\Agreements\Application\AgreementRenderer;
+use App\Domains\Agreements\Application\SignatureStamp;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Money\Http\Resources\CustomerPortal\CurrencyResource;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class AgreementResource extends JsonResource
             'end_date' => $agreement->end_date?->toDateString(),
             'value' => $agreement->value,
             'signed_at' => $agreement->signed_at,
+            'signed_at_label' => $this->when($single, fn () => SignatureStamp::signedAt($agreement)),
             'signed_name' => $agreement->signed_name,
             'public_url' => AgreementDelivery::publicUrl($agreement),
             'public_pdf_url' => AgreementDelivery::pdfUrl($agreement),

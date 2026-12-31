@@ -24,6 +24,20 @@
     @include('agreements.partials.styles', ['web' => true])
     <style>
         .signature-pad { width: 100%; aspect-ratio: 3 / 1; touch-action: none; cursor: crosshair; background: #fff; border: 1px solid var(--color-line-strong); border-radius: 0.5rem; }
+
+        /* Full screen: the pad as large as the screen allows, beside nothing but its buttons. */
+        #signature-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: var(--color-surface); overscroll-behavior: contain; }
+        #signature-stage { --w: 100vw; --h: 100vh; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; width: var(--w); height: var(--h); padding: 12px; }
+        #signature-stage .signature-holder { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+        #signature-stage .signature-pad { width: min(100%, calc((var(--h) - 80px) * 3)); }
+        #signature-open { display: none; }
+        @supports (height: 100dvh) { #signature-stage { --w: 100dvw; --h: 100dvh; } }
+        @media (pointer: coarse), (max-width: 640px) { #signature-open { display: inline-block; } }
+        /* A phone held upright gets the pad on its side, for browsers that cannot turn the screen themselves. Keep the query in step with the script. */
+        @media (orientation: portrait) and (max-width: 640px) {
+            #signature-stage { --w: 100vh; --h: 100vw; position: absolute; top: 0; left: 100vw; transform-origin: top left; transform: rotate(90deg); }
+            @supports (height: 100dvh) { #signature-stage { --w: 100dvh; --h: 100dvw; left: 100dvw; } }
+        }
     </style>
 </head>
 
@@ -43,7 +57,7 @@
 
             @if ($agreement->status === 'SIGNED')
                 <div class="rounded-lg bg-alert-success-bg px-4 py-3 text-sm text-alert-success-text">
-                    {{ $t('agreements.public_signed', ['name' => $agreement->signed_name, 'date' => $agreement->signed_at->toDateString()]) }}
+                    {{ $t('agreements.public_signed', ['name' => $agreement->signed_name, 'date' => \App\Domains\Agreements\Application\SignatureStamp::signedAt($agreement)]) }}
                 </div>
             @elseif ($agreement->status === 'DECLINED')
                 <div class="rounded-lg bg-alert-warning-bg px-4 py-3 text-sm text-alert-warning-text">
@@ -74,10 +88,15 @@
                     <div>
                         <label class="mb-1 block text-sm font-medium text-heading">{{ $t('agreements.public_signature') }}</label>
                         <p class="mb-2 text-xs text-muted">{{ $t('agreements.public_signature_hint') }}</p>
-                        <canvas id="signature-pad" width="720" height="240" class="signature-pad" aria-label="{{ $t('agreements.public_signature') }}"></canvas>
+                        <div id="signature-inline">
+                            <canvas id="signature-pad" width="720" height="240" class="signature-pad" aria-label="{{ $t('agreements.public_signature') }}"></canvas>
+                        </div>
                         <input type="hidden" name="signature" id="signature" value="">
                         <div class="mt-1 flex items-center justify-between gap-3">
-                            <button type="button" id="signature-clear" class="text-sm text-primary-600 hover:underline">{{ $t('agreements.public_signature_clear') }}</button>
+                            <div class="flex items-center gap-3">
+                                <button type="button" id="signature-open" class="rounded-lg border border-line-default px-4 py-2 text-sm font-medium text-body hover:bg-hover">{{ $t('agreements.public_signature_fullscreen') }}</button>
+                                <button type="button" data-signature-clear class="py-2 text-sm text-primary-600 hover:underline">{{ $t('agreements.public_signature_clear') }}</button>
+                            </div>
                             @error('signature')
                                 <p class="text-sm text-alert-error-text">{{ $t('agreements.public_signature_required') }}</p>
                             @enderror
@@ -142,6 +161,18 @@
     </main>
 
     @if ($answerable)
+        <dialog id="signature-dialog" aria-label="{{ $t('agreements.public_signature') }}">
+            <div id="signature-stage">
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-sm text-muted">{{ $t('agreements.public_signature_turn') }}</p>
+                    <div class="flex shrink-0 items-center gap-3">
+                        <button type="button" data-signature-clear class="rounded-lg border border-line-default px-4 py-2 text-sm font-medium text-body hover:bg-hover">{{ $t('agreements.public_signature_clear') }}</button>
+                        <button type="button" id="signature-done" class="rounded-lg bg-btn-primary px-4 py-2 text-sm font-medium text-white hover:bg-btn-primary-hover">{{ $t('agreements.public_signature_done') }}</button>
+                    </div>
+                </div>
+                <div class="signature-holder"></div>
+            </div>
+        </dialog>
         @php
             $codeMessages = [
                 'sent' => $codeTo ? $t('agreements.public_code_sent', ['to' => $codeTo]) : '',
@@ -161,6 +192,8 @@
                 var input = document.getElementById('signature');
                 var form = canvas.closest('form');
                 var drawing = false, dirty = false, last = null;
+                var dialog = document.getElementById('signature-dialog');
+                var sideways = window.matchMedia('(orientation: portrait) and (max-width: 640px)');
 
                 // A white sheet with black ink, so the signature reads the same on any theme and on the PDF.
                 function reset() {
@@ -176,6 +209,15 @@
 
                 function point(event) {
                     var rect = canvas.getBoundingClientRect();
+
+                    // On its side the pad's width runs down the screen and its height runs right to left.
+                    if (dialog.open && sideways.matches) {
+                        return {
+                            x: (event.clientY - rect.top) * canvas.width / rect.height,
+                            y: (rect.right - event.clientX) * canvas.height / rect.width
+                        };
+                    }
+
                     return {
                         x: (event.clientX - rect.left) * canvas.width / rect.width,
                         y: (event.clientY - rect.top) * canvas.height / rect.height
@@ -216,7 +258,54 @@
                     });
                 });
 
-                document.getElementById('signature-clear').addEventListener('click', reset);
+                document.querySelectorAll('[data-signature-clear]').forEach(function (button) {
+                    button.addEventListener('click', reset);
+                });
+
+                // The one canvas moves between the page and the full screen, so the drawing goes with it.
+                var opener = document.getElementById('signature-open');
+                var root = document.documentElement;
+
+                function showDialog() {
+                    if (dialog.open) return;
+                    dialog.querySelector('.signature-holder').appendChild(canvas);
+                    dialog.showModal();
+                }
+
+                if (dialog.showModal) {
+                    opener.addEventListener('click', function () {
+                        // Android can hide the browser and turn the screen itself. Where that is not
+                        // possible (iPhone), the dialog fills the page and the styles turn the pad.
+                        if (!root.requestFullscreen) {
+                            showDialog();
+                            return;
+                        }
+
+                        Promise.resolve(root.requestFullscreen()).then(function () {
+                            return screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : null;
+                        }).catch(function () {}).then(showDialog);
+                    });
+
+                    document.getElementById('signature-done').addEventListener('click', function () { dialog.close(); });
+
+                    dialog.addEventListener('close', function () {
+                        drawing = false;
+                        save();
+                        document.getElementById('signature-inline').appendChild(canvas);
+                        if (screen.orientation && screen.orientation.unlock) {
+                            try { screen.orientation.unlock(); } catch (error) { /* nothing was locked */ }
+                        }
+                        if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+                    });
+
+                    // The phone's back gesture leaves full screen; the pad closes with it.
+                    document.addEventListener('fullscreenchange', function () {
+                        if (!document.fullscreenElement && dialog.open) dialog.close();
+                    });
+                } else {
+                    opener.remove();
+                }
+
                 form.addEventListener('submit', save);
                 reset();
 
