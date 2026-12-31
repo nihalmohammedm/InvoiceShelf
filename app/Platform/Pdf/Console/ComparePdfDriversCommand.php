@@ -120,7 +120,7 @@ class ComparePdfDriversCommand extends Command
         $documents = [];
 
         if ($invoice = Invoice::first()) {
-            foreach (['invoice1', 'invoice2', 'invoice3'] as $template) {
+            foreach (['invoice1', 'invoice2', 'invoice3', 'invoice4'] as $template) {
                 $documents[] = [$template, function (string $driver) use ($invoice, $template) {
                     // Persisted, not just assigned: InvoiceService re-reads the
                     // template with Invoice::find($id)->template_name, so an
@@ -134,7 +134,7 @@ class ComparePdfDriversCommand extends Command
         }
 
         if ($estimate = Estimate::first()) {
-            foreach (['estimate1', 'estimate2', 'estimate3'] as $template) {
+            foreach (['estimate1', 'estimate2', 'estimate3', 'estimate4'] as $template) {
                 $documents[] = [$template, function (string $driver) use ($estimate, $template) {
                     $estimate->forceFill(['template_name' => $template])->saveQuietly();
 

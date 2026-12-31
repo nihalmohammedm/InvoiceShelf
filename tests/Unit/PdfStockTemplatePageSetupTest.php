@@ -47,9 +47,11 @@ test('stock templates reset body margins without overriding page margins', funct
     'invoice/invoice1',
     'invoice/invoice2',
     'invoice/invoice3',
+    'invoice/invoice4',
     'estimate/estimate1',
     'estimate/estimate2',
     'estimate/estimate3',
+    'estimate/estimate4',
     'payment/payment',
     'reports/expenses',
     'reports/profit-loss',
@@ -119,9 +121,11 @@ test('stock invoice and estimate headers never move above the printable content 
     'invoice/invoice1',
     'invoice/invoice2',
     'invoice/invoice3',
+    'invoice/invoice4',
     'estimate/estimate1',
     'estimate/estimate2',
     'estimate/estimate3',
+    'estimate/estimate4',
 ]);
 
 /**
@@ -145,9 +149,11 @@ test('the items table carries no padding of its own', function (string $template
     'invoice/invoice1',
     'invoice/invoice2',
     'invoice/invoice3',
+    'invoice/invoice4',
     'estimate/estimate1',
     'estimate/estimate2',
     'estimate/estimate3',
+    'estimate/estimate4',
 ]);
 
 test('the wrapper around the whole table partial spaces it vertically only', function (string $template) {
@@ -163,9 +169,11 @@ test('the wrapper around the whole table partial spaces it vertically only', fun
     'invoice/invoice1',
     'invoice/invoice2',
     'invoice/invoice3',
+    'invoice/invoice4',
     'estimate/estimate1',
     'estimate/estimate2',
     'estimate/estimate3',
+    'estimate/estimate4',
 ]);
 
 test('stock invoice and estimate templates expose the shared item-table hook', function (string $template) {

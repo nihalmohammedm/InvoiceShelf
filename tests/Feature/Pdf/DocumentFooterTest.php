@@ -47,8 +47,8 @@ test('the footer line is printed on every invoice and estimate template', functi
 
     expect($html)->toContain('Thanks for choosing Acme');
 })->with([
-    ['invoice', 'invoice1'], ['invoice', 'invoice2'], ['invoice', 'invoice3'],
-    ['estimate', 'estimate1'], ['estimate', 'estimate2'], ['estimate', 'estimate3'],
+    ['invoice', 'invoice1'], ['invoice', 'invoice2'], ['invoice', 'invoice3'], ['invoice', 'invoice4'],
+    ['estimate', 'estimate1'], ['estimate', 'estimate2'], ['estimate', 'estimate3'], ['estimate', 'estimate4'],
 ]);
 
 test('nothing is printed when the footer line is empty', function () {

@@ -1,0 +1,102 @@
+@php
+    $currency = $estimate->customer->currency;
+    $perItemTax = $estimate->tax_per_item === 'YES';
+    $documentTaxes = $perItemTax ? $taxes : $estimate->taxes;
+    $showTaxColumn = $perItemTax || $documentTaxes->isNotEmpty();
+    $taxRate = fn ($tax) => $tax->calculation_type === 'fixed'
+        ? format_money_pdf($tax->fixed_amount, $currency)
+        : e(($tax->percent + 0).'%');
+    // What a document-level tax was charged on.
+    $taxable = $estimate->sub_total - $estimate->discount_val - ($estimate->tax_included ? $estimate->tax : 0);
+@endphp
+<div class="items-table-inset">
+<table width="100%" class="items-table" cellspacing="0" border="0">
+    <tr>
+        <th width="40%" class="first-cell text-left">@lang('pdf_description_label')</th>
+        @foreach($customFields as $field)
+            <th class="text-right">{{ $field->label }}</th>
+        @endforeach
+        <th class="text-right">@lang('pdf_qty_label')</th>
+        <th class="text-right">@lang('pdf_unit_price_label')</th>
+        @if($estimate->discount_per_item === 'YES')
+            <th class="text-right">@lang('pdf_discount_label')</th>
+        @endif
+        @if($showTaxColumn)
+            <th class="text-right">@lang('pdf_tax_label')</th>
+        @endif
+        <th class="text-right">@lang('pdf_amount_label')</th>
+    </tr>
+    @foreach ($estimate->items as $item)
+        <tr>
+            <td class="first-cell text-left">
+                {{ $item->name }}
+                @if($item->description)
+                    <span class="item-description">{!! nl2br(e($item->description)) !!}</span>
+                @endif
+            </td>
+            @foreach($customFields as $field)
+                <td class="text-right">{{ $item->getFormattedCustomFieldValueBySlug($field->slug) }}</td>
+            @endforeach
+            <td class="text-right">{{ $item->quantity + 0 }} {{ $item->unit_name }}</td>
+            <td class="text-right">{!! format_money_pdf($item->price, $currency) !!}</td>
+            @if($estimate->discount_per_item === 'YES')
+                <td class="text-right">
+                    @if($item->discount_type === 'fixed')
+                        {!! format_money_pdf($item->discount_val, $currency) !!}
+                    @else
+                        {{ $item->discount + 0 }}%
+                    @endif
+                </td>
+            @endif
+            @if($showTaxColumn)
+                <td class="text-right">{!! ($perItemTax ? $item->taxes : $documentTaxes)->map($taxRate)->implode(', ') !!}</td>
+            @endif
+            <td class="text-right">{!! format_money_pdf($item->total, $currency) !!}</td>
+        </tr>
+    @endforeach
+</table>
+</div>
+
+<div class="total-display-container">
+    <table class="total-display-table" cellspacing="0" border="0">
+        <tr>
+            <td width="50%"></td>
+            <td class="total-cell text-left">@lang('pdf_subtotal')</td>
+            <td class="total-cell text-right">{!! format_money_pdf($estimate->sub_total, $currency) !!}</td>
+        </tr>
+        @if($estimate->discount_per_item === 'NO' && $estimate->discount > 0)
+            <tr>
+                <td></td>
+                <td class="total-cell text-left">
+                    @lang('pdf_discount_label')@if($estimate->discount_type === 'percentage') ({{ $estimate->discount + 0 }}%)@endif
+                </td>
+                <td class="total-cell text-right">{!! format_money_pdf($estimate->discount_val, $currency) !!}</td>
+            </tr>
+        @endif
+        @if($documentTaxes->isNotEmpty())
+            <tr>
+                <td></td>
+                <td class="total-cell text-left">@lang('pdf_total_excluding_tax')</td>
+                <td class="total-cell text-right">{!! format_money_pdf($perItemTax ? $estimate->total - $estimate->tax : $taxable, $currency) !!}</td>
+            </tr>
+        @endif
+        @foreach ($documentTaxes as $tax)
+            <tr>
+                <td></td>
+                <td class="total-cell text-left">
+                    @if(! $perItemTax && $tax->calculation_type !== 'fixed' && ! $tax->compound_tax)
+                        {{ $tax->name }} ({!! __('pdf_tax_on', ['rate' => $taxRate($tax), 'amount' => format_money_pdf($taxable, $currency)]) !!})
+                    @else
+                        {{ $tax->name }} ({!! $taxRate($tax) !!})
+                    @endif
+                </td>
+                <td class="total-cell text-right">{!! format_money_pdf($tax->amount, $currency) !!}</td>
+            </tr>
+        @endforeach
+        <tr>
+            <td></td>
+            <td class="total-cell text-left">@lang('pdf_total')</td>
+            <td class="total-cell text-right">{!! format_money_pdf($estimate->total, $currency) !!}</td>
+        </tr>
+    </table>
+</div>
