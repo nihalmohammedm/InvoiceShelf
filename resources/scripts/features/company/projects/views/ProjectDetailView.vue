@@ -165,6 +165,20 @@ watch(() => route.params.id, load, { immediate: true })
               <BaseFormatMoney :amount="project.out_of_scope_rate" :currency="project.currency ?? currency" />
             </dd>
           </div>
+          <div v-if="project.billing_type === 'hourly' && project.minimum_hours">
+            <dt class="text-sm text-muted">{{ $t('projects.minimum_hours') }}</dt>
+            <dd class="font-medium text-heading">{{ project.minimum_hours }}</dd>
+          </div>
+          <div v-if="project.weekend_rate">
+            <dt class="text-sm text-muted">{{ $t('projects.weekend_rate') }}</dt>
+            <dd class="font-medium text-heading">
+              <BaseFormatMoney :amount="project.weekend_rate" :currency="project.currency ?? currency" />
+            </dd>
+          </div>
+          <div v-if="project.late_fee_percent">
+            <dt class="text-sm text-muted">{{ $t('projects.late_fee') }}</dt>
+            <dd class="font-medium text-heading">{{ project.late_fee_percent }}</dd>
+          </div>
           <div>
             <dt class="text-sm text-muted">{{ $t('projects.status') }}</dt>
             <dd class="font-medium text-heading">{{ $t(`projects.statuses.${project.status}`) }}</dd>

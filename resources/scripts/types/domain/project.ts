@@ -38,10 +38,13 @@ export interface Project {
   unit_id: number | null
   /** In the company's base currency, minor units. */
   budget_amount: number | null
-  /** Terms for the agreement: hours per day, percent, and minor units per hour. */
+  /** Terms for the agreement: hours, percentages, and hourly rates in minor units. */
   daily_hour_limit: number | null
   rush_fee_percent: number | null
   out_of_scope_rate: number | null
+  minimum_hours: number | null
+  weekend_rate: number | null
+  late_fee_percent: number | null
   status: ProjectStatus
   start_date: string | null
   end_date: string | null

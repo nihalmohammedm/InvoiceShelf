@@ -43,6 +43,9 @@ const form = reactive<ProjectPayload & { milestones: ProjectMilestone[] }>({
   daily_hour_limit: null,
   rush_fee_percent: null,
   out_of_scope_rate: null,
+  minimum_hours: null,
+  weekend_rate: null,
+  late_fee_percent: null,
   status: 'active',
   start_date: null,
   end_date: null,
@@ -82,6 +85,13 @@ const outOfScopeRate = computed<number>({
   get: () => (form.out_of_scope_rate ?? 0) / 100,
   set: (value) => {
     form.out_of_scope_rate = value ? Math.round(value * 100) : null
+  },
+})
+
+const weekendRate = computed<number>({
+  get: () => (form.weekend_rate ?? 0) / 100,
+  set: (value) => {
+    form.weekend_rate = value ? Math.round(value * 100) : null
   },
 })
 
@@ -244,6 +254,9 @@ async function loadData(): Promise<void> {
         daily_hour_limit: data.daily_hour_limit,
         rush_fee_percent: data.rush_fee_percent,
         out_of_scope_rate: data.out_of_scope_rate,
+        minimum_hours: data.minimum_hours,
+        weekend_rate: data.weekend_rate,
+        late_fee_percent: data.late_fee_percent,
         status: data.status,
         start_date: data.start_date,
         end_date: data.end_date,
@@ -409,11 +422,33 @@ async function submitProject(): Promise<void> {
 
           <BaseInputGroup
             v-if="form.billing_type === 'hourly'"
+            :label="$t('projects.minimum_hours')"
+            :help-text="$t('projects.minimum_hours_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseInput v-model="form.minimum_hours" type="number" min="0" max="9999" step="any" />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            v-if="form.billing_type === 'hourly'"
             :label="$t('projects.daily_hour_limit')"
             :help-text="$t('projects.daily_hour_limit_help')"
             :content-loading="isFetchingInitialData"
           >
             <BaseInput v-model="form.daily_hour_limit" type="number" min="0.25" max="24" step="0.25" />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            :label="$t('projects.weekend_rate')"
+            :help-text="$t('projects.weekend_rate_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseMoney
+              :key="projectCurrency?.id"
+              v-model="weekendRate"
+              :currency="projectCurrency"
+              :content-loading="isFetchingInitialData"
+            />
           </BaseInputGroup>
 
           <BaseInputGroup
@@ -435,6 +470,14 @@ async function submitProject(): Promise<void> {
               :currency="projectCurrency"
               :content-loading="isFetchingInitialData"
             />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            :label="$t('projects.late_fee')"
+            :help-text="$t('projects.late_fee_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseInput v-model="form.late_fee_percent" type="number" min="0" max="100" step="any" />
           </BaseInputGroup>
 
           <BaseInputGroup

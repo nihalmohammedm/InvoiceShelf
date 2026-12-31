@@ -45,8 +45,7 @@ test('customer estimate mark as accepted', function () {
     $customer = Auth::guard('customer')->user();
 
     $estimate = Estimate::factory()->create([
-        'estimate_date' => '1988-07-18',
-        'expiry_date' => '1988-08-18',
+        'status' => Estimate::STATUS_VIEWED,
         'customer_id' => $customer->id,
     ]);
 
@@ -64,8 +63,7 @@ test('customer estimate mark as rejected', function () {
     $customer = Auth::guard('customer')->user();
 
     $estimate = Estimate::factory()->create([
-        'estimate_date' => '1988-07-18',
-        'expiry_date' => '1988-08-18',
+        'status' => Estimate::STATUS_VIEWED,
         'customer_id' => $customer->id,
     ]);
 
@@ -78,3 +76,13 @@ test('customer estimate mark as rejected', function () {
 
     $this->assertEquals($response->json()['data']['status'], Estimate::STATUS_REJECTED);
 });
+
+test('an estimate that was never sent or has expired cannot be answered', function (string $status) {
+    $customer = Auth::guard('customer')->user();
+    $estimate = Estimate::factory()->create(['customer_id' => $customer->id, 'status' => $status]);
+
+    postJson("api/v1/{$customer->company->slug}/customer/estimate/{$estimate->id}/status", ['status' => Estimate::STATUS_ACCEPTED])
+        ->assertUnprocessable()->assertJsonPath('errors.status.0', 'estimate_not_answerable');
+
+    expect($estimate->fresh()->status)->toBe($status);
+})->with([Estimate::STATUS_DRAFT, Estimate::STATUS_EXPIRED]);

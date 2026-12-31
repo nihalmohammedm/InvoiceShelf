@@ -20,7 +20,7 @@
           </BaseEstimateStatusBadge>
         </div>
 
-        <template v-if="currentEstimate?.status === 'DRAFT'" #actions>
+        <template v-if="canAnswer" #actions>
           <BaseButton variant="white" @click="rejectEstimate">
             {{ $t('estimates.reject_estimate') }}
           </BaseButton>
@@ -88,21 +88,23 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, watch, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useDebounceFn } from '@vueuse/core'
 import { useCustomerPortalStore } from '../store'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import { useDialogStore } from '../../../stores/dialog.store'
+import { useNotificationStore } from '../../../stores/notification.store'
+import { reportApiError } from '@/scripts/utils/api-feedback'
 import { EstimateStatus } from '../../../types/domain/estimate'
 import type { Estimate } from '../../../types/domain/estimate'
 import { scrollBehavior } from '@/scripts/utils/motion'
 
 const store = useCustomerPortalStore()
 const dialogStore = useDialogStore()
+const notificationStore = useNotificationStore()
 const route = useRoute()
-const router = useRouter()
 const { t } = useI18n()
 
 const estimate = ref<Partial<Estimate>>({})
@@ -123,6 +125,13 @@ const pageTitle = computed<string>(() => {
 })
 
 const currentEstimate = computed<Estimate | null>(() => store.selectedViewEstimate)
+
+/** Sent and not answered yet: a draft is never shown here, an expired one is closed. */
+const canAnswer = computed<boolean>(
+  () =>
+    currentEstimate.value?.status === EstimateStatus.SENT ||
+    currentEstimate.value?.status === EstimateStatus.VIEWED
+)
 
 const sortOptions = computed(() => [
   { value: 'estimate_date', label: t('reports.estimates.estimate_date') },
@@ -202,47 +211,36 @@ function sortData(): void {
   onSearch()
 }
 
-function acceptEstimate(): void {
-  dialogStore
-    .openDialog({
-      title: t('general.are_you_sure'),
-      message: t('estimates.confirm_mark_as_accepted', 1),
-      yesLabel: t('general.ok'),
-      noLabel: t('general.cancel'),
-      variant: 'danger',
-      hideNoButton: false,
-      size: 'lg',
-    })
-    .then(async (res: boolean) => {
-      if (res) {
-        await store.updateEstimateStatus(
-          route.params.id as string,
-          EstimateStatus.ACCEPTED,
-        )
-        router.push({ name: 'customer-portal.estimates' })
-      }
-    })
+function acceptEstimate(): Promise<void> {
+  return answer(EstimateStatus.ACCEPTED, 'accepted')
 }
 
-function rejectEstimate(): void {
-  dialogStore
-    .openDialog({
-      title: t('general.are_you_sure'),
-      message: t('estimates.confirm_mark_as_rejected', 1),
-      yesLabel: t('general.ok'),
-      noLabel: t('general.cancel'),
-      variant: 'danger',
-      hideNoButton: false,
-      size: 'lg',
-    })
-    .then(async (res: boolean) => {
-      if (res) {
-        await store.updateEstimateStatus(
-          route.params.id as string,
-          EstimateStatus.REJECTED,
-        )
-        router.push({ name: 'customer-portal.estimates' })
-      }
-    })
+function rejectEstimate(): Promise<void> {
+  return answer(EstimateStatus.REJECTED, 'rejected')
+}
+
+/** Asks once more, sends the answer and shows it on the page. */
+async function answer(status: EstimateStatus, word: 'accepted' | 'rejected'): Promise<void> {
+  const confirmed = await dialogStore.openDialog({
+    title: t('general.are_you_sure'),
+    message: t(`estimates.confirm_mark_as_${word}`, 1),
+    yesLabel: t('general.ok'),
+    noLabel: t('general.cancel'),
+    variant: status === EstimateStatus.ACCEPTED ? 'primary' : 'danger',
+    hideNoButton: false,
+    size: 'lg',
+  })
+
+  if (!confirmed) return
+
+  try {
+    await store.updateEstimateStatus(route.params.id as string, status)
+    notificationStore.showNotification({ type: 'success', message: `estimates.marked_as_${word}_message` })
+  } catch (error) {
+    reportApiError(error)
+  }
+
+  // Either way the page shows where the estimate stands now.
+  await loadEstimate()
 }
 </script>

@@ -175,6 +175,7 @@ test('an hourly project puts its rates in the agreement, and later changes stay 
     $payload = [
         ...$this->projectPayload, 'billing_type' => 'hourly', 'rate' => 150000,
         'daily_hour_limit' => 6.5, 'rush_fee_percent' => 25, 'out_of_scope_rate' => 200000,
+        'minimum_hours' => 10, 'weekend_rate' => 225000, 'late_fee_percent' => 2.5,
     ];
     $projectId = postJson('api/v1/projects', $payload)->assertSuccessful()
         ->assertJsonPath('data.daily_hour_limit', 6.5)->assertJsonPath('data.out_of_scope_rate', 200000)->json('data.id');
@@ -186,6 +187,7 @@ test('an hourly project puts its rates in the agreement, and later changes stay 
     $body = ($this->show)($id)->json('data.rendered_body');
 
     expect($body)->toContain('1,500.00')->toContain('6.5 hours')->toContain('+25%')->toContain('2,000.00')
+        ->toContain('10 hours')->toContain('2,250.00')->toContain('2.5% per month')
         ->and(substr_count($body, '<h2>Rates</h2>'))->toBe(1)
         ->and(strpos($body, '<h2>Rates</h2>'))->toBeGreaterThan(strpos($body, 'Work'))->toBeLessThan(strpos($body, 'Terms &amp; Conditions'))
         ->and(substr_count(($this->show)($placed)->json('data.rendered_body'), '<h2>Rates</h2>'))->toBe(1);
@@ -197,15 +199,16 @@ test('an hourly project puts its rates in the agreement, and later changes stay 
 });
 
 test('any project shows its rush fee and out-of-scope price, and one without them shows no rates', function () {
-    $terms = ['rate' => 5000000, 'daily_hour_limit' => 6];
-    $fixed = postJson('api/v1/projects', [...$this->projectPayload, ...$terms, 'rush_fee_percent' => 30, 'out_of_scope_rate' => 120000])->json('data.id');
+    $terms = ['rate' => 5000000, 'daily_hour_limit' => 6, 'minimum_hours' => 10];
+    $fixed = postJson('api/v1/projects', [...$this->projectPayload, ...$terms, 'rush_fee_percent' => 30, 'out_of_scope_rate' => 120000, 'weekend_rate' => 180000, 'late_fee_percent' => 2])->json('data.id');
     $plain = postJson('api/v1/projects', [...$this->projectPayload, ...$terms])->json('data.id');
     $show = fn (int $project): string => ($this->show)(($this->agreement)(['project_id' => $project, 'body' => '<p>Text</p>'])->json('data.id'))->json('data.rendered_body');
 
     // A fixed fee is no hourly price, and has no daily limit.
-    expect($show($fixed))->toContain('+30%')->toContain('1,200.00')->not->toContain('50,000.00')->not->toContain('Daily hour limit')
+    expect($show($fixed))->toContain('+30%')->toContain('1,200.00')->toContain('1,800.00')->toContain('2% per month')
+        ->not->toContain('50,000.00')->not->toContain('Daily hour limit')->not->toContain('Minimum hours')
         ->and($show($plain))->not->toContain('Rates')->not->toContain('{');
 
-    postJson('api/v1/projects', [...$this->projectPayload, 'daily_hour_limit' => 25, 'rush_fee_percent' => -1])
-        ->assertJsonValidationErrors(['daily_hour_limit', 'rush_fee_percent']);
+    postJson('api/v1/projects', [...$this->projectPayload, 'daily_hour_limit' => 25, 'rush_fee_percent' => -1, 'late_fee_percent' => 101])
+        ->assertJsonValidationErrors(['daily_hour_limit', 'rush_fee_percent', 'late_fee_percent']);
 });

@@ -27,8 +27,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * the billing type, in minor units of the project's currency. The billing type
  * only drives defaults and labels; the invoice arithmetic does not know it.
  *
- * The daily hour limit, the rush fee and the out-of-scope rate are terms for
- * the project's agreement. Nothing is limited or charged because of them.
+ * The hour limits, the fees and the weekend and out-of-scope rates are terms
+ * for the project's agreement. Nothing is limited or charged because of them.
  */
 class Project extends Model
 {
@@ -71,6 +71,9 @@ class Project extends Model
             'daily_hour_limit' => 'float',
             'rush_fee_percent' => 'float',
             'out_of_scope_rate' => 'integer',
+            'minimum_hours' => 'float',
+            'weekend_rate' => 'integer',
+            'late_fee_percent' => 'float',
             'start_date' => 'date',
             'end_date' => 'date',
         ];

@@ -33,6 +33,9 @@ export interface ProjectPayload {
   daily_hour_limit?: number | null
   rush_fee_percent?: number | null
   out_of_scope_rate?: number | null
+  minimum_hours?: number | null
+  weekend_rate?: number | null
+  late_fee_percent?: number | null
   status?: ProjectStatus
   start_date?: string | null
   end_date?: string | null

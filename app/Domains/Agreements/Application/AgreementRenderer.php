@@ -197,9 +197,10 @@ class AgreementRenderer
     }
 
     /**
-     * What the project charges besides its price: the hourly rate and the daily
-     * limit when it is billed by the hour, and on any project the rush fee and
-     * the price of work outside the scope. Only what is filled in is listed.
+     * What the project charges besides its price: the hourly rate and the
+     * minimum and daily hours when it is billed by the hour, and on any project
+     * the price of weekend, rushed and out-of-scope work and of paying late.
+     * Only what is filled in is listed.
      */
     private function rates(Agreement $agreement): string
     {
@@ -214,13 +215,16 @@ class AgreementRenderer
             'amount' => trim(number_format($rate / 100, 2).' '.($project->currency?->code ?? $agreement->currency?->code ?? '')),
         ]);
 
+        $hours = fn (float $count): string => trans_choice('agreement_rates_hours', $count, ['count' => $count]);
+
         $rows = array_filter([
             'hourly' => $hourly && $project->rate ? $perHour($project->rate) : null,
-            'daily_limit' => $hourly && $project->daily_hour_limit
-                ? trans_choice('agreement_rates_hours', $project->daily_hour_limit, ['count' => $project->daily_hour_limit])
-                : null,
+            'minimum' => $hourly && $project->minimum_hours ? $hours($project->minimum_hours) : null,
+            'daily_limit' => $hourly && $project->daily_hour_limit ? $hours($project->daily_hour_limit) : null,
+            'weekend' => $project->weekend_rate ? $perHour($project->weekend_rate) : null,
             'rush' => $project->rush_fee_percent ? '+'.$project->rush_fee_percent.'%' : null,
             'out_of_scope' => $project->out_of_scope_rate ? $perHour($project->out_of_scope_rate) : null,
+            'late' => $project->late_fee_percent ? __('agreement_rates_per_month', ['percent' => $project->late_fee_percent]) : null,
         ]);
 
         if ($rows === []) {
