@@ -384,7 +384,7 @@ test('every starter template is sound: sanitized text keeps its structure, uses 
 
     $template = AgreementTemplate::where('company_id', $this->companyId)->where('name', $name)->firstOrFail();
 
-    expect($template->body)->toContain('<blockquote>')->toContain('<table>')->toContain('<th>')->toContain('<h2>Copyright</h2>')
+    expect($template->body)->toContain('<blockquote>')->toContain('<table>')->toContain('<th>')->toContain('<h2>Copyright')
         ->toContain('{COMPANY_NAME}')->toContain('{CUSTOMER_NAME}')->toContain('{AGREEMENT_VALUE}')
         ->not->toContain('Cost');
 
@@ -402,3 +402,19 @@ test('every starter template is sound: sanitized text keeps its structure, uses 
 
     expect(getJson("api/v1/agreements/{$id}")->json('data.rendered_body'))->not->toMatch('/\{[A-Z_]+\}/')->toContain($this->customer->name);
 })->with(fn () => array_keys(AgreementTemplateInstaller::STARTERS));
+
+test('a content collaboration names only what is given in return for the content', function (string $name, bool $products, bool $payment) {
+    $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
+
+    $body = AgreementTemplate::where('company_id', $this->companyId)->where('name', $name)->firstOrFail()->body;
+
+    expect(str_contains($body, 'What Each Party Provides'))->toBe($products)
+        ->and(str_contains($body, 'Products &amp; Services:'))->toBe($products)
+        ->and(str_contains($body, 'Payment Schedule'))->toBe($payment)
+        ->and(str_contains($body, 'advance payment'))->toBe($payment)
+        ->and(str_contains($body, 'No Payment:'))->toBe(! $payment);
+})->with([
+    'barter' => ['Content Collaboration (Barter)', true, false],
+    'paid' => ['Content Collaboration (Paid)', false, true],
+    'both' => ['Content Collaboration (Barter + Payment)', true, true],
+]);

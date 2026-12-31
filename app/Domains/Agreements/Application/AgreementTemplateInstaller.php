@@ -24,6 +24,9 @@ class AgreementTemplateInstaller
         'Event Identity Design' => 'event-identity.html',
         'Multiple Deliverables Design' => 'multiple-deliverables.html',
         'Website Development' => 'website-development.html',
+        'Content Collaboration (Barter)' => 'content-collaboration-barter.html',
+        'Content Collaboration (Paid)' => 'content-collaboration-paid.html',
+        'Content Collaboration (Barter + Payment)' => 'content-collaboration-barter-paid.html',
     ];
 
     /**
