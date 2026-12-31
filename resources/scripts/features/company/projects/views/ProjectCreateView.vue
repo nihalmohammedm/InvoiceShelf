@@ -7,6 +7,8 @@ import useVuelidate from '@vuelidate/core'
 import { useProjectStore } from '../store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useGlobalStore } from '../../../../stores/global.store'
+import { useUserStore } from '../../../../stores/user.store'
+import { ABILITIES } from '../../../../config/abilities'
 import { useNotificationStore } from '../../../../stores/notification.store'
 import { itemService } from '../../../../api/services/item.service'
 import { estimateService } from '../../../../api/services/estimate.service'
@@ -23,6 +25,7 @@ const projectStore = useProjectStore()
 const companyStore = useCompanyStore()
 const globalStore = useGlobalStore()
 const notificationStore = useNotificationStore()
+const userStore = useUserStore()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -195,6 +198,13 @@ const v$ = useVuelidate(rules, form, { $scope: false })
 
 loadData()
 
+function openNewEstimate(projectId: number): void {
+  router.push({
+    path: '/admin/estimates/create',
+    query: { customer: form.customer_id, project: projectId },
+  })
+}
+
 /**
  * Units are only a convenience (they pre-fill invoice lines), so a role that
  * may not list them, or a failed request, must not keep the form from loading.
@@ -319,7 +329,15 @@ async function loadData(): Promise<void> {
   }
 }
 
-async function submitProject(): Promise<void> {
+const canCreateEstimate = computed<boolean>(
+  () =>
+    !form.estimate_id &&
+    userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE) &&
+    userStore.hasAbilities(ABILITIES.EDIT_PROJECT)
+)
+
+/** Saves the project, then goes on to an estimate for it when asked to. */
+async function submitProject(thenEstimate = false): Promise<void> {
   v$.value.$touch()
 
   if (v$.value.$invalid || stagesInvalid.value) {
@@ -338,8 +356,18 @@ async function submitProject(): Promise<void> {
 
     if (isEdit.value) {
       await projectStore.updateProject(Number(route.params.id), payload)
+
+      if (thenEstimate) {
+        openNewEstimate(Number(route.params.id))
+        return
+      }
     } else {
       const { data } = await projectStore.addProject(payload)
+
+      if (thenEstimate) {
+        openNewEstimate(data.id)
+        return
+      }
 
       // From an estimate, the agreement is the next step, and it starts there.
       if (form.estimate_id) {
@@ -361,7 +389,7 @@ async function submitProject(): Promise<void> {
   <BasePage>
     <form
       class="flex flex-col w-full max-w-2xl gap-4 md:gap-5"
-      @submit.prevent="submitProject"
+      @submit.prevent="submitProject()"
     >
       <BasePageHeader :help="$t('page_help.projects')" :title="pageTitle" phone-actions="bar">
         <BaseBreadcrumb>
@@ -561,7 +589,9 @@ async function submitProject(): Promise<void> {
             :form="form"
             :project-currency="projectCurrency"
             :company-currency="companyStore.selectedCompanyCurrency"
+            :can-create-estimate="canCreateEstimate"
             @change="(changes) => Object.assign(form, changes)"
+            @create-estimate="submitProject(true)"
             @stage-hours="(index, hours) => (form.milestones[index].estimated_hours = hours)"
           />
 

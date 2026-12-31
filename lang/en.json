@@ -547,7 +547,9 @@
       "fee_above": "The fixed fee is {amount} above this estimate.",
       "fee_below": "The fixed fee is {amount} below this estimate.",
       "use": "Use this amount",
-      "used": "This is the budget now."
+      "used": "This is the budget now.",
+      "save_and_estimate": "Save and create estimate",
+      "save_and_estimate_help": "Saves the project and opens an estimate for the customer, filled in for you to check. Nothing is sent yet."
     },
     "estimated_time": "Estimated time",
     "over_estimate": "{time} over the estimate",
@@ -579,6 +581,7 @@
     "expected_time": "Expected time",
     "expected_completion": "Expected completion",
     "create_agreement": "Create agreement",
+    "create_estimate": "Create estimate",
     "no_invoices": "Nothing has been invoiced for this project yet.",
     "create_invoice": "Create invoice",
     "select_project": "Select a project",
@@ -651,6 +654,9 @@
     "line_name": "Time"
   },
   "estimates": {
+    "project_currency_differs": "The project is priced in another currency than the customer’s. Enter the prices yourself.",
+    "project_not_loaded": "The project could not be loaded, so the estimate starts empty.",
+    "project_not_linked": "The estimate is saved, but could not be linked to its project. Pick it on the project’s edit page.",
     "title": "Estimates",
     "estimate_sent_successfully": "Estimate sent successfully",
     "send_whatsapp_to": "The estimate PDF and this message go to {name} on WhatsApp ({phone}).",

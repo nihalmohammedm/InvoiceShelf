@@ -4,6 +4,7 @@ use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\InvoiceItem;
 use Illuminate\Support\Facades\Artisan;
@@ -152,6 +153,26 @@ test('keeps what a budget was worked out from', function () {
         ->and($data['estimated_hours'])->toEqual(80)
         ->and($data['milestones'][0]['estimated_hours'])->toEqual(30.5)
         ->and($data['milestones'][2]['estimated_hours'])->toBeNull();
+});
+
+test('naming an estimate on a project leaves the rest of it alone', function () {
+    $payload = projectPayload(['budget_amount' => 5000, 'budget_costs' => 700, 'milestones' => [
+        ['name' => 'Design', 'duration_days' => 7, 'estimated_hours' => 30],
+    ]]);
+    $id = postJson('api/v1/projects', $payload)->assertOk()->json('data.id');
+    $estimate = Estimate::factory()->create(['customer_id' => $payload['customer_id'], 'company_id' => $this->companyId]);
+
+    putJson("api/v1/projects/{$id}", [
+        'name' => $payload['name'],
+        'customer_id' => $payload['customer_id'],
+        'billing_type' => $payload['billing_type'],
+        'estimate_id' => $estimate->id,
+    ])->assertOk()
+        ->assertJsonPath('data.estimate_id', $estimate->id)
+        ->assertJsonPath('data.rate', 7500)
+        ->assertJsonPath('data.budget_amount', 5000)
+        ->assertJsonPath('data.budget_costs', 700)
+        ->assertJsonPath('data.milestones.0.name', 'Design');
 });
 
 test('a project without stages has hours of its own, or none', function () {

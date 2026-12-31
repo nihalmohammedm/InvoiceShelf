@@ -143,6 +143,10 @@ import {
   handleApiError,
   getErrorTranslationKey,
 } from '@/scripts/utils/error-handling'
+import { projectService } from '@/scripts/api/services/project.service'
+import { projectEstimateLines } from '../../projects/estimate-lines'
+import type { Project } from '@/scripts/types/domain/project'
+import type { Estimate } from '@/scripts/types/domain/estimate'
 import EstimateBasicFields from '../components/EstimateBasicFields.vue'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { useEntityContributions } from '@/scripts/extensions/runtime'
@@ -217,13 +221,66 @@ const v$ = useVuelidate(
   { $scope: estimateValidationScope },
 )
 
+/** The project this estimate is made for, from the `project` in the address. */
+const sourceProject = ref<Project | null>(null)
+
 // Initialization
 estimateStore.resetCurrentEstimate()
 v$.value.$reset
-estimateStore.fetchEstimateInitialSettings(
-  isEdit.value,
-  { id: route.params.id as string, query: route.query as Record<string, string> },
-)
+initialize()
+
+async function initialize(): Promise<void> {
+  await estimateStore.fetchEstimateInitialSettings(
+    isEdit.value,
+    { id: route.params.id as string, query: route.query as Record<string, string> },
+  )
+
+  if (!isEdit.value && route.query.project) {
+    await fillFromProject(Number(route.query.project))
+  }
+}
+
+/**
+ * Starts the lines from the project's own figures. A rate in another currency
+ * than the customer's is left off, so it is never taken for the estimate's.
+ */
+async function fillFromProject(id: number): Promise<void> {
+  try {
+    const { data: project } = await projectService.get(id)
+    const lines = projectEstimateLines(project, t('projects.budget_calculator.costs'))
+    const sameCurrency =
+      !project.currency_id || project.currency_id === estimateStore.newEstimate.currency_id
+
+    estimateStore.setItems(sameCurrency ? lines : lines.map((line) => ({ ...line, price: 0 })))
+    sourceProject.value = project
+
+    if (!sameCurrency) {
+      notificationStore.showNotification({ type: 'error', message: t('estimates.project_currency_differs') })
+    }
+  } catch {
+    notificationStore.showNotification({ type: 'error', message: t('estimates.project_not_loaded') })
+  }
+}
+
+/**
+ * Names the saved estimate on its project, unless the project has one already
+ * or the estimate went to another customer. The estimate is saved either way.
+ */
+async function linkToProject(estimate: Estimate): Promise<void> {
+  const project = sourceProject.value
+  if (!project || project.estimate_id || project.customer_id !== estimate.customer_id) return
+
+  try {
+    await projectService.update(project.id, {
+      name: project.name,
+      customer_id: project.customer_id,
+      billing_type: project.billing_type,
+      estimate_id: estimate.id,
+    })
+  } catch {
+    notificationStore.showNotification({ type: 'error', message: t('estimates.project_not_linked') })
+  }
+}
 
 watch(
   () => estimateStore.newEstimate.customer,
@@ -279,6 +336,8 @@ async function submitForm(): Promise<void> {
 
     const res = await action(data)
     if (res.data.data) {
+      await linkToProject(res.data.data)
+
       // The estimate is saved; module hooks cannot fail the save (see useEntitySaveHooks).
       const handled = await saveHooks.run('estimate', res.data.data, extensionFormContext)
       if (!handled) {

@@ -97,6 +97,25 @@ watch(() => route.params.id, load, { immediate: true })
           </BaseButton>
 
           <BaseButton
+            v-if="
+              project &&
+              !project.estimate_id &&
+              project.status !== 'completed' &&
+              userStore.hasAbilities(ABILITIES.CREATE_ESTIMATE) &&
+              userStore.hasAbilities(ABILITIES.EDIT_PROJECT)
+            "
+            variant="primary-outline"
+            @click="
+              $router.push({
+                path: '/admin/estimates/create',
+                query: { customer: project.customer_id, project: project.id },
+              })
+            "
+          >
+            {{ $t('projects.create_estimate') }}
+          </BaseButton>
+
+          <BaseButton
             v-if="project && userStore.hasAbilities(ABILITIES.CREATE_AGREEMENT)"
             variant="primary-outline"
             @click="

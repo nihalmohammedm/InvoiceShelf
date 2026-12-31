@@ -474,6 +474,14 @@ export const useEstimateStore = defineStore('estimate', {
       this.newEstimate.items.push(createEstimateItemStub())
     },
 
+    /** Replace the lines with the given ones, such as those of a project. */
+    setItems(lines: Partial<DocumentItem>[]): void {
+      this.newEstimate.items = lines.map((line) => {
+        const total = Math.round((line.quantity ?? 1) * (line.price ?? 0))
+        return { ...createEstimateItemStub(), ...line, total, sub_total: total }
+      })
+    },
+
     updateItem(data: DocumentItem & { index: number }): void {
       Object.assign(this.newEstimate.items[data.index], { ...data })
     },

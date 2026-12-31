@@ -11,16 +11,20 @@ interface Props {
   form: BudgetInputs & { budget_amount?: number | null }
   projectCurrency?: Currency | null
   companyCurrency?: Currency | null
+  /** Offer to save the project and go on to its estimate. */
+  canCreateEstimate?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   projectCurrency: null,
   companyCurrency: null,
+  canCreateEstimate: false,
 })
 
 const emit = defineEmits<{
   (e: 'change', changes: Changes): void
   (e: 'stageHours', index: number, hours: number | null): void
+  (e: 'createEstimate'): void
 }>()
 
 const isOpen = ref<boolean>(false)
@@ -82,6 +86,14 @@ async function fetchExchangeRate(): Promise<void> {
   } catch {
     // Without a provider the rate is typed in.
   }
+}
+
+/** The figures become the budget too, unless one was entered already. */
+function createEstimate(): void {
+  if (!props.form.budget_amount && canUse.value) {
+    emit('change', { budget_amount: estimate.value.budget })
+  }
+  emit('createEstimate')
 }
 
 function toggle(): void {
@@ -284,10 +296,22 @@ function toggle(): void {
         >
           {{ $t('projects.budget_calculator.use') }}
         </BaseButton>
+        <BaseButton
+          v-if="canCreateEstimate"
+          type="button"
+          variant="primary-outline"
+          :disabled="estimate.work <= 0"
+          @click="createEstimate"
+        >
+          {{ $t('projects.budget_calculator.save_and_estimate') }}
+        </BaseButton>
         <span v-if="isUsed" class="text-sm text-muted">
           {{ $t('projects.budget_calculator.used') }}
         </span>
       </div>
+      <p v-if="canCreateEstimate" class="mt-2 text-sm text-muted">
+        {{ $t('projects.budget_calculator.save_and_estimate_help') }}
+      </p>
     </section>
   </div>
 </template>
