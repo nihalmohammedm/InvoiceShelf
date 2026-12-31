@@ -5,17 +5,17 @@
 <tr><td><p><strong>Agreement number</strong></p></td><td><p>{AGREEMENT_NUMBER}</p></td></tr>
 <tr><td><p><strong>Client</strong></p></td><td><p>{CUSTOMER_NAME}</p></td></tr>
 <tr><td><p><strong>Client email</strong></p></td><td><p>{CUSTOMER_EMAIL}</p></td></tr>
+<tr><td><p><strong>Estimate number</strong></p></td><td><p>{ESTIMATE_NUMBER}</p></td></tr>
 <tr><td><p><strong>Start date</strong></p></td><td><p>{START_DATE}</p></td></tr>
-<tr><td><p><strong>Estimated completion</strong></p></td><td><p>[X] weeks from the start date, subject to clause 6</p></td></tr>
+<tr><td><p><strong>Estimated completion</strong></p></td><td><p>{COMPLETION_DATE}</p></td></tr>
 <tr><td><p><strong>Project value</strong></p></td><td><p><strong>{AGREEMENT_VALUE}</strong></p></td></tr>
 </table>
 <h2>Scope of Work</h2>
-<p>The Developer will design, develop and deploy the website with the features and services listed in estimate <strong>[estimate number]</strong>, which forms part of this agreement:</p>
-<ul>
-<li>[Pages or sections included]</li>
-<li>[Features included, for example product catalogue, cart, contact form]</li>
-<li>[Integrations included, for example payment gateway, delivery partner]</li>
-</ul>
+<p>The Developer will design, develop and deploy the website with the features and services listed below. They are taken from the estimate named above, which forms part of this agreement.</p>
+<p>{ESTIMATE_ITEMS}</p>
+<h2>Stages &amp; Timeline</h2>
+<p>The work is expected to take <strong>{DURATION}</strong> from the start date, and to be completed by <strong>{COMPLETION_DATE}</strong>, subject to clause 6.</p>
+<p>{MILESTONES}</p>
 <h2>Payment Schedule</h2>
 <table>
 <tr><th><p>Payment</p></th><th><p>Share of project value</p></th><th><p>When it is due</p></th></tr>

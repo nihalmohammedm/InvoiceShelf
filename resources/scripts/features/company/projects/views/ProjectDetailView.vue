@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useProjectStore } from '../store'
+import { agreementService } from '../../../../api/services/agreement.service'
+import { addDays, workDuration } from '../../../../utils/work-duration'
+import type { Agreement } from '../../../../types/domain/agreement'
 import { invoiceService } from '../../../../api/services/invoice.service'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useUserStore } from '../../../../stores/user.store'
@@ -19,6 +23,7 @@ interface InvoiceRow {
   currency?: unknown
 }
 
+const { t } = useI18n()
 const route = useRoute()
 const projectStore = useProjectStore()
 const companyStore = useCompanyStore()
@@ -27,9 +32,17 @@ const userStore = useUserStore()
 const project = ref<Project | null>(null)
 const summary = ref<ProjectSummary | null>(null)
 const invoices = ref<InvoiceRow[]>([])
+const agreements = ref<Agreement[]>([])
 const isLoading = ref<boolean>(true)
 
 const currency = computed(() => companyStore.selectedCompanyCurrency)
+
+const completionDate = computed(() => addDays(project.value?.start_date, project.value?.duration_days))
+
+function durationLabel(days: number): string {
+  const { key, count } = workDuration(days)
+  return t(key, { count }, count)
+}
 
 async function load(): Promise<void> {
   isLoading.value = true
@@ -39,6 +52,10 @@ async function load(): Promise<void> {
     const response = await projectStore.fetchProject(id)
     project.value = response.data
     summary.value = response.meta.summary
+
+    agreements.value = userStore.hasAbilities(ABILITIES.VIEW_AGREEMENT)
+      ? (await agreementService.list({ project_id: id, limit: 'all' })).data
+      : []
 
     const list = await invoiceService.list({ project_id: id, limit: 'all' })
     invoices.value = list.data as unknown as InvoiceRow[]
@@ -75,6 +92,19 @@ watch(() => route.params.id, load, { immediate: true })
             @click="$router.push({ path: '/admin/time', query: { project: project.id } })"
           >
             {{ $t('time_entries.log_time') }}
+          </BaseButton>
+
+          <BaseButton
+            v-if="project && userStore.hasAbilities(ABILITIES.CREATE_AGREEMENT)"
+            variant="primary-outline"
+            @click="
+              $router.push({
+                path: '/admin/agreements/create',
+                query: { customer: project.customer_id, project: project.id },
+              })
+            "
+          >
+            {{ $t('projects.create_agreement') }}
           </BaseButton>
 
           <BaseButton
@@ -124,6 +154,26 @@ watch(() => route.params.id, load, { immediate: true })
           <div>
             <dt class="text-sm text-muted">{{ $t('projects.status') }}</dt>
             <dd class="font-medium text-heading">{{ $t(`projects.statuses.${project.status}`) }}</dd>
+          </div>
+          <div v-if="project.estimate">
+            <dt class="text-sm text-muted">{{ $t('projects.estimate') }}</dt>
+            <dd class="font-medium text-heading">
+              <router-link :to="`/admin/estimates/${project.estimate.id}/view`" class="hover:text-primary-600">
+                {{ project.estimate.estimate_number }}
+              </router-link>
+            </dd>
+          </div>
+          <div v-if="project.start_date">
+            <dt class="text-sm text-muted">{{ $t('projects.start_date') }}</dt>
+            <dd class="font-medium text-heading">{{ project.start_date }}</dd>
+          </div>
+          <div v-if="project.duration_days">
+            <dt class="text-sm text-muted">{{ $t('projects.expected_time') }}</dt>
+            <dd class="font-medium text-heading">{{ durationLabel(project.duration_days) }}</dd>
+          </div>
+          <div v-if="completionDate">
+            <dt class="text-sm text-muted">{{ $t('projects.expected_completion') }}</dt>
+            <dd class="font-medium text-heading">{{ completionDate }}</dd>
           </div>
         </dl>
 
@@ -199,6 +249,45 @@ watch(() => route.params.id, load, { immediate: true })
           </div>
         </dl>
       </BaseCard>
+
+      <template v-if="project.milestones?.length">
+        <h2 class="mb-3 text-lg font-medium text-heading">{{ $t('projects.stages') }}</h2>
+        <BaseCard class="mb-6" container-class="p-0">
+          <ol class="divide-y divide-line-light">
+            <li
+              v-for="stage in project.milestones"
+              :key="stage.id"
+              class="flex items-start justify-between gap-4 px-4 py-3 md:px-5"
+            >
+              <div>
+                <p class="font-medium text-heading">{{ stage.name }}</p>
+                <p v-if="stage.description" class="text-sm whitespace-pre-line text-muted">
+                  {{ stage.description }}
+                </p>
+              </div>
+              <span class="text-sm shrink-0 text-body">{{ durationLabel(stage.duration_days ?? 0) }}</span>
+            </li>
+          </ol>
+        </BaseCard>
+      </template>
+
+      <template v-if="agreements.length">
+        <h2 class="mb-3 text-lg font-medium text-heading">{{ $t('agreements.title') }}</h2>
+        <BaseCard class="mb-6" container-class="p-0">
+          <ul class="divide-y divide-line-light">
+            <li v-for="agreement in agreements" :key="agreement.id">
+              <router-link
+                :to="`/admin/agreements/${agreement.id}/view`"
+                class="flex items-center justify-between gap-4 px-4 py-3 hover:bg-hover md:px-5"
+              >
+                <span class="font-medium text-heading">{{ agreement.agreement_number }}</span>
+                <span class="text-sm text-body">{{ agreement.title }}</span>
+                <span class="text-sm text-muted">{{ $t(`agreements.statuses.${agreement.status}`) }}</span>
+              </router-link>
+            </li>
+          </ul>
+        </BaseCard>
+      </template>
 
       <h2 class="mb-3 text-lg font-medium text-heading">{{ $t('projects.invoices') }}</h2>
 

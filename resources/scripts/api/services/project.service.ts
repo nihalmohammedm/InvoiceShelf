@@ -3,6 +3,7 @@ import { API } from '../endpoints'
 import type {
   Project,
   ProjectBillingType,
+  ProjectMilestone,
   ProjectStatus,
   ProjectSummary,
 } from '@/scripts/types/domain/project'
@@ -17,6 +18,7 @@ export interface ProjectListParams extends ListParams {
   customer_id?: number | string
   status?: ProjectStatus | ''
   billing_type?: ProjectBillingType | ''
+  estimate_id?: number
 }
 
 export interface ProjectPayload {
@@ -31,6 +33,9 @@ export interface ProjectPayload {
   status?: ProjectStatus
   start_date?: string | null
   end_date?: string | null
+  estimate_id?: number | null
+  /** Left out on an update to keep the stages there are. */
+  milestones?: ProjectMilestone[]
 }
 
 export interface ProjectDetailResponse extends ApiResponse<Project> {

@@ -27,7 +27,7 @@ class ProjectsController extends Controller
 
         $projects = Project::query()
             ->whereCompany()
-            ->with(['customer', 'currency', 'unit'])
+            ->with(ProjectService::RELATIONS)
             ->applyFilters($request->all())
             ->latest()
             ->paginateData($request->input('limit', self::DEFAULT_LIMIT));
@@ -39,7 +39,7 @@ class ProjectsController extends Controller
     {
         $this->authorize('view', $project);
 
-        $project->load(['customer', 'currency', 'unit']);
+        $project->load(ProjectService::RELATIONS);
 
         return (new ProjectResource($project))->additional([
             'meta' => ['summary' => $this->projects->summary($project)],

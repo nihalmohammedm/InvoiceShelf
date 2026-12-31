@@ -3,6 +3,7 @@
 namespace App\Domains\Projects\Http\Requests;
 
 use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\ProjectMilestone;
 use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,6 +39,13 @@ class ProjectsRequest extends FormRequest
             'status' => ['sometimes', Rule::in(Project::STATUSES)],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+            'estimate_id' => ['nullable', Rule::exists('estimates', 'id')
+                ->where('company_id', $this->header('company'))
+                ->where('customer_id', $this->input('customer_id'))],
+            'milestones' => ['sometimes', 'array', 'max:50'],
+            'milestones.*.name' => ['required', 'string', 'max:255'],
+            'milestones.*.description' => ['nullable', 'string', 'max:5000'],
+            'milestones.*.duration_days' => ['required', 'integer', 'min:1', 'max:'.ProjectMilestone::MAX_DAYS],
         ];
     }
 
@@ -51,6 +59,7 @@ class ProjectsRequest extends FormRequest
         return $this->safe()->only([
             'name', 'description', 'customer_id', 'billing_type', 'rate', 'currency_id',
             'unit_id', 'budget_amount', 'status', 'start_date', 'end_date',
+            'estimate_id', 'milestones',
         ]);
     }
 }

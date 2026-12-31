@@ -3,8 +3,8 @@
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Agreements\Application\AgreementRenderer;
-use App\Domains\Agreements\Application\AgreementTemplateInstaller;
 use App\Domains\Agreements\Application\AgreementService;
+use App\Domains\Agreements\Application\AgreementTemplateInstaller;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Agreements\Models\AgreementTemplate;
 use App\Domains\Contacts\Application\CustomerService;
@@ -14,6 +14,7 @@ use App\Domains\Projects\Models\TimeEntry;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\Sanctum;
 use Silber\Bouncer\BouncerFacade;
 
@@ -214,17 +215,17 @@ test('the steps only run from the right status', function () {
     $service = app(AgreementService::class);
     $draft = Agreement::factory()->create(['customer_id' => $this->customer->id]);
 
-    expect(fn () => $service->markSigned($draft, 'X', null))->toThrow(Illuminate\Validation\ValidationException::class)
-        ->and(fn () => $service->markDeclined($draft))->toThrow(Illuminate\Validation\ValidationException::class)
-        ->and(fn () => $service->terminate($draft))->toThrow(Illuminate\Validation\ValidationException::class);
+    expect(fn () => $service->markSigned($draft, 'X', null))->toThrow(ValidationException::class)
+        ->and(fn () => $service->markDeclined($draft))->toThrow(ValidationException::class)
+        ->and(fn () => $service->terminate($draft))->toThrow(ValidationException::class);
 
     $service->markSent($draft);
-    expect(fn () => $service->markSent($draft->fresh()))->toThrow(Illuminate\Validation\ValidationException::class);
+    expect(fn () => $service->markSent($draft->fresh()))->toThrow(ValidationException::class);
 
     $service->markDeclined($draft->fresh());
     expect($draft->fresh()->status)->toBe(Agreement::STATUS_DECLINED)
         ->and($draft->fresh()->declined_at)->not->toBeNull()
-        ->and(fn () => $service->markSigned($draft->fresh(), 'X', null))->toThrow(Illuminate\Validation\ValidationException::class);
+        ->and(fn () => $service->markSigned($draft->fresh(), 'X', null))->toThrow(ValidationException::class);
 });
 
 test('viewing does nothing once the customer has answered', function () {
@@ -392,6 +393,7 @@ test('every starter template is sound: sanitized text keeps its structure, uses 
     expect(array_diff(array_unique($found[1]), [
         'AGREEMENT_NUMBER', 'AGREEMENT_TITLE', 'START_DATE', 'END_DATE', 'AGREEMENT_VALUE',
         'CUSTOMER_NAME', 'CUSTOMER_COMPANY', 'CUSTOMER_EMAIL', 'COMPANY_NAME', 'PROJECT_NAME',
+        'ESTIMATE_NUMBER', 'ESTIMATE_ITEMS', 'MILESTONES', 'DURATION', 'COMPLETION_DATE',
     ]))->toBe([]);
 
     $id = postJson('api/v1/agreements', [

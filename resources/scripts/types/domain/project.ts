@@ -18,6 +18,14 @@ export interface ProjectSummary {
   unbilled_amount: number
 }
 
+export interface ProjectMilestone {
+  id?: number
+  name: string
+  description: string | null
+  /** Expected time, in days. */
+  duration_days: number | null
+}
+
 export interface Project {
   id: number
   name: string
@@ -33,6 +41,11 @@ export interface Project {
   status: ProjectStatus
   start_date: string | null
   end_date: string | null
+  estimate_id: number | null
+  /** The stages added up, or the time between the dates without stages. */
+  duration_days?: number | null
+  milestones?: ProjectMilestone[]
+  estimate?: { id: number; estimate_number: string } | null
   company_id: number
   creator_id: number | null
   created_at: string

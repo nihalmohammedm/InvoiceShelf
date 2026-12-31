@@ -6,6 +6,8 @@ export { default as BaseCustomerAddressDisplay } from './BaseCustomerAddressDisp
 export { default as BaseCustomerSelectInput } from './BaseCustomerSelectInput.vue'
 export { default as BaseInvoiceSelectInput } from './BaseInvoiceSelectInput.vue'
 export { default as BaseProjectSelectInput } from './BaseProjectSelectInput.vue'
+export { default as BaseEstimateSelectInput } from './BaseEstimateSelectInput.vue'
+export { default as BaseDurationInput } from './BaseDurationInput.vue'
 export { default as BaseCustomerSelectPopup } from './BaseCustomerSelectPopup.vue'
 export { default as BaseCustomInput } from './BaseCustomInput.vue'
 export { default as BaseDatePicker } from './BaseDatePicker.vue'

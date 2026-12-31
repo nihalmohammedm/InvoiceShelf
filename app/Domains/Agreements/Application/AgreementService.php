@@ -19,6 +19,7 @@ class AgreementService
 {
     public function __construct(
         private readonly AgreementRenderer $renderer,
+        private readonly AgreementTimeline $timeline,
     ) {}
 
     /**
@@ -95,13 +96,23 @@ class AgreementService
     }
 
     /**
+     * The stages, scope and dates are written into the text here, so changing
+     * the project or the estimate later never changes what the customer was
+     * sent.
+     *
      * @throws ValidationException
      */
     public function markSent(Agreement $agreement): Agreement
     {
         $this->assertStatus($agreement, [Agreement::STATUS_DRAFT]);
 
-        $agreement->update(['status' => Agreement::STATUS_SENT, 'sent_at' => now()]);
+        $agreement->update([
+            'body' => $this->renderer->fillWork((string) $agreement->body, $agreement),
+            'estimate_id' => $this->timeline->estimate($agreement)?->id,
+            'duration_days' => $this->timeline->durationDays($agreement),
+            'status' => Agreement::STATUS_SENT,
+            'sent_at' => now(),
+        ]);
 
         return $agreement;
     }

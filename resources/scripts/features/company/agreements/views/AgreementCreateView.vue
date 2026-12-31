@@ -8,6 +8,10 @@ import { useAgreementStore } from '../store'
 import { useCompanyStore } from '../../../../stores/company.store'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
+import { estimateService } from '../../../../api/services/estimate.service'
+import { projectService } from '../../../../api/services/project.service'
+import { addDays, workDuration } from '../../../../utils/work-duration'
+import type { Project } from '../../../../types/domain/project'
 import { agreementService } from '../../../../api/services/agreement.service'
 import type { AgreementPayload } from '../../../../api/services/agreement.service'
 import type { AgreementTemplate } from '../../../../types/domain/agreement'
@@ -30,12 +34,29 @@ const form = reactive<AgreementPayload & { body: string }>({
   title: '',
   customer_id: route.query.customer ? Number(route.query.customer) : null,
   project_id: route.query.project ? Number(route.query.project) : null,
+  estimate_id: route.query.estimate ? Number(route.query.estimate) : null,
+  duration_days: null,
   template_id: null,
   body: '',
   start_date: new Date().toISOString().slice(0, 10),
   end_date: null,
   value: null,
   currency_id: null,
+})
+
+const linkedProject = ref<Project | null>(null)
+
+/** The project's stages decide the time when it has any; otherwise it is written here. */
+const projectDays = computed<number | null>(() => linkedProject.value?.duration_days ?? null)
+const completionDate = computed<string | null>(() =>
+  addDays(form.start_date, projectDays.value ?? form.duration_days)
+)
+const projectTime = computed<string>(() => {
+  if (!projectDays.value) {
+    return ''
+  }
+  const { key, count } = workDuration(projectDays.value)
+  return t(key, { count }, count)
 })
 
 const agreementCurrency = computed(
@@ -87,6 +108,77 @@ watch(
   }
 )
 
+/** Bring in the project's timeline and, when it is newly chosen, what it already settles. */
+async function useProject(id: number | null | undefined, prefill: boolean): Promise<void> {
+  if (!id) {
+    linkedProject.value = null
+    return
+  }
+
+  try {
+    const { data } = await projectService.get(id)
+
+    // Another project may have been chosen while this one was loading.
+    if (form.project_id !== id) {
+      return
+    }
+
+    linkedProject.value = data
+
+    if (prefill) {
+      form.title ||= data.name
+      form.start_date = data.start_date ?? form.start_date
+      form.estimate_id = data.estimate_id ?? form.estimate_id
+      await useEstimate(data.estimate_id)
+    }
+  } catch {
+    // Without it the form still works; the server applies the project's time.
+    linkedProject.value = null
+  }
+}
+
+/** The value last taken from an estimate, to tell it from one typed by hand. */
+let estimateValue: number | null = null
+
+/** The estimate's total is the agreement's value, unless one was typed. */
+async function useEstimate(id: number | null | undefined): Promise<void> {
+  const isTyped = (): boolean => !!form.value && form.value !== estimateValue
+
+  if (!id || isTyped()) {
+    return
+  }
+
+  try {
+    const { data } = await estimateService.get(id)
+
+    if (form.estimate_id === id && !isTyped()) {
+      estimateValue = data.total
+      form.value = data.total
+      form.currency_id = data.currency_id
+    }
+  } catch {
+    // The value can be typed by hand.
+  }
+}
+
+watch(
+  () => form.project_id,
+  (id) => {
+    if (!isFetchingInitialData.value) {
+      void useProject(id, true)
+    }
+  }
+)
+
+watch(
+  () => form.estimate_id,
+  (id) => {
+    if (!isFetchingInitialData.value) {
+      void useEstimate(id)
+    }
+  }
+)
+
 loadData()
 
 async function loadTemplates(): Promise<void> {
@@ -119,6 +211,8 @@ async function loadData(): Promise<void> {
         title: data.title,
         customer_id: data.customer_id,
         project_id: data.project_id,
+        estimate_id: data.estimate_id,
+        duration_days: data.duration_days,
         template_id: data.template_id,
         body: data.body ?? '',
         start_date: data.start_date,
@@ -126,6 +220,11 @@ async function loadData(): Promise<void> {
         value: data.value,
         currency_id: data.currency_id,
       })
+      await useProject(data.project_id, false)
+    } else if (form.project_id) {
+      await useProject(form.project_id, true)
+    } else {
+      await useEstimate(form.estimate_id)
     }
   } catch {
     // The store has already told the person what failed.
@@ -240,11 +339,37 @@ async function submitAgreement(): Promise<void> {
             />
           </BaseInputGroup>
 
+          <BaseInputGroup
+            :label="$t('agreements.estimate')"
+            :help-text="$t('agreements.estimate_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseEstimateSelectInput
+              v-if="!isFetchingInitialData"
+              v-model="form.estimate_id"
+              :customer-id="form.customer_id"
+            />
+          </BaseInputGroup>
+
           <BaseInputGroup :label="$t('agreements.start_date')" required :content-loading="isFetchingInitialData">
             <BaseDatePicker v-model="form.start_date" :calendar-button="true" />
           </BaseInputGroup>
 
-          <BaseInputGroup :label="$t('agreements.end_date')" :content-loading="isFetchingInitialData">
+          <BaseInputGroup :label="$t('agreements.expected_time')" :content-loading="isFetchingInitialData">
+            <p v-if="projectDays" class="text-body">
+              {{ $t('agreements.time_from_project', { time: projectTime }) }}
+            </p>
+            <BaseDurationInput v-else v-model="form.duration_days" />
+            <p v-if="completionDate" class="mt-1 text-sm text-muted">
+              {{ $t('agreements.expected_completion_on', { date: completionDate }) }}
+            </p>
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            :label="$t('agreements.end_date')"
+            :help-text="$t('agreements.end_date_help')"
+            :content-loading="isFetchingInitialData"
+          >
             <BaseDatePicker v-model="form.end_date" :calendar-button="true" />
           </BaseInputGroup>
 

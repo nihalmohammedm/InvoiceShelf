@@ -10,6 +10,12 @@ export type AgreementStatus =
   | 'EXPIRED'
   | 'TERMINATED'
 
+export interface AgreementTimeline {
+  duration_days: number | null
+  completion_date: string | null
+  estimate: { id: number; estimate_number: string } | null
+}
+
 export interface Agreement {
   id: number
   agreement_number: string
@@ -17,6 +23,11 @@ export interface Agreement {
   status: AgreementStatus
   customer_id: number
   project_id: number | null
+  estimate_id: number | null
+  /** As written on the agreement; `timeline` is what applies. */
+  duration_days: number | null
+  /** Only on a single agreement. */
+  timeline?: AgreementTimeline
   template_id: number | null
   start_date: string
   end_date: string | null

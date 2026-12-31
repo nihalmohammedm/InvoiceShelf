@@ -4,6 +4,8 @@ namespace App\Domains\Agreements\Application;
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Projects\Models\ProjectMilestone;
+use App\Domains\Sales\Models\Estimate;
 use App\Platform\Pdf\Rendering\PdfHtmlSanitizer;
 use Illuminate\Support\Carbon;
 
@@ -33,7 +35,16 @@ class AgreementRenderer
         '{CUSTOMER_EMAIL}',
         '{COMPANY_NAME}',
         '{PROJECT_NAME}',
+        '{ESTIMATE_NUMBER}',
+        '{ESTIMATE_ITEMS}',
+        '{MILESTONES}',
+        '{DURATION}',
+        '{COMPLETION_DATE}',
     ];
+
+    public function __construct(
+        private readonly AgreementTimeline $timeline,
+    ) {}
 
     /**
      * The text to show for the agreement.
@@ -69,7 +80,103 @@ class AgreementRenderer
 
         $escaped = array_map(fn (?string $value): string => e((string) $value), $values);
 
-        return PdfHtmlSanitizer::sanitize(strtr($body, $escaped));
+        return PdfHtmlSanitizer::sanitize(strtr($body, [...$escaped, ...$this->work($agreement)]));
+    }
+
+    /**
+     * The text with only the placeholders about the work replaced: the
+     * estimate, the stages and the time they take.
+     */
+    public function fillWork(string $body, Agreement $agreement): string
+    {
+        return PdfHtmlSanitizer::sanitize(strtr($body, $this->work($agreement)));
+    }
+
+    /**
+     * @return array<string, string> escaped, ready to put in the text
+     */
+    private function work(Agreement $agreement): array
+    {
+        $estimate = $this->timeline->estimate($agreement);
+        $days = $this->timeline->durationDays($agreement);
+
+        $items = $estimate ? $this->estimateItems($estimate) : '';
+        $milestones = $this->milestones($agreement);
+
+        return [
+            '{ESTIMATE_NUMBER}' => e((string) $estimate?->estimate_number),
+            '{DURATION}' => $days === null ? '' : e($this->duration($days)),
+            '{COMPLETION_DATE}' => e($this->date($this->timeline->completionDate($agreement), $agreement->company_id)),
+            // A list or a table cannot sit inside a paragraph, so one that
+            // holds nothing else is replaced along with the placeholder.
+            '<p>{ESTIMATE_ITEMS}</p>' => $items,
+            '{ESTIMATE_ITEMS}' => $items,
+            '<p>{MILESTONES}</p>' => $milestones,
+            '{MILESTONES}' => $milestones,
+        ];
+    }
+
+    /**
+     * The estimate's lines as a list, without prices, under their own section
+     * headings.
+     */
+    private function estimateItems(Estimate $estimate): string
+    {
+        $html = '';
+        $open = false;
+
+        foreach ($estimate->items->sortBy('id') as $item) {
+            if (filled($item->section_heading)) {
+                $html .= ($open ? '</ul>' : '').'<h3>'.e($item->section_heading).'</h3>';
+                $open = false;
+            }
+
+            $html .= $open ? '' : '<ul>';
+            $open = true;
+
+            $quantity = $item->quantity > 1 ? ' × '.(float) $item->quantity : '';
+            $description = filled($item->description) ? '<br>'.nl2br(e($item->description)) : '';
+            $html .= '<li><strong>'.e($item->name).'</strong>'.$quantity.$description.'</li>';
+        }
+
+        return $html.($open ? '</ul>' : '');
+    }
+
+    /**
+     * The project's stages as a table, with the total time last.
+     */
+    private function milestones(Agreement $agreement): string
+    {
+        $milestones = $this->timeline->milestones($agreement);
+
+        if ($milestones->isEmpty()) {
+            return '';
+        }
+
+        $row = fn (string $tag, string $stage, string $time, string $description): string => "<tr><{$tag}><p>{$stage}</p></{$tag}><{$tag}><p>{$time}</p></{$tag}><{$tag}><p>{$description}</p></{$tag}></tr>";
+
+        $rows = $milestones->map(fn (ProjectMilestone $milestone): string => $row(
+            'td',
+            '<strong>'.e($milestone->name).'</strong>',
+            e($this->duration($milestone->duration_days)),
+            nl2br(e((string) $milestone->description)),
+        ));
+
+        return '<table>'
+            .$row('th', e(__('agreement_stage')), e(__('agreement_stage_time')), e(__('agreement_stage_description')))
+            .$rows->implode('')
+            .$row('td', '<strong>'.e(__('agreement_stage_total')).'</strong>', '<strong>'.e($this->duration((int) $milestones->sum('duration_days'))).'</strong>', '')
+            .'</table>';
+    }
+
+    /**
+     * Whole weeks are said in weeks, anything else in days.
+     */
+    private function duration(int $days): string
+    {
+        return $days % 7 === 0
+            ? trans_choice('agreement_duration_weeks', intdiv($days, 7))
+            : trans_choice('agreement_duration_days', $days);
     }
 
     private function date(?Carbon $date, int $companyId): string

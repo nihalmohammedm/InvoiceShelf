@@ -2,9 +2,10 @@
 
 namespace App\Domains\Projects\Http\Resources;
 
+use App\Domains\Catalog\Http\Resources\UnitResource;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
-use App\Domains\Catalog\Http\Resources\UnitResource;
+use App\Domains\Projects\Models\ProjectMilestone;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -32,6 +33,18 @@ class ProjectResource extends JsonResource
             'status' => $this->status,
             'start_date' => $this->start_date?->toDateString(),
             'end_date' => $this->end_date?->toDateString(),
+            'estimate_id' => $this->estimate_id,
+            'duration_days' => $this->whenLoaded('milestones', fn () => $this->durationDays()),
+            'milestones' => $this->whenLoaded('milestones', fn () => $this->milestones->map(fn (ProjectMilestone $milestone) => [
+                'id' => $milestone->id,
+                'name' => $milestone->name,
+                'description' => $milestone->description,
+                'duration_days' => $milestone->duration_days,
+            ])->values()),
+            'estimate' => $this->whenLoaded('estimate', fn () => $this->estimate ? [
+                'id' => $this->estimate->id,
+                'estimate_number' => $this->estimate->estimate_number,
+            ] : null),
             'company_id' => $this->company_id,
             'creator_id' => $this->creator_id,
             'created_at' => $this->created_at,

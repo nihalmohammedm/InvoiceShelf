@@ -7,6 +7,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Catalog\Models\Unit;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Money\Models\Currency;
+use App\Domains\Sales\Models\Estimate;
 use App\Domains\Sales\Models\Invoice;
 use App\Support\SafeOrderBy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -103,6 +104,39 @@ class Project extends Model
     }
 
     /**
+     * The estimate the customer accepted for this work, when there was one.
+     */
+    public function estimate(): BelongsTo
+    {
+        return $this->belongsTo(Estimate::class, 'estimate_id', 'id');
+    }
+
+    /**
+     * The stages of the work, in the order they are done.
+     */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(ProjectMilestone::class, 'project_id', 'id')->orderBy('position');
+    }
+
+    /**
+     * How long the work is expected to take: the stages added up, or the time
+     * between the project's dates when it has no stages.
+     */
+    public function durationDays(): ?int
+    {
+        if ($this->milestones->isNotEmpty()) {
+            return (int) $this->milestones->sum('duration_days');
+        }
+
+        if ($this->start_date === null || $this->end_date === null) {
+            return null;
+        }
+
+        return (int) $this->start_date->diffInDays($this->end_date) ?: null;
+    }
+
+    /**
      * Restrict to the company the request is acting in.
      */
     public function scopeWhereCompany(Builder $query): void
@@ -123,6 +157,10 @@ class Project extends Model
 
         if ($customerId = $filters->get('customer_id')) {
             $query->where($this->qualifyColumn('customer_id'), $customerId);
+        }
+
+        if ($estimateId = $filters->get('estimate_id')) {
+            $query->where($this->qualifyColumn('estimate_id'), $estimateId);
         }
 
         if (in_array($status = $filters->get('status'), self::STATUSES, true)) {

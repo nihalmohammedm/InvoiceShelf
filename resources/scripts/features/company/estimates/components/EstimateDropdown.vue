@@ -63,6 +63,15 @@
       {{ $t('estimates.convert_to_invoice') }}
     </BaseDropdownItem>
 
+    <!-- Create or open the project made from it -->
+    <BaseDropdownItem v-if="projectAction" :to="projectAction.to">
+      <BaseIcon
+        name="FolderIcon"
+        class="w-5 h-5 me-3 text-subtle group-hover:text-muted"
+      />
+      {{ $t(projectAction.label) }}
+    </BaseDropdownItem>
+
     <!-- Mark as Sent -->
     <BaseDropdownItem
       v-if="row.status !== 'SENT' && !isDetailView && canSend"
@@ -156,6 +165,7 @@ interface Props {
   canDelete?: boolean
   canSend?: boolean
   canCreateInvoice?: boolean
+  projectAction?: { label: string; to: string } | null
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -166,6 +176,7 @@ const props = withDefaults(defineProps<Props>(), {
   canDelete: false,
   canSend: false,
   canCreateInvoice: false,
+  projectAction: null,
 })
 
 const extensionContext = entityContext('estimate', 'list', () => props.row, () => props.table?.refresh())

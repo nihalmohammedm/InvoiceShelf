@@ -48,6 +48,15 @@
             {{ $t('estimates.convert_to_invoice') }}
           </BaseButton>
 
+          <BaseButton
+            v-if="projectAction"
+            :content-loading="isLoadingEstimate"
+            variant="white"
+            @click="router.push(projectAction.to)"
+          >
+            {{ $t(projectAction.label) }}
+          </BaseButton>
+
           <ExtensionSlot name="entity" entity="estimate" area="actions:detail" :context="extensionContext" />
 
           <EstimateDropdown
@@ -58,6 +67,7 @@
             :can-delete="canDelete"
             :can-send="canSend"
             :can-create-invoice="canCreateInvoice"
+            :project-action="projectAction"
           />
         </template>
       </BasePageHeader>
@@ -143,6 +153,7 @@
           :can-delete="canDelete"
           :can-send="canSend"
           :can-create-invoice="canCreateInvoice"
+          :project-action="projectAction"
         />
       </BaseActionBar>
     </BasePage>
@@ -198,6 +209,7 @@ import { useBreakpoints } from '@/scripts/composables/use-breakpoints'
 import { useUserStore } from '../../../../stores/user.store'
 import { useDialogStore } from '../../../../stores/dialog.store'
 import { sendDirect } from '@/scripts/utils/send-direct'
+import { projectService } from '../../../../api/services/project.service'
 import type { Estimate } from '../../../../types/domain/estimate'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
@@ -228,6 +240,8 @@ const ABILITIES = {
   DELETE: 'delete-estimate',
   SEND: 'send-estimate',
   CREATE_INVOICE: 'create-invoice',
+  VIEW_PROJECT: 'view-project',
+  CREATE_PROJECT: 'create-project',
 } as const
 
 const estimateStore = useEstimateStore()
@@ -301,6 +315,41 @@ const canConvert = computed<boolean>(() => {
   const status = estimateData.value?.status
 
   return canCreateInvoice.value && !!status && status !== 'DRAFT' && status !== 'REJECTED'
+})
+
+/** The project made from this estimate, once there is one; undefined while that is not known. */
+const linkedProjectId = ref<number | null | undefined>(undefined)
+
+async function loadLinkedProject(estimateId: number): Promise<void> {
+  linkedProjectId.value = undefined
+
+  if (!userStore.hasAbilities(ABILITIES.VIEW_PROJECT)) {
+    linkedProjectId.value = null
+    return
+  }
+
+  try {
+    const { data } = await projectService.list({ estimate_id: estimateId, limit: 1 })
+
+    if (estimateData.value?.id === estimateId) {
+      linkedProjectId.value = data[0]?.id ?? null
+    }
+  } catch {
+    // Not knowing, the page offers neither to open nor to create one.
+  }
+}
+
+/** An accepted estimate goes on to become a project. */
+const projectAction = computed<{ label: string; to: string } | null>(() => {
+  if (linkedProjectId.value) {
+    return { label: 'estimates.view_project', to: `/admin/projects/${linkedProjectId.value}/view` }
+  }
+
+  return linkedProjectId.value === null &&
+    estimateData.value?.status === 'ACCEPTED' &&
+    userStore.hasAbilities(ABILITIES.CREATE_PROJECT)
+    ? { label: 'estimates.create_project', to: `/admin/projects/create?estimate=${estimateData.value.id}` }
+    : null
 })
 
 const sortOptions = computed(() => [
@@ -416,6 +465,7 @@ async function loadEstimate(): Promise<void> {
   if (response.data) {
     isLoadingEstimate.value = false
     estimateData.value = { ...response.data.data } as Estimate
+    void loadLinkedProject(estimateData.value.id)
   }
 }
 

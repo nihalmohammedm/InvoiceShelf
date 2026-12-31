@@ -206,6 +206,21 @@ watch(() => route.params.id, load, { immediate: true })
             <dt class="text-sm text-muted">{{ $t('agreements.end_date') }}</dt>
             <dd class="font-medium text-heading">{{ agreement.end_date ?? '-' }}</dd>
           </div>
+          <div v-if="agreement.timeline?.estimate">
+            <dt class="text-sm text-muted">{{ $t('agreements.estimate') }}</dt>
+            <dd class="font-medium text-heading">
+              <router-link
+                :to="`/admin/estimates/${agreement.timeline.estimate.id}/view`"
+                class="hover:text-primary-600"
+              >
+                {{ agreement.timeline.estimate.estimate_number }}
+              </router-link>
+            </dd>
+          </div>
+          <div v-if="agreement.timeline?.completion_date">
+            <dt class="text-sm text-muted">{{ $t('agreements.expected_completion') }}</dt>
+            <dd class="font-medium text-heading">{{ agreement.timeline.completion_date }}</dd>
+          </div>
           <div v-if="agreement.value !== null">
             <dt class="text-sm text-muted">{{ $t('agreements.value') }}</dt>
             <dd class="font-medium text-heading">

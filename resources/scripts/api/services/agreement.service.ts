@@ -10,6 +10,7 @@ import type {
 
 export interface AgreementListParams extends ListParams {
   customer_id?: number | string
+  project_id?: number
   status?: AgreementStatus | ''
 }
 
@@ -17,6 +18,9 @@ export interface AgreementPayload {
   title: string
   customer_id: number | null
   project_id?: number | null
+  estimate_id?: number | null
+  /** Used when the project has no timeline of its own. */
+  duration_days?: number | null
   template_id?: number | null
   /** Left out on an update to keep the text there is. */
   body?: string

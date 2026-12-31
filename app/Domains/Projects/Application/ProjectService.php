@@ -6,6 +6,8 @@ use App\Domains\Contacts\Models\Customer;
 use App\Domains\Projects\Models\Project;
 use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Sales\Models\Invoice;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,6 +16,9 @@ use Illuminate\Validation\ValidationException;
  */
 class ProjectService
 {
+    /** What a project is returned with. */
+    public const RELATIONS = ['customer', 'currency', 'unit', 'estimate', 'milestones'];
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -23,7 +28,14 @@ class ProjectService
         $payload['creator_id'] = $creatorId;
         $payload['currency_id'] ??= Customer::query()->find($payload['customer_id'])?->currency_id;
 
-        return Project::query()->create($payload)->fresh(['customer', 'currency', 'unit']);
+        $milestones = Arr::pull($payload, 'milestones');
+
+        return DB::transaction(function () use ($payload, $milestones): Project {
+            $project = Project::query()->create($payload);
+            $this->syncMilestones($project, $milestones);
+
+            return $project->fresh(self::RELATIONS);
+        });
     }
 
     /**
@@ -47,9 +59,38 @@ class ProjectService
             ]);
         }
 
-        $project->update($payload);
+        $milestones = Arr::pull($payload, 'milestones');
 
-        return $project->fresh(['customer', 'currency', 'unit']);
+        return DB::transaction(function () use ($project, $payload, $milestones): Project {
+            $project->update($payload);
+            $this->syncMilestones($project, $milestones);
+
+            return $project->fresh(self::RELATIONS);
+        });
+    }
+
+    /**
+     * The stages are written wholesale, in the order given. Null means the
+     * request did not mention them, and leaves them as they are.
+     *
+     * @param  array<int, array<string, mixed>>|null  $milestones
+     */
+    private function syncMilestones(Project $project, ?array $milestones): void
+    {
+        if ($milestones === null) {
+            return;
+        }
+
+        $project->milestones()->delete();
+
+        foreach (array_values($milestones) as $position => $milestone) {
+            $project->milestones()->create([
+                'position' => $position,
+                'name' => $milestone['name'],
+                'description' => $milestone['description'] ?? null,
+                'duration_days' => $milestone['duration_days'],
+            ]);
+        }
     }
 
     /**

@@ -26,6 +26,7 @@ use App\Domains\Money\Models\Currency;
 use App\Domains\Money\Models\ExchangeRateLog;
 use App\Domains\Money\Models\ExchangeRateProvider;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Projects\Models\ProjectMilestone;
 use App\Domains\Projects\Models\TimeEntry;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\BillItem;
@@ -120,6 +121,7 @@ final class ModelIdentityMap
             'module' => Module::class,
             'note' => Note::class,
             'project' => Project::class,
+            'project_milestone' => ProjectMilestone::class,
             self::PAYMENT_ALIAS => Payment::class,
             'customer_payment_allocation' => PaymentAllocation::class,
             'supplier' => Supplier::class,

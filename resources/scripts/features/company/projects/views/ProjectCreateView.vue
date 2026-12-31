@@ -9,9 +9,12 @@ import { useCompanyStore } from '../../../../stores/company.store'
 import { useGlobalStore } from '../../../../stores/global.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
 import { itemService } from '../../../../api/services/item.service'
+import { estimateService } from '../../../../api/services/estimate.service'
+import { addDays, workDuration } from '../../../../utils/work-duration'
 import { PROJECT_STATUSES, PROJECT_BILLING_TYPES } from '../options'
 import type { ProjectPayload } from '../../../../api/services/project.service'
 import type { Unit } from '../../../../types/domain/item'
+import type { ProjectMilestone } from '../../../../types/domain/project'
 
 const projectStore = useProjectStore()
 const companyStore = useCompanyStore()
@@ -21,12 +24,13 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
+const showStageErrors = ref<boolean>(false)
 const isSaving = ref<boolean>(false)
 const isFetchingInitialData = ref<boolean>(false)
 const isEdit = computed<boolean>(() => route.name === 'projects.edit')
 const units = ref<Unit[]>([])
 
-const form = reactive<ProjectPayload>({
+const form = reactive<ProjectPayload & { milestones: ProjectMilestone[] }>({
   name: '',
   description: '',
   customer_id: route.query.customer ? Number(route.query.customer) : null,
@@ -38,6 +42,8 @@ const form = reactive<ProjectPayload>({
   status: 'active',
   start_date: null,
   end_date: null,
+  estimate_id: null,
+  milestones: [],
 })
 
 const statusOptions = computed(() =>
@@ -67,6 +73,30 @@ const budget = computed<number>({
     form.budget_amount = value ? Math.round(value * 100) : null
   },
 })
+
+const stagesDays = computed<number>(() =>
+  form.milestones.reduce((total, stage) => total + (stage.duration_days ?? 0), 0)
+)
+
+const completionDate = computed<string | null>(() => addDays(form.start_date, stagesDays.value))
+
+function stageLabel(days: number): string {
+  const { key, count } = workDuration(days)
+  return t(key, { count }, count)
+}
+
+function addStage(): void {
+  form.milestones.push({ name: '', description: null, duration_days: null })
+}
+
+function moveStage(index: number, by: number): void {
+  const [stage] = form.milestones.splice(index, 1)
+  form.milestones.splice(index + by, 0, stage)
+}
+
+const stagesInvalid = computed<boolean>(() =>
+  form.milestones.some((stage) => !stage.name.trim() || !stage.duration_days)
+)
 
 const pageTitle = computed<string>(() =>
   isEdit.value ? t('projects.edit_project') : t('projects.new_project')
@@ -104,6 +134,21 @@ async function loadUnits(): Promise<void> {
   }
 }
 
+/** A project started from an estimate takes over its customer, currency and total. */
+async function prefillFromEstimate(id: number): Promise<void> {
+  const { data } = await estimateService.get(id)
+
+  Object.assign(form, {
+    name: data.items?.[0]?.name ?? data.estimate_number,
+    customer_id: data.customer_id,
+    estimate_id: data.id,
+    billing_type: 'fixed',
+    rate: data.total,
+    currency_id: data.currency_id,
+    start_date: new Date().toISOString().slice(0, 10),
+  })
+}
+
 async function loadData(): Promise<void> {
   isFetchingInitialData.value = true
 
@@ -124,7 +169,11 @@ async function loadData(): Promise<void> {
         status: data.status,
         start_date: data.start_date,
         end_date: data.end_date,
+        estimate_id: data.estimate_id,
+        milestones: data.milestones ?? [],
       })
+    } else if (route.query.estimate) {
+      await prefillFromEstimate(Number(route.query.estimate))
     }
   } catch {
     // The stores have already told the person what failed.
@@ -136,7 +185,8 @@ async function loadData(): Promise<void> {
 async function submitProject(): Promise<void> {
   v$.value.$touch()
 
-  if (v$.value.$invalid) {
+  if (v$.value.$invalid || stagesInvalid.value) {
+    showStageErrors.value = true
     notificationStore.showNotification({
       type: 'error',
       message: 'projects.fix_errors',
@@ -152,7 +202,13 @@ async function submitProject(): Promise<void> {
     if (isEdit.value) {
       await projectStore.updateProject(Number(route.params.id), payload)
     } else {
-      await projectStore.addProject(payload)
+      const { data } = await projectStore.addProject(payload)
+
+      // From an estimate, the agreement is the next step, and it starts there.
+      if (form.estimate_id) {
+        router.push(`/admin/projects/${data.id}/view`)
+        return
+      }
     }
 
     router.push('/admin/projects')
@@ -218,6 +274,18 @@ async function submitProject(): Promise<void> {
               v-if="!isEdit || !isFetchingInitialData"
               v-model="form.customer_id"
               :invalid="v$.customer_id.$error"
+            />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            :label="$t('projects.estimate')"
+            :help-text="$t('projects.estimate_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseEstimateSelectInput
+              v-if="!isFetchingInitialData"
+              v-model="form.estimate_id"
+              :customer-id="form.customer_id"
             />
           </BaseInputGroup>
 
@@ -318,6 +386,91 @@ async function submitProject(): Promise<void> {
             />
           </BaseInputGroup>
         </BaseInputGrid>
+      </BaseCard>
+
+      <BaseCard class="w-full" container-class="p-4 md:p-5">
+        <h2 class="text-lg font-medium text-heading">{{ $t('projects.stages') }}</h2>
+        <p class="mt-1 text-sm text-muted">{{ $t('projects.stages_help') }}</p>
+
+        <ol class="mt-4 space-y-4">
+          <li
+            v-for="(stage, index) in form.milestones"
+            :key="index"
+            class="p-4 border rounded-lg border-line-default"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm font-medium text-heading">
+                {{ $t('projects.stage_number', { number: index + 1 }) }}
+              </span>
+              <div class="flex gap-1">
+                <button
+                  type="button"
+                  class="p-2 rounded-lg text-muted hover:bg-hover disabled:opacity-40"
+                  :disabled="index === 0"
+                  :aria-label="$t('projects.stage_up', { number: index + 1 })"
+                  @click="moveStage(index, -1)"
+                >
+                  <BaseIcon name="ChevronUpIcon" class="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  class="p-2 rounded-lg text-muted hover:bg-hover disabled:opacity-40"
+                  :disabled="index === form.milestones.length - 1"
+                  :aria-label="$t('projects.stage_down', { number: index + 1 })"
+                  @click="moveStage(index, 1)"
+                >
+                  <BaseIcon name="ChevronDownIcon" class="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  class="p-2 rounded-lg text-muted hover:bg-hover"
+                  :aria-label="$t('projects.stage_remove', { number: index + 1 })"
+                  @click="form.milestones.splice(index, 1)"
+                >
+                  <BaseIcon name="TrashIcon" class="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2">
+              <BaseInputGroup
+                :label="$t('projects.stage_name')"
+                required
+                :error="showStageErrors && !stage.name.trim() && $t('validation.required')"
+              >
+                <BaseInput v-model="stage.name" :invalid="showStageErrors && !stage.name.trim()" />
+              </BaseInputGroup>
+              <BaseInputGroup
+                :label="$t('projects.stage_time')"
+                required
+                :error="showStageErrors && !stage.duration_days && $t('validation.required')"
+              >
+                <BaseDurationInput
+                  v-model="stage.duration_days"
+                  :invalid="showStageErrors && !stage.duration_days"
+                />
+              </BaseInputGroup>
+              <BaseInputGroup :label="$t('projects.description')" class="md:col-span-2">
+                <BaseTextarea v-model="stage.description" :name="`stage-${index}`" rows="2" />
+              </BaseInputGroup>
+            </div>
+          </li>
+        </ol>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
+          <BaseButton type="button" variant="primary-outline" @click="addStage">
+            <template #left="slotProps">
+              <BaseIcon name="PlusIcon" :class="slotProps.class" />
+            </template>
+            {{ $t('projects.add_stage') }}
+          </BaseButton>
+          <p v-if="stagesDays" class="text-sm text-body">
+            {{ $t('projects.stages_total', { time: stageLabel(stagesDays) }) }}
+            <template v-if="completionDate">
+              {{ $t('projects.stages_completion', { date: completionDate }) }}
+            </template>
+          </p>
+        </div>
       </BaseCard>
     </form>
   </BasePage>

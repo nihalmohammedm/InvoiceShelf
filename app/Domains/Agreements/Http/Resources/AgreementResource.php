@@ -4,6 +4,7 @@ namespace App\Domains\Agreements\Http\Resources;
 
 use App\Domains\Agreements\Application\AgreementDelivery;
 use App\Domains\Agreements\Application\AgreementRenderer;
+use App\Domains\Agreements\Application\AgreementTimeline;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Contacts\Http\Resources\CustomerResource;
 use App\Domains\Money\Http\Resources\CurrencyResource;
@@ -30,10 +31,14 @@ class AgreementResource extends JsonResource
             'status' => $this->status,
             'customer_id' => $this->customer_id,
             'project_id' => $this->project_id,
+            'estimate_id' => $this->estimate_id,
             'template_id' => $this->template_id,
             'start_date' => $this->start_date?->toDateString(),
             'end_date' => $this->end_date?->toDateString(),
             'value' => $this->value,
+            // As written on the agreement; `timeline` is what applies.
+            'duration_days' => $this->duration_days,
+            'timeline' => $this->when($request->route('agreement') !== null, fn () => $this->timeline()),
             'currency_id' => $this->currency_id,
             'unique_hash' => $this->unique_hash,
             // A draft has no page for its customer yet.
@@ -65,6 +70,21 @@ class AgreementResource extends JsonResource
                 'id' => $this->project->id,
                 'name' => $this->project->name,
             ] : null),
+        ];
+    }
+
+    /**
+     * @return array{duration_days: ?int, completion_date: ?string, estimate: ?array{id: int, estimate_number: string}}
+     */
+    private function timeline(): array
+    {
+        $timeline = app(AgreementTimeline::class);
+        $estimate = $timeline->estimate($this->resource);
+
+        return [
+            'duration_days' => $timeline->durationDays($this->resource),
+            'completion_date' => $timeline->completionDate($this->resource)?->toDateString(),
+            'estimate' => $estimate ? ['id' => $estimate->id, 'estimate_number' => $estimate->estimate_number] : null,
         ];
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Agreements\Http\Requests;
 
+use App\Domains\Projects\Models\ProjectMilestone;
 use App\Rules\BelongsToCompany;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,10 @@ class AgreementsRequest extends FormRequest
                 ->where('company_id', $this->header('company'))
                 ->where('customer_id', $this->input('customer_id'))
                 ->whereNull('deleted_at')],
+            'estimate_id' => ['nullable', Rule::exists('estimates', 'id')
+                ->where('company_id', $this->header('company'))
+                ->where('customer_id', $this->input('customer_id'))],
+            'duration_days' => ['nullable', 'integer', 'min:1', 'max:'.ProjectMilestone::MAX_DAYS],
             'template_id' => ['nullable', new BelongsToCompany('agreement_templates', $this->header('company'))],
             'body' => [$this->input('template_id') || $this->isMethod('PUT') && ! $this->has('body') ? 'nullable' : 'required', 'string', 'max:500000'],
             'start_date' => ['required', 'date'],
@@ -47,8 +52,8 @@ class AgreementsRequest extends FormRequest
     public function getAgreementPayload(): array
     {
         $payload = $this->safe()->only([
-            'title', 'customer_id', 'project_id', 'template_id', 'body',
-            'start_date', 'end_date', 'value', 'currency_id',
+            'title', 'customer_id', 'project_id', 'estimate_id', 'template_id', 'body',
+            'start_date', 'end_date', 'duration_days', 'value', 'currency_id',
         ]);
 
         // On an update, a body left out keeps the text there is.

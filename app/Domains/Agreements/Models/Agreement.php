@@ -7,6 +7,7 @@ use App\Domains\Accounts\Models\User;
 use App\Domains\Contacts\Models\Customer;
 use App\Domains\Money\Models\Currency;
 use App\Domains\Projects\Models\Project;
+use App\Domains\Sales\Models\Estimate;
 use App\Support\SafeOrderBy;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -66,6 +67,7 @@ class Agreement extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'value' => 'integer',
+            'duration_days' => 'integer',
             'sequence_number' => 'integer',
             'sent_at' => 'datetime',
             'viewed_at' => 'datetime',
@@ -88,6 +90,11 @@ class Agreement extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class, 'project_id', 'id')->withTrashed();
+    }
+
+    public function estimate(): BelongsTo
+    {
+        return $this->belongsTo(Estimate::class, 'estimate_id', 'id');
     }
 
     public function template(): BelongsTo
