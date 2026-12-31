@@ -38,8 +38,8 @@
     .agr-sign td { width: 45%; vertical-align: top; padding: 0; font-size: 12px; }
     .agr-sign td.gap { width: 10%; }
     /* The signing area: one height on both sides, its content sitting at the bottom, on the line. */
-    .agr-sign .area { width: 100%; height: 165px; border-collapse: collapse; }
-    .agr-sign .area td { width: auto; height: 165px; vertical-align: bottom; padding: 0; }
+    .agr-sign .area { width: 100%; height: 195px; border-collapse: collapse; }
+    .agr-sign .area td { width: auto; height: 195px; vertical-align: bottom; padding: 0; }
     .agr-sign .label { font-weight: bold; color: {{ $c['heading'] }}; padding-bottom: 8px; }
     .agr-sign .line { border-top: 1px solid {{ $c['line'] }}; padding-top: 6px; color: {{ $c['muted'] }}; min-height: 16px; }
     .agr-sign .signed { font-size: 16px; font-style: italic; color: {{ $c['heading'] }}; padding-bottom: 4px; }
@@ -49,6 +49,8 @@
     .agr-sign .right { text-align: right; }
     .agr-sign .right .area td { text-align: right; }
     .agr-sign .right .signature { margin-left: auto; }
+    /* The company stamp is printed larger than a hand-drawn signature. */
+    .agr-sign .right .stamped { max-height: 140px; }
 
     @if ($web)
     /* Phones: a wide table scrolls sideways inside the page instead of running off it. */

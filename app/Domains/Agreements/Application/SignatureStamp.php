@@ -50,7 +50,7 @@ class SignatureStamp
      *
      * @param  string  $signature  a PNG data URL already checked by the SignatureImage rule
      */
-    public function stamp(string $signature, string $label): string
+    public function stamp(string $signature, string $label, bool $enlarge = false): string
     {
         $font = resource_path('static/fonts/NotoSans-Regular.ttf');
 
@@ -58,7 +58,10 @@ class SignatureStamp
             return $signature;
         }
 
-        $drawing = @imagecreatefromstring((string) base64_decode(substr($signature, strlen('data:image/png;base64,')), true));
+        // Any picture the server can read: the drawn signature is always a PNG,
+        // the company's own stamp may be a JPEG or another type.
+        $encoded = preg_match('#^data:image/[a-z0-9.+-]+;base64,(.+)$#is', $signature, $parts) === 1 ? $parts[1] : '';
+        $drawing = $encoded === '' ? false : @imagecreatefromstring((string) base64_decode($encoded, true));
 
         if ($drawing === false) {
             return $signature;
@@ -66,7 +69,7 @@ class SignatureStamp
 
         $sheet = imagecreatetruecolor(self::WIDTH, self::HEIGHT + self::STRIP);
         imagefill($sheet, 0, 0, (int) imagecolorallocate($sheet, 255, 255, 255));
-        $this->place($drawing, $sheet);
+        $this->place($drawing, $sheet, $enlarge);
 
         $box = (array) imagettfbbox(self::FONT_SIZE, 0, $font, $label);
         $size = min(self::FONT_SIZE, self::FONT_SIZE * (self::WIDTH - 20) / max(1, $box[2] - $box[0]));
@@ -80,11 +83,23 @@ class SignatureStamp
     }
 
     /**
-     * Keep the drawing's shape, never enlarged, against the left edge.
+     * The company's own signature or stamp with the time the agreement was
+     * made written under it, the same way the client's signature carries the
+     * time it was signed. A small picture is enlarged to fill the space.
      */
-    private function place(GdImage $drawing, GdImage $sheet): void
+    public function stampCompany(string $image, Agreement $agreement): string
     {
-        $scale = min(1, self::WIDTH / imagesx($drawing), self::HEIGHT / imagesy($drawing));
+        return $this->stamp($image, self::label($agreement->created_at ?? now(), $agreement->company_id), true);
+    }
+
+    /**
+     * Keep the drawing's shape against the left edge: never enlarged, unless
+     * asked to fill the space.
+     */
+    private function place(GdImage $drawing, GdImage $sheet, bool $enlarge = false): void
+    {
+        $limit = min(self::WIDTH / imagesx($drawing), self::HEIGHT / imagesy($drawing));
+        $scale = $enlarge ? $limit : min(1, $limit);
 
         imagecopyresampled(
             $sheet, $drawing, 0, 0, 0, 0,

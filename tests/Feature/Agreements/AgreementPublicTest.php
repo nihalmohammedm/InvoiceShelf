@@ -395,17 +395,19 @@ test('signing needs a drawn signature that is really a small png', function (?st
     'a web address' => ['https://example.test/signature.png'],
 ]);
 
-test('the company side of the signature line names the person signing for the company', function () {
+test('the company side of the signature line is the authorised signatory, named under the stamp', function () {
     $agreement = sentAgreement($this->customer);
     $company = $agreement->company;
-    $owner = $company->owner;
+    // Whoever made the agreement signs for the company; the owner when no one is recorded.
+    $signatory = $agreement->creator?->name ?? $company->owner->name;
 
-    get(publicUrl($agreement))->assertOk()->assertSee("{$owner->name} for {$company->name}", false)
+    get(publicUrl($agreement))->assertOk()->assertSee("{$company->name} Authorised Signatory", false)
+        ->assertSee($signatory, false)
         ->assertDontSee("{$company->name}’s signature", false);
 
     $pdf = get(publicUrl($agreement, 'pdf'));
     $pdf->assertOk();
 
     Sanctum::actingAs($this->user, ['*']);
-    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.company_signatory', $owner->name);
+    $this->getJson("api/v1/agreements/{$agreement->id}")->assertOk()->assertJsonPath('data.company_signatory', $signatory);
 });

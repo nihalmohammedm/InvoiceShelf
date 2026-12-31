@@ -56,7 +56,7 @@ class AgreementResource extends JsonResource
             'signed_at' => $this->signed_at,
             'signed_at_label' => $this->when($request->route('agreement') !== null, fn () => SignatureStamp::signedAt($this->resource)),
             'signed_name' => $this->signed_name,
-            'company_signatory' => $this->when($request->route('agreement') !== null, fn () => $this->company?->owner?->name),
+            'company_signatory' => $this->when($request->route('agreement') !== null, fn () => $this->creator?->name ?? $this->company?->owner?->name),
             'signature_image' => $this->when($request->route('agreement') !== null, fn () => $this->signature_image),
             'declined_at' => $this->declined_at,
             'terminated_at' => $this->terminated_at,

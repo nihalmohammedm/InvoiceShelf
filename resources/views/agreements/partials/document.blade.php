@@ -35,14 +35,18 @@
             </td>
             <td class="gap"></td>
             <td class="right">
-                @php($signatory = $company->owner?->name)
-                <div class="label">{{ $signatory ? $t('agreements.company_signature', ['name' => $signatory, 'company' => $company->name]) : $t('agreements.company_signature_unnamed', ['company' => $company->name]) }}</div>
+                {{-- Whoever made the agreement signs for the company; the owner when that person is gone. --}}
+                @php($signatory = $agreement->creator?->name ?? $company->owner?->name)
+                <div class="label">{{ $t('agreements.company_signatory', ['company' => $company->name]) }}</div>
                 <table class="area" cellspacing="0" cellpadding="0"><tr><td>
                     @if (! empty($companySignatureSrc))
-                        <img class="signature" src="{{ $companySignatureSrc }}" alt="">
+                        <img class="signature stamped" src="{{ app(\App\Domains\Agreements\Application\SignatureStamp::class)->stampCompany($companySignatureSrc, $agreement) }}" alt="">
+                    @endif
+                    @if ($signatory)
+                        <div class="signed">{{ $signatory }}</div>
                     @endif
                 </td></tr></table>
-                <div class="line">{{ $agreement->start_date->toDateString() }}</div>
+                <div class="line">{{ \App\Domains\Agreements\Application\SignatureStamp::label($agreement->created_at ?? now(), $agreement->company_id) }}</div>
             </td>
         </tr>
     </table>
