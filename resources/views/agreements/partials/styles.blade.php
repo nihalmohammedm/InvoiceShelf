@@ -51,6 +51,12 @@
     /* The company stamp is printed larger than a hand-drawn signature. */
     .agr-sign .right .stamped { max-height: 140px; }
 
+    @if (! $web)
+    /* Pages: a table moves to the next page whole, and the signatures keep the closing words with them. */
+    .agr-body table, .agr-body tr, .agr-body li, .agr-closing { page-break-inside: avoid; }
+    .agr-closing .agr-body > h2:first-child { margin-top: 28px; padding-top: 22px; border-top: 1px solid {{ $c['line'] }}; }
+    @endif
+
     @if ($web)
     /* Phones: a wide table scrolls sideways inside the page instead of running off it. */
     .agr-doc { overflow-wrap: break-word; }

@@ -14,7 +14,14 @@
         <p class="agr-ref">{{ $agreement->agreement_number }} · {{ $agreement->title }}</p>
     </div>
 
-    <div class="agr-body">{!! $body !!}</div>
+    {{-- On paper the closing words stay on the same page as the signatures; a screen has no pages. --}}
+    @php([$text, $closing] = $web ? [$body, ''] : \App\Domains\Agreements\Application\AgreementClosing::split($body))
+    <div class="agr-body">{!! $text !!}</div>
+
+    <div class="agr-closing">
+    @if ($closing !== '')
+        <div class="agr-body">{!! $closing !!}</div>
+    @endif
 
     <table class="agr-sign">
         <tr>
@@ -49,4 +56,5 @@
             </td>
         </tr>
     </table>
+    </div>
 </div>

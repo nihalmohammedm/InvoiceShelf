@@ -3,6 +3,7 @@
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
+use App\Domains\Agreements\Application\AgreementClosing;
 use App\Domains\Agreements\Application\AgreementDelivery;
 use App\Domains\Agreements\Application\Letterhead;
 use App\Domains\Agreements\Application\SignatureStamp;
@@ -514,3 +515,13 @@ test('gotenberg gets the letterhead and page numbers as its own header and foote
         // The fixed copies are dompdf's; Chromium would print them over the text.
         ->not->toContain('class="page-header"');
 });
+
+test('the closing words are kept with the signatures, whatever the text ends with', function (string $body, string $text, string $closing) {
+    expect(AgreementClosing::split($body))->toBe([$text, $closing]);
+})->with([
+    'a last section' => ['<h2>Terms</h2><p>One</p><h2>Acceptance</h2><p>Agréé – ₹5 &amp; more</p>', '<h2>Terms</h2><p>One</p>', '<h2>Acceptance</h2><p>Agréé – ₹5 &amp; more</p>'],
+    'a long section' => fn () => ['<h2>Terms</h2><p>'.str_repeat('a', 1000).'</p><p>End</p>', '<h2>Terms</h2><p>'.str_repeat('a', 1000).'</p>', '<p>End</p>'],
+    'a long numbered list' => fn () => ['<ol><li>'.str_repeat('a', 1000).'</li><li>Two</li></ol>', '<ol><li>'.str_repeat('a', 1000).'</li></ol>', '<ol start="2"><li>Two</li></ol>'],
+    'a table' => ['<h2>Fees</h2><table><tr><td>1</td></tr></table>', '<h2>Fees</h2><table><tr><td>1</td></tr></table>', ''],
+    'nothing' => ['', '', ''],
+]);
