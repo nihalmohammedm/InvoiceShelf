@@ -95,16 +95,18 @@
         />
       </label>
 
-      <label class="flex flex-col gap-1.5 min-w-0">
+      <div class="flex flex-col gap-1.5 min-w-0">
         <span class="text-xs font-medium text-muted">{{ $t('invoices.item.price') }}</span>
-        <BaseMoney
-          :key="selectedCurrency?.id ?? 'default'"
-          v-model="price"
+        <DocumentLinePrice
+          v-model:price="price"
+          v-model:currency-id="entryCurrencyId"
+          :document-currency="documentCurrency"
+          :converted="isForeignPrice && !rateMissing ? itemData.price : null"
+          :unavailable="rateMissing"
           :invalid="v$.price.$error"
-          :content-loading="loading"
-          :currency="selectedCurrency"
+          :loading="loading"
         />
-      </label>
+      </div>
     </div>
 
     <!-- Discount, taxes and custom fields stay folded away until needed -->
@@ -298,13 +300,14 @@
               <div class="flex flex-col">
                 <div class="flex-auto flex-fill bd-highlight">
                   <div class="relative w-full">
-                    <BaseMoney
-                      :key="selectedCurrency?.id ?? 'default'"
-                      v-model="price"
+                    <DocumentLinePrice
+                      v-model:price="price"
+                      v-model:currency-id="entryCurrencyId"
+                      :document-currency="documentCurrency"
+                      :converted="isForeignPrice && !rateMissing ? itemData.price : null"
+                      :unavailable="rateMissing"
                       :invalid="v$.price.$error"
-                      :content-loading="loading"
-                      :currency="selectedCurrency"
-                      :aria-label="$t('invoices.item.price')"
+                      :loading="loading"
                     />
                   </div>
                 </div>
@@ -482,6 +485,7 @@ import { required, between, maxLength, helpers, minValue } from '@vuelidate/vali
 import useVuelidate from '@vuelidate/core'
 import { useCompanyStore } from '../../../stores/company.store'
 import DocumentItemRowTax from './DocumentItemRowTax.vue'
+import DocumentLinePrice from './DocumentLinePrice.vue'
 import CustomFieldInput from '@/scripts/features/shared/custom-fields/CustomFieldInput.vue'
 import {
   buildLineCustomFields,
@@ -554,14 +558,65 @@ const quantity = computed<number>({
   },
 })
 
+/** The document's currency; the company's until a customer is chosen. */
+const documentCurrency = computed<Currency | null>(() => {
+  return (props.currency || companyStore.selectedCompanyCurrency) as Currency | null
+})
+
+const documentCurrencyId = computed<number | null>(() => {
+  return formData.value.currency_id ?? documentCurrency.value?.id ?? null
+})
+
+/**
+ * The currency the price is typed in. A new line starts in the company's own;
+ * a saved or pre-filled one without a currency is in the document's.
+ */
+const entryCurrencyId = computed<number | null>({
+  get: () => {
+    const item = props.itemData
+
+    if (item.entry_currency_id) return item.entry_currency_id
+
+    return item.base_price === undefined && !item.price
+      ? (companyStore.selectedCompanyCurrency?.id ?? documentCurrencyId.value)
+      : documentCurrencyId.value
+  },
+  // The typed number stays; only the currency it is in changes.
+  set: (id) => setEntry(entryPrice.value, id),
+})
+
+const entryPrice = computed<number>(() => {
+  return props.itemData.entry_currency_id
+    ? (props.itemData.entry_price ?? 0)
+    : props.itemData.price
+})
+
+const isForeignPrice = computed<boolean>(() => {
+  return !!formData.value.currency_id && entryCurrencyId.value !== formData.value.currency_id
+})
+
+/** No rate for the typed currency, or it is still on its way: not a price to save. */
+const rateMissing = ref<boolean>(false)
+const isConverting = ref<boolean>(false)
+
 const price = computed<number>({
-  get: () => props.itemData.price / 100,
+  get: () => entryPrice.value / 100,
   set: (newValue: number) => {
-    const priceInCents = Math.round(newValue * 100)
-    updateItemAttribute('price', priceInCents)
-    setDiscount()
+    const minor = Math.round(newValue * 100)
+
+    if (minor !== entryPrice.value) {
+      setEntry(minor, entryCurrencyId.value)
+    }
   },
 })
+
+/** The price follows in convertLinePrice, which watches these. */
+function setEntry(minor: number, currencyId: number | null): void {
+  // Read as a line of this form from now on, not as one opened from the server.
+  props.itemData.price_basis ||= 'typed'
+  props.itemData.entry_price = minor
+  props.itemData.entry_currency_id = currencyId
+}
 
 const subtotal = computed<number>(() => {
   return Math.round(props.itemData.price * props.itemData.quantity)
@@ -700,6 +755,7 @@ const rules = {
   price: {
     required: helpers.withMessage(t('validation.required'), required),
     maxLength: helpers.withMessage(t('validation.price_maxlength'), maxLength(20)),
+    converted: () => !rateMissing.value && !isConverting.value,
   },
   discount_val: {
     between: helpers.withMessage(
@@ -806,29 +862,17 @@ watch(
   { deep: true, immediate: true }
 )
 
-/**
- * The catalogue item this line's price came from, and the price the line was
- * given, so that a line nobody has edited follows the document when its
- * currency or rate changes (a new customer, a rate that arrives late).
- */
-const priceSource = ref<{ price: number; currencyId: number | null; applied: number } | null>(null)
-
-function documentConversion(price: number, itemCurrencyId: number | null) {
-  return {
-    price,
-    itemCurrencyId,
-    documentCurrencyId: formData.value.currency_id,
-    documentRate: formData.value.exchange_rate,
-    companyCurrencyId: companyCurrency.value?.id,
-  }
-}
-
 function onSelectItem(itm: Record<string, unknown>): void {
   props.store.$patch((state: Record<string, unknown>) => {
     const form = state[props.storeProp] as DocumentFormData
     const item = form.items[props.index]
     item.name = itm.name as string
     item.price = itm.price as number
+    // In the item's own currency, the company's unless it was given another
+    item.entry_price = itm.price as number
+    item.entry_currency_id =
+      (itm.currency_id as number | null | undefined) ?? companyCurrency.value?.id ?? null
+    item.price_basis = 'item'
     item.item_id = itm.id as number
     item.description = (itm.description as string | null) ?? null
 
@@ -845,48 +889,91 @@ function onSelectItem(itm: Record<string, unknown>): void {
     }
   })
 
-  priceSource.value = {
-    price: itm.price as number,
-    currencyId: (itm.currency_id as number | null | undefined) ?? null,
-    applied: itm.price as number,
-  }
-
   seedLineCustomFields((itm.fields as CustomFieldItem[]) ?? [])
 
   syncItemToStore()
-  void convertLinePrice()
 }
 
 /**
- * Put the item's price in the document's currency. Does nothing for a line
- * that was not picked from the catalogue, or whose price was typed over since.
+ * What the line's price depends on: the typed amount, its currency and the
+ * document's currency and rate. The line keeps the one its price was worked
+ * out from, so a price is only worked out again when one of them changed.
  */
-async function convertLinePrice(): Promise<void> {
-  const source = priceSource.value
+const priceBasis = computed<string>(() =>
+  [
+    entryPrice.value,
+    entryCurrencyId.value,
+    formData.value.currency_id,
+    formData.value.currency_id === companyCurrency.value?.id ? 1 : Number(formData.value.exchange_rate),
+    companyCurrency.value?.id,
+  ].join(':'),
+)
 
-  if (!source || props.itemData.price !== source.applied) {
-    return
-  }
-
-  const converted = await convertItemPrice(documentConversion(source.price, source.currencyId))
-
-  // The line may have been edited, or the item changed, while the rate loaded.
-  if (converted === null || priceSource.value !== source || props.itemData.price !== source.applied) {
-    return
-  }
+function setLinePrice(converted: number, basis: string): void {
+  props.itemData.price_basis = basis
+  rateMissing.value = false
 
   if (converted !== props.itemData.price) {
     updateItemAttribute('price', converted)
-    syncItemToStore()
+    setDiscount()
   }
-
-  source.applied = converted
 }
 
-watch(
-  () => [formData.value.currency_id, formData.value.exchange_rate, companyCurrency.value?.id],
-  () => void convertLinePrice(),
-)
+/** Put the price that was typed in the document's currency. */
+async function convertLinePrice(): Promise<void> {
+  const item = props.itemData
+  const basis = priceBasis.value
+
+  isConverting.value = false
+
+  // No currency of its own: the price is already in the document's.
+  if (!item.entry_currency_id) {
+    rateMissing.value = false
+    return
+  }
+
+  // A saved line opens with the price it was saved at, not at today's rate.
+  if (item.base_price !== undefined && !item.price_basis) {
+    if (formData.value.currency_id) item.price_basis = basis
+    rateMissing.value = false
+    return
+  }
+
+  if (item.price_basis === basis) {
+    rateMissing.value = false
+    return
+  }
+
+  if (!isForeignPrice.value || !entryPrice.value) {
+    setLinePrice(entryPrice.value, basis)
+    return
+  }
+
+  isConverting.value = true
+  const converted = await convertItemPrice({
+    price: entryPrice.value,
+    itemCurrencyId: entryCurrencyId.value,
+    documentCurrencyId: formData.value.currency_id,
+    documentRate: formData.value.exchange_rate,
+    companyCurrencyId: companyCurrency.value?.id,
+  })
+
+  // Something changed while the rate loaded: the run it started takes over.
+  if (priceBasis.value !== basis || props.itemData !== item) {
+    return
+  }
+
+  isConverting.value = false
+
+  if (converted === null) {
+    rateMissing.value = true
+    return
+  }
+
+  setLinePrice(converted, basis)
+}
+
+watch([priceBasis, () => props.itemData], () => void convertLinePrice(), { immediate: true })
 
 function selectFixed(): void {
   if (props.itemData.discount_type === 'fixed') return

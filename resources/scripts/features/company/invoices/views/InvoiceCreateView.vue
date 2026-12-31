@@ -256,6 +256,8 @@ function addCostAsLine(cost: LinkedCost): void {
 
   const index = invoiceStore.newInvoice.items.length - 1
   const price = costPriceOnInvoice(cost)
+  // The currency costPriceOnInvoice takes the amount in
+  const inOwnCurrency = cost.currency_id === invoiceStore.newInvoice.currency_id
 
   invoiceStore.updateItem({
     ...invoiceStore.newInvoice.items[index],
@@ -264,6 +266,9 @@ function addCostAsLine(cost: LinkedCost): void {
     description: null,
     quantity: 1,
     price,
+    entry_price: inOwnCurrency ? cost.amount : cost.base_amount,
+    entry_currency_id: inOwnCurrency ? cost.currency_id : (companyStore.selectedCompanyCurrency?.id ?? null),
+    price_basis: 'cost',
     total: price,
     sub_total: price,
     expense_id: cost.type === 'expense' ? cost.id : null,

@@ -64,6 +64,8 @@ class InvoicesRequest extends FormRequest
             'items.*.section_heading' => ['nullable', 'string', 'max:255'],
             'items.*.divider_before' => ['sometimes', 'boolean'],
             'items.*.is_consumable' => ['sometimes', 'boolean'],
+            'items.*.entry_price' => ['nullable', 'integer'],
+            'items.*.entry_currency_id' => ['nullable', 'integer', 'exists:currencies,id'],
             'items.*.expense_id' => ['nullable', new BelongsToCompany('expenses', $this->header('company'))],
             'items.*.bill_id' => ['nullable', new BelongsToCompany('bills', $this->header('company'))],
             'items.*.taxes' => ['sometimes', 'array'],

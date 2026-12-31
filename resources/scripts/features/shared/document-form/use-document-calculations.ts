@@ -22,6 +22,11 @@ export interface DocumentItem {
   section_heading?: string | null
   divider_before?: boolean
   is_consumable?: boolean
+  /** The price as typed, in minor units of `entry_currency_id`; `price` is that in the document's currency. */
+  entry_price?: number | null
+  entry_currency_id?: number | null
+  /** Form only: what `price` was last worked out from. */
+  price_basis?: string
   invoice_id?: number | null
   estimate_id?: number | null
   [key: string]: unknown

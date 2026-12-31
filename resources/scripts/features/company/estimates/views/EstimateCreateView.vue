@@ -240,23 +240,15 @@ async function initialize(): Promise<void> {
   }
 }
 
-/**
- * Starts the lines from the project's own figures. A rate in another currency
- * than the customer's is left off, so it is never taken for the estimate's.
- */
+/** Starts the lines from the project's own figures, in the project's currency. */
 async function fillFromProject(id: number): Promise<void> {
   try {
     const { data: project } = await projectService.get(id)
     const lines = projectEstimateLines(project, t('projects.budget_calculator.costs'))
-    const sameCurrency =
-      !project.currency_id || project.currency_id === estimateStore.newEstimate.currency_id
+    const entry_currency_id = project.currency_id ?? estimateStore.newEstimate.currency_id ?? null
 
-    estimateStore.setItems(sameCurrency ? lines : lines.map((line) => ({ ...line, price: 0 })))
+    estimateStore.setItems(lines.map((line) => ({ ...line, entry_price: line.price, entry_currency_id })))
     sourceProject.value = project
-
-    if (!sameCurrency) {
-      notificationStore.showNotification({ type: 'error', message: t('estimates.project_currency_differs') })
-    }
   } catch {
     notificationStore.showNotification({ type: 'error', message: t('estimates.project_not_loaded') })
   }

@@ -181,6 +181,7 @@ import DocumentItemRow from './DocumentItemRow.vue'
 import { useCustomFieldDefinitions } from '@/scripts/features/shared/custom-fields/use-custom-fields'
 import ItemModal from '@/scripts/features/company/items/components/ItemModal.vue'
 import TaxTypeModal from '@/scripts/features/company/settings/components/TaxTypeModal.vue'
+import { useGlobalStore } from '../../../stores/global.store'
 import { useUserStore } from '../../../stores/user.store'
 import { useBreakpoints } from '../../../composables/use-breakpoints'
 import { taxTypeService } from '../../../api/services/tax-type.service'
@@ -213,6 +214,7 @@ const itemCustomFields = useCustomFieldDefinitions('Item')
 const { isPhone } = useBreakpoints()
 
 const userStore = useUserStore()
+const globalStore = useGlobalStore()
 const availableTaxTypes = ref<TaxType[]>([])
 
 const canAddTax = computed<boolean>(() => {
@@ -220,6 +222,9 @@ const canAddTax = computed<boolean>(() => {
 })
 
 onMounted(async () => {
+  // Each line's price can be typed in any of them
+  void globalStore.fetchCurrencies()
+
   try {
     const response = await taxTypeService.list({
       limit: 'all',

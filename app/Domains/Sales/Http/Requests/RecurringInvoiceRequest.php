@@ -127,6 +127,8 @@ class RecurringInvoiceRequest extends FormRequest
             'items.*.section_heading' => ['nullable', 'string', 'max:255'],
             'items.*.divider_before' => ['sometimes', 'boolean'],
             'items.*.is_consumable' => ['sometimes', 'boolean'],
+            'items.*.entry_price' => ['nullable', 'integer'],
+            'items.*.entry_currency_id' => ['nullable', 'integer', 'exists:currencies,id'],
             'items.*.taxes' => ['sometimes', 'array'],
             'items.*.taxes.*.tax_type_id' => ['nullable', new BelongsToCompany('tax_types', $this->header('company'))],
             'taxes' => ['sometimes', 'array'],

@@ -654,7 +654,6 @@
     "line_name": "Time"
   },
   "estimates": {
-    "project_currency_differs": "The project is priced in another currency than the customer’s. Enter the prices yourself.",
     "project_not_loaded": "The project could not be loaded, so the quotation starts empty.",
     "project_not_linked": "The quotation is saved, but could not be linked to its project. Pick it on the project’s edit page.",
     "title": "Quotations",

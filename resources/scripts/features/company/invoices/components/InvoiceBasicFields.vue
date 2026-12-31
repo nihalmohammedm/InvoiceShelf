@@ -141,8 +141,8 @@ const customFields = useCustomFields({
 /**
  * Picking a project fills the one blank line a new invoice starts with: the
  * project's name, its rate (an hourly rate per unit, a fixed fee or retainer
- * once) and its unit. A line the person already typed on is left alone, and a
- * rate in another currency than the invoice's is not copied.
+ * once) and its unit. A line the person already typed on is left alone. The
+ * rate stays in the project's currency and the line converts it.
  */
 function fillFromProject(project: Project | null): void {
   const items = invoiceStore.newInvoice.items
@@ -152,12 +152,14 @@ function fillFromProject(project: Project | null): void {
     return
   }
 
-  if (project.rate === null || (project.currency_id && project.currency_id !== invoiceStore.newInvoice.currency_id)) {
+  if (project.rate === null) {
     return
   }
 
   line.name = project.name
   line.price = project.rate
+  line.entry_price = project.rate
+  line.entry_currency_id = project.currency_id ?? invoiceStore.newInvoice.currency_id ?? null
   line.quantity = 1
   line.unit_name = project.unit?.name ?? null
 }

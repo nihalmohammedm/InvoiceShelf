@@ -25,6 +25,8 @@ export interface EstimateItem {
   section_heading?: string | null
   divider_before?: boolean
   is_consumable?: boolean
+  entry_price?: number | null
+  entry_currency_id?: number | null
   discount: number
   discount_val: number
   price: number

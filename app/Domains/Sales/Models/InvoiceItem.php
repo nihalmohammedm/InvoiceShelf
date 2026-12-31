@@ -51,6 +51,8 @@ class InvoiceItem extends Model
     {
         return [
             'price' => 'integer',
+            'entry_price' => 'integer',
+            'entry_currency_id' => 'integer',
             'total' => 'integer',
             'discount' => 'float',
             'quantity' => 'float',
