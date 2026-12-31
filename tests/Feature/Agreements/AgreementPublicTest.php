@@ -442,7 +442,7 @@ test('an agreement is on the company letterhead, for the customer and for staff'
     $lines = [
         '4th Floor, Hilite Tower, Kozhikode, Kerala 673014, India',
         '+91 495 123 4567',
-        'Tax-ID: 32ABCDE1234F1Z5',
+        'GSTIN: 32ABCDE1234F1Z5',
     ];
 
     expect(Letterhead::lines($company))->toBe($lines);
@@ -508,7 +508,7 @@ test('gotenberg gets the letterhead and page numbers as its own header and foote
 
     $body = (string) (new GotenbergPdfDriver)->buildRequest('app.pdf.agreement.agreement')->getBody();
 
-    expect($body)->toContain('header.html')->toContain('Tax-ID: 32ABCDE1234F1Z5')
+    expect($body)->toContain('header.html')->toContain('GSTIN: 32ABCDE1234F1Z5')
         ->toContain('Page <span class="pageNumber"></span> of <span class="totalPages"></span>')
         // The fixed copies are dompdf's; Chromium would print them over the text.
         ->not->toContain('class="page-header"');
