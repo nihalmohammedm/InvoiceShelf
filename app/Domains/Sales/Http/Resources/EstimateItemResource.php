@@ -32,6 +32,8 @@ class EstimateItemResource extends JsonResource
             'discount_type' => $item->discount_type,
             'quantity' => $item->quantity,
             'unit_name' => $item->unit_name,
+            'section_heading' => $item->section_heading,
+            'divider_before' => (bool) $item->divider_before,
             'discount' => $item->discount,
             'discount_val' => $item->discount_val,
             'price' => $item->price,

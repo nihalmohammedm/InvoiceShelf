@@ -27,6 +27,7 @@
         <th class="text-right">@lang('pdf_amount_label')</th>
     </tr>
     @foreach ($estimate->items as $item)
+        @include('app.pdf.partials.item-section', ['columns' => 4 + count($customFields) + ($estimate->discount_per_item === 'YES' ? 1 : 0) + ($showTaxColumn ? 1 : 0)])
         <tr>
             <td class="first-cell text-left">
                 {{ $item->name }}
@@ -58,15 +59,18 @@
 </div>
 
 <div class="total-display-container">
+<table width="100%" cellspacing="0" border="0"><tr>
+<td valign="top" width="52%" style="padding: 14px 28px 0 0;">
+    @include('app.pdf.partials.notes-block')
+</td>
+<td valign="top">
     <table class="total-display-table" cellspacing="0" border="0">
         <tr>
-            <td width="50%"></td>
             <td class="total-cell text-left">@lang('pdf_subtotal')</td>
             <td class="total-cell text-right">{!! format_money_pdf($estimate->sub_total, $currency) !!}</td>
         </tr>
         @if($estimate->discount_per_item === 'NO' && $estimate->discount > 0)
             <tr>
-                <td></td>
                 <td class="total-cell text-left">
                     @lang('pdf_discount_label')@if($estimate->discount_type === 'percentage') ({{ $estimate->discount + 0 }}%)@endif
                 </td>
@@ -75,14 +79,12 @@
         @endif
         @if($documentTaxes->isNotEmpty())
             <tr>
-                <td></td>
                 <td class="total-cell text-left">@lang('pdf_total_excluding_tax')</td>
                 <td class="total-cell text-right">{!! format_money_pdf($perItemTax ? $estimate->total - $estimate->tax : $taxable, $currency) !!}</td>
             </tr>
         @endif
         @foreach ($documentTaxes as $tax)
             <tr>
-                <td></td>
                 <td class="total-cell text-left">
                     @if(! $perItemTax && $tax->calculation_type !== 'fixed' && ! $tax->compound_tax)
                         {{ $tax->name }} ({!! __('pdf_tax_on', ['rate' => $taxRate($tax), 'amount' => format_money_pdf($taxable, $currency)]) !!})
@@ -94,9 +96,10 @@
             </tr>
         @endforeach
         <tr>
-            <td></td>
             <td class="total-cell text-left">@lang('pdf_total')</td>
             <td class="total-cell text-right">{!! format_money_pdf($estimate->total, $currency) !!}</td>
         </tr>
     </table>
+</td>
+</tr></table>
 </div>

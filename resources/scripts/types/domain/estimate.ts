@@ -22,6 +22,8 @@ export interface EstimateItem {
   discount_type: DiscountType
   quantity: number
   unit_name: string | null
+  section_heading?: string | null
+  divider_before?: boolean
   discount: number
   discount_val: number
   price: number

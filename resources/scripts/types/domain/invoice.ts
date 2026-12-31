@@ -83,6 +83,8 @@ export interface InvoiceItem {
   price: number
   quantity: number
   unit_name: string | null
+  section_heading?: string | null
+  divider_before?: boolean
   discount: number
   discount_val: number
   tax: number

@@ -236,6 +236,38 @@
             padding: 0 25px;
         }
 
+        /* Totals beside the notes: plain rows divided by thin lines, no boxed Total */
+        .total-display-table-side {
+            float: none;
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .total-display-table-side td.total-table-attribute-label,
+        .total-display-table-side td.total-table-attribute-value {
+            border-left: 0 none !important;
+            border-right: 0 none !important;
+            border-bottom: 0 none !important;
+            border-top: 1px solid #E5E5E5 !important;
+            padding: 5px 0 !important;
+            font-size: 13px;
+            font-weight: normal;
+            color: #040405;
+        }
+
+        .total-display-table-side td.total-table-attribute-value {
+            text-align: right;
+        }
+
+        /* the spacer row that used to sit above the boxed Total */
+        .total-display-table-side td.py-3 {
+            padding: 0 !important;
+            border: none !important;
+            font-size: 0;
+            line-height: 0;
+            height: 0;
+        }
+
         .total-display-table {
             box-sizing: border-box;
             page-break-inside: avoid;
@@ -435,24 +467,18 @@
             <div style="clear: both;"></div>
 
             <div class="items-table-wrapper">
+                {{-- Template 3: notes/bank details/terms beside the totals --}}
+                @php($sideNotes = true)
                 @include('app.pdf.estimate.partials.table')
             </div>
 
-            <div class="notes">
-                @if ($notes)
-                    <div class="notes-label">
-                        @lang('pdf_notes')
-                    </div>
-                    {!! $notes !!}
-                @endif
-
-                @include('app.pdf.partials.bank-details')
-
-                @include('app.pdf.partials.terms-and-conditions')
-            </div>
         </div>
     </div>
-    @include('app.pdf.partials.document-footer')
+    @include('app.pdf.partials.reference-footer', [
+        'reference' => $estimate->estimate_number,
+        'headline' => \App\Domains\Sales\Application\DocumentHeadline::for($estimate),
+        'inset' => 30,
+    ])
 </body>
 
 </html>

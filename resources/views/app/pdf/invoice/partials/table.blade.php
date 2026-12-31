@@ -24,6 +24,7 @@
         $index = 1
     @endphp
     @foreach ($invoice->items as $item)
+        @include('app.pdf.partials.item-section', ['columns' => 5 + count($customFields) + ($invoice->discount_per_item === 'YES' ? 1 : 0) + ($invoice->tax_per_item === 'YES' ? 1 : 0)])
         <tr class="item-row">
             <td
                 class="pr-20 text-right item-cell"
@@ -96,7 +97,17 @@
 <hr class="item-cell-table-hr">
 
 <div class="total-display-container">
-    <table width="100%" cellspacing="0px" border="0" class="total-display-table @if(count($invoice->items) > 12) page-break @endif">
+@if ($sideNotes ?? false)
+    {{-- Template 3: notes, bank details and terms sit left of the totals --}}
+    <table width="100%" cellspacing="0" border="0"><tr>
+    <td valign="top" style="padding-top: 15px;">
+        <div class="notes" style="width: auto; margin: 0 0 0 5px;">
+            @include('app.pdf.partials.notes-block')
+        </div>
+    </td>
+    <td valign="top" width="250">
+@endif
+    <table width="100%" cellspacing="0px" border="0" class="total-display-table @if($sideNotes ?? false) total-display-table-side @endif @if(count($invoice->items) > 12) page-break @endif">
         <tr>
             <td class="border-0 total-table-attribute-label">@lang('pdf_subtotal')</td>
             <td class="py-2 border-0 item-cell total-table-attribute-value">
@@ -254,4 +265,8 @@
         @endif
 
     </table>
+@if ($sideNotes ?? false)
+    </td>
+    </tr></table>
+@endif
 </div>

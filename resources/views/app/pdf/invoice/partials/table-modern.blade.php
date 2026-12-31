@@ -27,6 +27,7 @@
         <th class="text-right">@lang('pdf_amount_label')</th>
     </tr>
     @foreach ($invoice->items as $item)
+        @include('app.pdf.partials.item-section', ['columns' => 4 + count($customFields) + ($invoice->discount_per_item === 'YES' ? 1 : 0) + ($showTaxColumn ? 1 : 0)])
         <tr>
             <td class="first-cell text-left">
                 {{ $item->name }}
@@ -58,15 +59,18 @@
 </div>
 
 <div class="total-display-container">
+<table width="100%" cellspacing="0" border="0"><tr>
+<td valign="top" width="52%" style="padding: 14px 28px 0 0;">
+    @include('app.pdf.partials.notes-block')
+</td>
+<td valign="top">
     <table class="total-display-table" cellspacing="0" border="0">
         <tr>
-            <td width="50%"></td>
             <td class="total-cell text-left">@lang('pdf_subtotal')</td>
             <td class="total-cell text-right">{!! format_money_pdf($invoice->sub_total, $currency) !!}</td>
         </tr>
         @if($invoice->discount_per_item === 'NO' && $invoice->discount > 0)
             <tr>
-                <td></td>
                 <td class="total-cell text-left">
                     @lang('pdf_discount_label')@if($invoice->discount_type === 'percentage') ({{ $invoice->discount + 0 }}%)@endif
                 </td>
@@ -75,14 +79,12 @@
         @endif
         @if($documentTaxes->isNotEmpty())
             <tr>
-                <td></td>
                 <td class="total-cell text-left">@lang('pdf_total_excluding_tax')</td>
                 <td class="total-cell text-right">{!! format_money_pdf($perItemTax ? $invoice->total - $invoice->tax : $taxable, $currency) !!}</td>
             </tr>
         @endif
         @foreach ($documentTaxes as $tax)
             <tr>
-                <td></td>
                 <td class="total-cell text-left">
                     @if(! $perItemTax && $tax->calculation_type !== 'fixed' && ! $tax->compound_tax)
                         {{ $tax->name }} ({!! __('pdf_tax_on', ['rate' => $taxRate($tax), 'amount' => format_money_pdf($taxable, $currency)]) !!})
@@ -94,7 +96,6 @@
             </tr>
         @endforeach
         <tr>
-            <td></td>
             <td class="total-cell text-left">@lang('pdf_total')</td>
             <td class="total-cell text-right">{!! format_money_pdf($invoice->total, $currency) !!}</td>
         </tr>
@@ -105,21 +106,18 @@
         @endphp
         @if($creditedTotal > 0)
             <tr>
-                <td></td>
                 <td class="total-cell text-left">@lang('pdf_amount_credited')</td>
                 <td class="total-cell text-right">{!! format_money_pdf($creditedTotal, $currency) !!}</td>
             </tr>
         @endif
         @if($amountPaid > 0)
             <tr>
-                <td></td>
                 <td class="total-cell text-left">@lang('pdf_amount_paid')</td>
                 <td class="total-cell text-right">{!! format_money_pdf($amountPaid, $currency) !!}</td>
             </tr>
         @endif
         @unless($invoice->isCreditNote())
             <tr class="amount-due">
-                <td></td>
                 <td class="total-cell text-left">@lang('pdf_amount_due')</td>
                 <td class="total-cell text-right">{!! format_money_pdf($invoice->due_amount, $currency) !!} {{ $currency->code }}</td>
             </tr>
@@ -127,9 +125,10 @@
         @if($baseCurrency)
             <tr>
                 <td></td>
-                <td></td>
                 <td class="text-right" style="color: #6b7280;">&asymp; {!! format_money_pdf($invoice->base_total, $baseCurrency) !!}</td>
             </tr>
         @endif
     </table>
+</td>
+</tr></table>
 </div>

@@ -772,6 +772,11 @@
     "cancelled": "Cancelled",
     "cancelled_via_credit_note": "Cancelled via credit note",
     "item": {
+      "section_heading": "Section heading",
+      "add_heading": "Add heading above",
+      "remove_heading": "Remove heading",
+      "add_divider": "Add divider above",
+      "remove_divider": "Remove divider",
       "title": "Item Title",
       "description": "Description",
       "quantity": "Quantity",

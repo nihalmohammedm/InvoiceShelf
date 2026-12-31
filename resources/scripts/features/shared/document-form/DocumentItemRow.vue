@@ -4,6 +4,17 @@
     v-if="layout === 'card'"
     class="flex flex-col gap-3 p-4 border glass rounded-xl"
   >
+    <hr v-if="itemData.divider_before" class="border-t-2 border-line-default" />
+
+    <BaseInput
+      v-if="hasHeading"
+      v-model="sectionHeading"
+      :aria-label="$t('invoices.item.section_heading')"
+      :placeholder="$t('invoices.item.section_heading')"
+      maxlength="255"
+      class="font-semibold"
+    />
+
     <div class="flex items-start gap-2">
       <BaseItemSelect
         type="Invoice"
@@ -21,7 +32,6 @@
       />
 
       <BaseDropdown
-        v-if="invoiceItems.length > 1"
         position="bottom-end"
         wrapper-class="flex shrink-0"
         :label="itemActionsLabel"
@@ -44,7 +54,17 @@
           {{ $t('invoices.item.move_down') }}
         </BaseDropdownItem>
 
-        <BaseDropdownItem @click="store.removeItem(index)">
+        <BaseDropdownItem @click="toggleHeading">
+          <BaseIcon name="Bars3BottomLeftIcon" class="w-5 h-5 me-3 text-subtle" />
+          {{ hasHeading ? $t('invoices.item.remove_heading') : $t('invoices.item.add_heading') }}
+        </BaseDropdownItem>
+
+        <BaseDropdownItem @click="toggleDivider">
+          <BaseIcon name="MinusIcon" class="w-5 h-5 me-3 text-subtle" />
+          {{ itemData.divider_before ? $t('invoices.item.remove_divider') : $t('invoices.item.add_divider') }}
+        </BaseDropdownItem>
+
+        <BaseDropdownItem v-if="invoiceItems.length > 1" @click="store.removeItem(index)">
           <BaseIcon name="TrashIcon" class="w-5 h-5 me-3 text-danger" />
           <span class="text-danger">{{ $t('invoices.item.remove') }}</span>
         </BaseDropdownItem>
@@ -192,6 +212,24 @@
           <col style="width: 15%; min-width: 120px" />
         </colgroup>
         <tbody>
+          <tr v-if="itemData.divider_before">
+            <td colspan="5" class="px-5 pt-3">
+              <hr class="border-t-2 border-line-default" />
+            </td>
+          </tr>
+
+          <tr v-if="hasHeading">
+            <td colspan="5" class="px-5 pt-3 text-start">
+              <BaseInput
+                v-model="sectionHeading"
+                :aria-label="$t('invoices.item.section_heading')"
+                :placeholder="$t('invoices.item.section_heading')"
+                maxlength="255"
+                class="font-semibold"
+              />
+            </td>
+          </tr>
+
           <tr>
             <!-- Item Name + Description -->
             <td class="px-5 py-4 text-start align-top">
@@ -329,6 +367,25 @@
                     />
                   </span>
                 </span>
+                <BaseDropdown position="bottom-end" wrapper-class="flex ms-1" :label="itemActionsLabel">
+                  <template #activator>
+                    <span
+                      class="flex items-center justify-center w-8 h-8 rounded-md text-muted hover:bg-hover-strong hover:text-heading"
+                    >
+                      <BaseIcon name="EllipsisHorizontalIcon" class="w-5 h-5" />
+                    </span>
+                  </template>
+
+                  <BaseDropdownItem @click="toggleHeading">
+                    <BaseIcon name="Bars3BottomLeftIcon" class="w-5 h-5 me-3 text-subtle" />
+                    {{ hasHeading ? $t('invoices.item.remove_heading') : $t('invoices.item.add_heading') }}
+                  </BaseDropdownItem>
+
+                  <BaseDropdownItem @click="toggleDivider">
+                    <BaseIcon name="MinusIcon" class="w-5 h-5 me-3 text-subtle" />
+                    {{ itemData.divider_before ? $t('invoices.item.remove_divider') : $t('invoices.item.add_divider') }}
+                  </BaseDropdownItem>
+                </BaseDropdown>
                 <div class="flex items-center justify-center w-8 h-10 mx-1">
                   <BaseIconButton
                     v-if="showRemoveButton"
@@ -497,6 +554,22 @@ const discount = computed<number>({
     setDiscount()
   },
 })
+
+// null means no heading; an empty string is a heading still being typed
+const hasHeading = computed<boolean>(() => typeof props.itemData.section_heading === 'string')
+
+const sectionHeading = computed<string>({
+  get: () => props.itemData.section_heading ?? '',
+  set: (newValue: string) => updateItemAttribute('section_heading', newValue),
+})
+
+function toggleHeading(): void {
+  updateItemAttribute('section_heading', hasHeading.value ? null : '')
+}
+
+function toggleDivider(): void {
+  updateItemAttribute('divider_before', !props.itemData.divider_before)
+}
 
 const total = computed<number>(() => {
   return subtotal.value - props.itemData.discount_val

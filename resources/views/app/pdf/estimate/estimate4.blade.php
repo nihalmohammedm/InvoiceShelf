@@ -163,29 +163,12 @@
             font-weight: bold;
             padding-bottom: 4px;
         }
-
-        .reference-footer {
-            position: fixed;
-            left: 36px;
-            right: 36px;
-            bottom: -24px;
-            padding-top: 8px;
-            border-top: 1px solid #e5e5e5;
-            font-size: 10px;
-        }
     </style>
 
 </head>
 
 <body>
-    @php
-        $currency = $estimate->customer->currency;
-        $money = fn ($amount) => format_money_pdf($amount, $currency).' '.e($currency->code);
-
-        $headline = $estimate->expiry_date
-            ? __('pdf_headline_valid_until', ['amount' => $money($estimate->total), 'date' => e($estimate->formattedExpiryDate)])
-            : $money($estimate->total);
-    @endphp
+    @php($headline = \App\Domains\Sales\Application\DocumentHeadline::for($estimate))
 
     <div class="header-container">
         <table width="100%">
@@ -246,26 +229,12 @@
         @include('app.pdf.estimate.partials.table-modern')
     </div>
 
-    <div class="notes">
-        @if ($notes)
-            <div class="notes-label">@lang('pdf_notes')</div>
-            {!! $notes !!}
-        @endif
 
-        @include('app.pdf.partials.bank-details')
-
-        @include('app.pdf.partials.terms-and-conditions')
-    </div>
-
-    <div class="reference-footer">{{ $estimate->estimate_number }} &middot; {!! $headline !!}</div>
-
-    @include('app.pdf.partials.document-footer')
-
-    {{-- After the shared footer, so these win: it sits below the reference line. --}}
-    <style type="text/css">
-        @page { margin-bottom: 64px; }
-        .document-footer { bottom: -48px; }
-    </style>
+    @include('app.pdf.partials.reference-footer', [
+        'reference' => $estimate->estimate_number,
+        'headline' => $headline,
+        'inset' => 36,
+    ])
 </body>
 
 </html>

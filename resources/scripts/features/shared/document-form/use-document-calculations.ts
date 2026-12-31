@@ -19,6 +19,8 @@ export interface DocumentItem {
   taxes?: Partial<Tax>[]
   item_id?: number | null
   unit_name?: string | null
+  section_heading?: string | null
+  divider_before?: boolean
   invoice_id?: number | null
   estimate_id?: number | null
   [key: string]: unknown

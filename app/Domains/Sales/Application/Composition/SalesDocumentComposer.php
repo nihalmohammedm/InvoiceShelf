@@ -168,6 +168,8 @@ class SalesDocumentComposer
                 'name' => $line['name'],
                 'description' => $line['description'],
                 'unit_name' => $line['unit_name'],
+                'section_heading' => $line['section_heading'] ?? null,
+                'divider_before' => $line['divider_before'] ?? false,
                 'quantity' => $line['quantity'],
                 'price' => $line['price'],
                 // The form holds a fixed discount in major units and submits
@@ -494,6 +496,8 @@ class SalesDocumentComposer
             'name' => $item->name,
             'description' => $item->description,
             'unit_name' => $item->unit_name,
+            'section_heading' => $item->section_heading,
+            'divider_before' => (bool) $item->divider_before,
             'quantity' => $item->quantity + 0,
             'price' => (int) $item->price,
             'discount' => $type === 'fixed' ? $item->discount / 100 : $item->discount + 0,

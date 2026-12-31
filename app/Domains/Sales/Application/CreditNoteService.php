@@ -304,6 +304,8 @@ class CreditNoteService
                 'name' => $source->name,
                 'description' => $source->description,
                 'unit_name' => $source->unit_name,
+                'section_heading' => $source->section_heading,
+                'divider_before' => (bool) $source->divider_before,
                 'discount_type' => $source->discount_type,
                 'discount' => $source->discount,
                 // The quantity stays positive: what makes the line a credit is

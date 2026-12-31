@@ -163,33 +163,12 @@
             font-weight: bold;
             padding-bottom: 4px;
         }
-
-        .reference-footer {
-            position: fixed;
-            left: 36px;
-            right: 36px;
-            bottom: -24px;
-            padding-top: 8px;
-            border-top: 1px solid #e5e5e5;
-            font-size: 10px;
-        }
     </style>
 
 </head>
 
 <body>
-    @php
-        $currency = $invoice->customer->currency;
-        $money = fn ($amount) => format_money_pdf($amount, $currency).' '.e($currency->code);
-
-        if ($invoice->isCreditNote()) {
-            $headline = __('pdf_credit_note_label').' '.$money($invoice->total);
-        } elseif ((int) $invoice->due_amount <= 0) {
-            $headline = __('pdf_headline_paid', ['amount' => $money($invoice->total)]);
-        } else {
-            $headline = __('pdf_headline_due', ['amount' => $money($invoice->due_amount), 'date' => e($invoice->formattedDueDate)]);
-        }
-    @endphp
+    @php($headline = \App\Domains\Sales\Application\DocumentHeadline::for($invoice))
 
     <div class="header-container">
         <table width="100%">
@@ -252,28 +231,12 @@
         @include('app.pdf.invoice.partials.table-modern')
     </div>
 
-    <div class="notes">
-        @if ($notes)
-            <div class="notes-label">@lang('pdf_notes')</div>
-            {!! $notes !!}
-        @endif
 
-        @include('app.pdf.partials.upi-payment')
-
-        @include('app.pdf.partials.bank-details')
-
-        @include('app.pdf.partials.terms-and-conditions')
-    </div>
-
-    <div class="reference-footer">{{ $invoice->invoice_number }} &middot; {!! $headline !!}</div>
-
-    @include('app.pdf.partials.document-footer')
-
-    {{-- After the shared footer, so these win: it sits below the reference line. --}}
-    <style type="text/css">
-        @page { margin-bottom: 64px; }
-        .document-footer { bottom: -48px; }
-    </style>
+    @include('app.pdf.partials.reference-footer', [
+        'reference' => $invoice->invoice_number,
+        'headline' => $headline,
+        'inset' => 36,
+    ])
 </body>
 
 </html>
