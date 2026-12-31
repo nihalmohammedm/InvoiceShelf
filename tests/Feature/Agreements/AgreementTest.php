@@ -330,7 +330,7 @@ test('the starter template installs once per company and survives the sanitizer 
 
     $body = $templates->first()->body;
 
-    expect($body)->toContain('<h2>Termination Clause</h2>')
+    expect($body)->toContain('<h2>Payment Schedule</h2>')
         ->and($body)->toContain('<blockquote>')->toContain('<table>')->toContain('<th>')
         ->and($body)->toContain('{COMPANY_NAME}')->toContain('{CUSTOMER_NAME}')->toContain('{AGREEMENT_VALUE}');
 

@@ -3,6 +3,7 @@
 use App\Domains\Accounts\Models\Company;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Agreements\Application\AgreementService;
+use App\Domains\Agreements\Application\AgreementTemplateInstaller;
 use App\Domains\Agreements\Models\Agreement;
 use App\Domains\Agreements\Models\AgreementTemplate;
 use App\Domains\Contacts\Models\Customer;
@@ -137,16 +138,16 @@ test('once sent, changing the project or the estimate does not change the agreem
         ->and($after['timeline'])->toBe($before['timeline']);
 });
 
-test('the website template is filled in from the estimate and the stages', function () {
+test('every starter template is filled in from the estimate and the stages', function (string $name) {
     $this->artisan('agreements:install-templates', ['--company' => $this->companyId])->assertSuccessful();
     $projectId = postJson('api/v1/projects', $this->projectPayload)->json('data.id');
-    $template = AgreementTemplate::where('name', 'Website Development')->firstOrFail();
+    $template = AgreementTemplate::where('company_id', $this->companyId)->where('name', $name)->firstOrFail();
     $id = ($this->agreement)(['project_id' => $projectId, 'template_id' => $template->id, 'body' => null])->assertCreated()->json('data.id');
 
     expect(($this->show)($id)->json('data.rendered_body'))
         ->toContain('EST-000042')->toContain('Cart and checkout')->toContain('6 weeks')->toContain('Development')
         ->not->toMatch('/\{[A-Z_]+\}/')->not->toMatch('/\[[A-Za-z]/');
-});
+})->with(fn () => array_keys(AgreementTemplateInstaller::STARTERS));
 
 test('an agreement lists the consumables of its estimate apart from the work', function () {
     EstimateItem::factory()->create([

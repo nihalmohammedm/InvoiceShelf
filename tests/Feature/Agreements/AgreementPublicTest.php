@@ -316,7 +316,7 @@ test('the page and the pdf use the document layout: header, the text with its ta
         ->assertSee('class="agr-title"', false)
         ->assertSee('Client Co')
         ->assertSee('Prepared by')
-        ->assertSee('Milestone 1')
+        ->assertSee('Payment Schedule')
         ->assertSee('<table>', false)
         ->assertSee('<blockquote>', false)
         ->assertSee('Client’s signature and date', false)
