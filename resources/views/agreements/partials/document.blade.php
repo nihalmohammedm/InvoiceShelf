@@ -22,21 +22,26 @@
             <td>
                 @php($signedAt = \App\Domains\Agreements\Application\SignatureStamp::signedAt($agreement))
                 <div class="label">{{ $t('agreements.client_signature') }}</div>
-                @if ($agreement->signed_at)
-                    @if ($agreement->signature_image)
-                        <img class="signature stamped" src="{{ $agreement->signature_image }}" alt="{{ $signedAt }}">
+                {{-- Both sides get a signing area of the same height, filled from the bottom, so the two signature lines meet. --}}
+                <table class="area" cellspacing="0" cellpadding="0"><tr><td>
+                    @if ($agreement->signed_at)
+                        @if ($agreement->signature_image)
+                            <img class="signature stamped" src="{{ $agreement->signature_image }}" alt="{{ $signedAt }}">
+                        @endif
+                        <div class="signed">{{ $agreement->signed_name }}</div>
                     @endif
-                    <div class="signed">{{ $agreement->signed_name }}</div>
-                @endif
+                </td></tr></table>
                 <div class="line">{{ $signedAt }}</div>
             </td>
             <td class="gap"></td>
             <td class="right">
                 @php($signatory = $company->owner?->name)
                 <div class="label">{{ $signatory ? $t('agreements.company_signature', ['name' => $signatory, 'company' => $company->name]) : $t('agreements.company_signature_unnamed', ['company' => $company->name]) }}</div>
-                @if (! empty($companySignatureSrc))
-                    <img class="signature" src="{{ $companySignatureSrc }}" alt="">
-                @endif
+                <table class="area" cellspacing="0" cellpadding="0"><tr><td>
+                    @if (! empty($companySignatureSrc))
+                        <img class="signature" src="{{ $companySignatureSrc }}" alt="">
+                    @endif
+                </td></tr></table>
                 <div class="line">{{ $agreement->start_date->toDateString() }}</div>
             </td>
         </tr>

@@ -35,15 +35,20 @@
     .agr-body td ul, .agr-body th ul { margin: 4px 0; padding-left: 16px; }
 
     .agr-sign { width: 100%; margin-top: 56px; border-collapse: collapse; }
-    .agr-sign td { width: 45%; vertical-align: bottom; padding: 0; font-size: 12px; }
+    .agr-sign td { width: 45%; vertical-align: top; padding: 0; font-size: 12px; }
     .agr-sign td.gap { width: 10%; }
-    .agr-sign .label { font-weight: bold; color: {{ $c['heading'] }}; padding-bottom: 28px; }
+    /* The signing area: one height on both sides, its content sitting at the bottom, on the line. */
+    .agr-sign .area { width: 100%; height: 165px; border-collapse: collapse; }
+    .agr-sign .area td { width: auto; height: 165px; vertical-align: bottom; padding: 0; }
+    .agr-sign .label { font-weight: bold; color: {{ $c['heading'] }}; padding-bottom: 8px; }
     .agr-sign .line { border-top: 1px solid {{ $c['line'] }}; padding-top: 6px; color: {{ $c['muted'] }}; min-height: 16px; }
     .agr-sign .signed { font-size: 16px; font-style: italic; color: {{ $c['heading'] }}; padding-bottom: 4px; }
     .agr-sign .signature { display: block; max-width: 100%; max-height: 72px; margin-bottom: 4px; background: #fff; }
     /* Taller, so the date and time written under the drawing can be read. */
     .agr-sign .stamped { max-height: 110px; }
     .agr-sign .right { text-align: right; }
+    .agr-sign .right .area td { text-align: right; }
+    .agr-sign .right .signature { margin-left: auto; }
 
     @if ($web)
     /* Phones: a wide table scrolls sideways inside the page instead of running off it. */
