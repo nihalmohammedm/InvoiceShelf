@@ -36,6 +36,9 @@ class ProjectsRequest extends FormRequest
             'currency_id' => ['nullable', 'integer', 'exists:currencies,id'],
             'unit_id' => ['nullable', new BelongsToCompany('units', $this->header('company'))],
             'budget_amount' => ['nullable', 'integer', 'min:0'],
+            'daily_hour_limit' => ['nullable', 'numeric', 'min:0.25', 'max:24'],
+            'rush_fee_percent' => ['nullable', 'numeric', 'min:0', 'max:500'],
+            'out_of_scope_rate' => ['nullable', 'integer', 'min:0'],
             'status' => ['sometimes', Rule::in(Project::STATUSES)],
             'start_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
@@ -59,7 +62,7 @@ class ProjectsRequest extends FormRequest
         return $this->safe()->only([
             'name', 'description', 'customer_id', 'billing_type', 'rate', 'currency_id',
             'unit_id', 'budget_amount', 'status', 'start_date', 'end_date',
-            'estimate_id', 'milestones',
+            'estimate_id', 'milestones', 'daily_hour_limit', 'rush_fee_percent', 'out_of_scope_rate',
         ]);
     }
 }

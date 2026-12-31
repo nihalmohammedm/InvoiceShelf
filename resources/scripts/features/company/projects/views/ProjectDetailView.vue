@@ -151,6 +151,20 @@ watch(() => route.params.id, load, { immediate: true })
               <span v-else>-</span>
             </dd>
           </div>
+          <div v-if="project.billing_type === 'hourly' && project.daily_hour_limit">
+            <dt class="text-sm text-muted">{{ $t('projects.daily_hour_limit') }}</dt>
+            <dd class="font-medium text-heading">{{ project.daily_hour_limit }}</dd>
+          </div>
+          <div v-if="project.rush_fee_percent">
+            <dt class="text-sm text-muted">{{ $t('projects.rush_fee') }}</dt>
+            <dd class="font-medium text-heading">{{ project.rush_fee_percent }}</dd>
+          </div>
+          <div v-if="project.out_of_scope_rate">
+            <dt class="text-sm text-muted">{{ $t('projects.out_of_scope_rate') }}</dt>
+            <dd class="font-medium text-heading">
+              <BaseFormatMoney :amount="project.out_of_scope_rate" :currency="project.currency ?? currency" />
+            </dd>
+          </div>
           <div>
             <dt class="text-sm text-muted">{{ $t('projects.status') }}</dt>
             <dd class="font-medium text-heading">{{ $t(`projects.statuses.${project.status}`) }}</dd>

@@ -40,6 +40,9 @@ const form = reactive<ProjectPayload & { milestones: ProjectMilestone[] }>({
   currency_id: null,
   unit_id: null,
   budget_amount: null,
+  daily_hour_limit: null,
+  rush_fee_percent: null,
+  out_of_scope_rate: null,
   status: 'active',
   start_date: null,
   end_date: null,
@@ -72,6 +75,13 @@ const budget = computed<number>({
   get: () => (form.budget_amount ?? 0) / 100,
   set: (value) => {
     form.budget_amount = value ? Math.round(value * 100) : null
+  },
+})
+
+const outOfScopeRate = computed<number>({
+  get: () => (form.out_of_scope_rate ?? 0) / 100,
+  set: (value) => {
+    form.out_of_scope_rate = value ? Math.round(value * 100) : null
   },
 })
 
@@ -199,12 +209,17 @@ async function onEstimateChosen(id: number | null): Promise<void> {
   })
 }
 
-/** Switching to a fixed fee with an estimate chosen puts its total in the fee. */
+/**
+ * Switching to a fixed fee with an estimate chosen puts its total in the fee,
+ * and switching away takes it out: a total is no hourly rate.
+ */
 watch(
   () => form.billing_type,
   (type) => {
     if (type === 'fixed' && estimateTotal.value !== null && !form.rate) {
       form.rate = estimateTotal.value
+    } else if (type !== 'fixed' && estimateTotal.value !== null && form.rate === estimateTotal.value) {
+      form.rate = null
     }
   }
 )
@@ -226,6 +241,9 @@ async function loadData(): Promise<void> {
         currency_id: data.currency_id,
         unit_id: data.unit_id,
         budget_amount: data.budget_amount,
+        daily_hour_limit: data.daily_hour_limit,
+        rush_fee_percent: data.rush_fee_percent,
+        out_of_scope_rate: data.out_of_scope_rate,
         status: data.status,
         start_date: data.start_date,
         end_date: data.end_date,
@@ -384,6 +402,36 @@ async function submitProject(): Promise<void> {
             <BaseMoney
               :key="projectCurrency?.id"
               v-model="rate"
+              :currency="projectCurrency"
+              :content-loading="isFetchingInitialData"
+            />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            v-if="form.billing_type === 'hourly'"
+            :label="$t('projects.daily_hour_limit')"
+            :help-text="$t('projects.daily_hour_limit_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseInput v-model="form.daily_hour_limit" type="number" min="0.25" max="24" step="0.25" />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            :label="$t('projects.rush_fee')"
+            :help-text="$t('projects.rush_fee_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseInput v-model="form.rush_fee_percent" type="number" min="0" max="500" step="any" />
+          </BaseInputGroup>
+
+          <BaseInputGroup
+            :label="$t('projects.out_of_scope_rate')"
+            :help-text="$t('projects.out_of_scope_rate_help')"
+            :content-loading="isFetchingInitialData"
+          >
+            <BaseMoney
+              :key="projectCurrency?.id"
+              v-model="outOfScopeRate"
               :currency="projectCurrency"
               :content-loading="isFetchingInitialData"
             />

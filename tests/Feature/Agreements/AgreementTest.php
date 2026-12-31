@@ -393,7 +393,7 @@ test('every starter template is sound: sanitized text keeps its structure, uses 
     expect(array_diff(array_unique($found[1]), [
         'AGREEMENT_NUMBER', 'AGREEMENT_TITLE', 'START_DATE', 'END_DATE', 'AGREEMENT_VALUE',
         'CUSTOMER_NAME', 'CUSTOMER_COMPANY', 'CUSTOMER_EMAIL', 'COMPANY_NAME', 'PROJECT_NAME',
-        'ESTIMATE_NUMBER', 'ESTIMATE_ITEMS', 'MILESTONES', 'CONSUMABLES', 'DURATION', 'COMPLETION_DATE',
+        'ESTIMATE_NUMBER', 'ESTIMATE_ITEMS', 'MILESTONES', 'RATES', 'CONSUMABLES', 'DURATION', 'COMPLETION_DATE',
     ]))->toBe([]);
 
     $id = postJson('api/v1/agreements', [

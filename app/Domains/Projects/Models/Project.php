@@ -26,6 +26,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * `rate` is the hourly rate, the fixed fee or the retainer amount depending on
  * the billing type, in minor units of the project's currency. The billing type
  * only drives defaults and labels; the invoice arithmetic does not know it.
+ *
+ * The daily hour limit, the rush fee and the out-of-scope rate are terms for
+ * the project's agreement. Nothing is limited or charged because of them.
  */
 class Project extends Model
 {
@@ -65,6 +68,9 @@ class Project extends Model
         return [
             'rate' => 'integer',
             'budget_amount' => 'integer',
+            'daily_hour_limit' => 'float',
+            'rush_fee_percent' => 'float',
+            'out_of_scope_rate' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
         ];

@@ -4,6 +4,7 @@ namespace App\Domains\Agreements\Application;
 
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Agreements\Models\Agreement;
+use App\Domains\Projects\Models\Project;
 use App\Domains\Projects\Models\ProjectMilestone;
 use App\Domains\Sales\Models\Estimate;
 use App\Platform\Pdf\Rendering\PdfHtmlSanitizer;
@@ -38,6 +39,7 @@ class AgreementRenderer
         '{ESTIMATE_NUMBER}',
         '{ESTIMATE_ITEMS}',
         '{MILESTONES}',
+        '{RATES}',
         '{CONSUMABLES}',
         '{DURATION}',
         '{COMPLETION_DATE}',
@@ -81,7 +83,7 @@ class AgreementRenderer
 
         $escaped = array_map(fn (?string $value): string => e((string) $value), $values);
 
-        return PdfHtmlSanitizer::sanitize(strtr($body, [...$escaped, ...$this->work($agreement)]));
+        return PdfHtmlSanitizer::sanitize(strtr($this->withRates($body, $agreement), [...$escaped, ...$this->work($agreement)]));
     }
 
     /**
@@ -90,7 +92,23 @@ class AgreementRenderer
      */
     public function fillWork(string $body, Agreement $agreement): string
     {
-        return PdfHtmlSanitizer::sanitize(strtr($body, $this->work($agreement)));
+        return PdfHtmlSanitizer::sanitize(strtr($this->withRates($body, $agreement), $this->work($agreement)));
+    }
+
+    /**
+     * A text that does not say where the project's rates go gets them before
+     * its terms, or at the end when it has none, so no agreement leaves them
+     * out. Only a draft: what was sent is never added to.
+     */
+    private function withRates(string $body, Agreement $agreement): string
+    {
+        if (! $agreement->isDraft() || str_contains($body, '{RATES}') || $this->rates($agreement) === '') {
+            return $body;
+        }
+
+        $placed = preg_replace('/<h2[^>]*>\s*(?:<[^>]+>\s*)*Terms\b/iu', '<p>{RATES}</p>$0', $body, 1, $count);
+
+        return $count ? $placed : $body.'<p>{RATES}</p>';
     }
 
     /**
@@ -103,6 +121,7 @@ class AgreementRenderer
 
         $items = $estimate ? $this->estimateItems($estimate) : '';
         $milestones = $this->milestones($agreement);
+        $rates = $this->rates($agreement);
         $consumables = $estimate ? $this->consumables($estimate) : '';
 
         return [
@@ -115,6 +134,8 @@ class AgreementRenderer
             '{ESTIMATE_ITEMS}' => $items,
             '<p>{MILESTONES}</p>' => $milestones,
             '{MILESTONES}' => $milestones,
+            '<p>{RATES}</p>' => $rates,
+            '{RATES}' => $rates,
             // Like the lists above, a block that holds nothing else goes along
             // with its placeholder, and nothing is left behind when there are
             // no consumables.
@@ -173,6 +194,51 @@ class AgreementRenderer
             .$items->map(fn ($item): string => $row('td', '<strong>'.e($item->name).'</strong>', $money((int) $item->total)))->implode('')
             .$row('td', '<strong>'.e(__('agreement_stage_total')).'</strong>', '<strong>'.$money((int) $items->sum('total')).'</strong>')
             .'</table>';
+    }
+
+    /**
+     * What the project charges besides its price: the hourly rate and the daily
+     * limit when it is billed by the hour, and on any project the rush fee and
+     * the price of work outside the scope. Only what is filled in is listed.
+     */
+    private function rates(Agreement $agreement): string
+    {
+        $project = $agreement->project;
+
+        if ($project === null) {
+            return '';
+        }
+
+        $hourly = $project->billing_type === Project::BILLING_HOURLY;
+        $perHour = fn (int $rate): string => __('agreement_rates_per_hour', [
+            'amount' => trim(number_format($rate / 100, 2).' '.($project->currency?->code ?? $agreement->currency?->code ?? '')),
+        ]);
+
+        $rows = array_filter([
+            'hourly' => $hourly && $project->rate ? $perHour($project->rate) : null,
+            'daily_limit' => $hourly && $project->daily_hour_limit
+                ? trans_choice('agreement_rates_hours', $project->daily_hour_limit, ['count' => $project->daily_hour_limit])
+                : null,
+            'rush' => $project->rush_fee_percent ? '+'.$project->rush_fee_percent.'%' : null,
+            'out_of_scope' => $project->out_of_scope_rate ? $perHour($project->out_of_scope_rate) : null,
+        ]);
+
+        if ($rows === []) {
+            return '';
+        }
+
+        $row = fn (string $tag, string $item, string $rate, string $details): string => "<tr><{$tag}><p>{$item}</p></{$tag}><{$tag}><p>{$rate}</p></{$tag}><{$tag}><p>{$details}</p></{$tag}></tr>";
+
+        $html = '<h2>'.e(__('agreement_rates_heading')).'</h2>'
+            .(isset($rows['hourly']) ? '<p>'.e(__('agreement_rates_hourly_intro')).'</p>' : '')
+            .'<table>'
+            .$row('th', e(__('agreement_rates_item')), e(__('agreement_rates_rate')), e(__('agreement_rates_details')));
+
+        foreach ($rows as $key => $rate) {
+            $html .= $row('td', '<strong>'.e(__("agreement_rates_{$key}")).'</strong>', e($rate), e(__("agreement_rates_{$key}_details")));
+        }
+
+        return $html.'</table>';
     }
 
     /**

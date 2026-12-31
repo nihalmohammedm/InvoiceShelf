@@ -30,6 +30,9 @@ export interface ProjectPayload {
   currency_id?: number | null
   unit_id?: number | null
   budget_amount?: number | null
+  daily_hour_limit?: number | null
+  rush_fee_percent?: number | null
+  out_of_scope_rate?: number | null
   status?: ProjectStatus
   start_date?: string | null
   end_date?: string | null
