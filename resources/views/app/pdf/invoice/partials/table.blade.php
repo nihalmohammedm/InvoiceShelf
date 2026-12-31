@@ -100,12 +100,12 @@
 @if ($sideNotes ?? false)
     {{-- Template 3: notes, bank details and terms sit left of the totals --}}
     <table width="100%" cellspacing="0" border="0"><tr>
-    <td valign="top" style="padding-top: 15px;">
+    <td valign="top" width="46%" style="padding-top: 15px;">
         <div class="notes" style="width: auto; margin: 0 0 0 5px;">
             @include('app.pdf.partials.notes-block')
         </div>
     </td>
-    <td valign="top" width="250">
+    <td valign="top" width="54%">
 @endif
     <table width="100%" cellspacing="0px" border="0" class="total-display-table @if($sideNotes ?? false) total-display-table-side @endif @if(count($invoice->items) > 12) page-break @endif">
         <tr>

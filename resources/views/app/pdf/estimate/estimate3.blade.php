@@ -237,7 +237,7 @@
         }
 
         /* Totals beside the notes: plain rows divided by thin lines, no boxed Total */
-        .total-display-table-side {
+        .total-display-table.total-display-table-side {
             float: none;
             width: 100%;
             border-collapse: collapse;
@@ -249,14 +249,22 @@
             border-right: 0 none !important;
             border-bottom: 0 none !important;
             border-top: 1px solid #E5E5E5 !important;
-            padding: 5px 0 !important;
+            padding: 7px 0 !important;
             font-size: 13px;
             font-weight: normal;
             color: #040405;
         }
 
+        .total-display-table-side td.total-table-attribute-label {
+            padding-right: 12px !important;
+            width: 55%;
+        }
+
         .total-display-table-side td.total-table-attribute-value {
             text-align: right;
+            padding-left: 12px !important;
+            width: 45%;
+            white-space: nowrap;
         }
 
         /* the spacer row that used to sit above the boxed Total */

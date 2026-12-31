@@ -23,6 +23,7 @@ class AgreementTemplateInstaller
         'Brand Identity Design (Full Brand)' => 'brand-identity.html',
         'Event Identity Design' => 'event-identity.html',
         'Multiple Deliverables Design' => 'multiple-deliverables.html',
+        'Website Development' => 'website-development.html',
     ];
 
     /**
