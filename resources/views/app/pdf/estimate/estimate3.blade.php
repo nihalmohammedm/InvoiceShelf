@@ -56,6 +56,17 @@
             word-wrap: break-word;
         }
 
+        /* -- Document Title -- */
+
+        .document-title {
+            margin: 0;
+            padding: 14px 30px 4px;
+            font-size: 24px;
+            line-height: 30px;
+            font-weight: bold;
+            color: #0C1C44;
+        }
+
         /* -- Content Wrapper -- */
 
         .wrapper {
@@ -443,6 +454,8 @@
     <hr class="header-bottom-divider">
 
     <div class="wrapper">
+        <h1 class="document-title">@lang('pdf_quotation_label')</h1>
+
         <div class="main-content">
             <div class="customer-address-container">
                 <div class="billing-address-container billing-address">

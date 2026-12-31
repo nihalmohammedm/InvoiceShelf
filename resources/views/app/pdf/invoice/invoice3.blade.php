@@ -53,6 +53,17 @@
             word-wrap: break-word;
         }
 
+        /* -- Document Title -- */
+
+        .document-title {
+            margin: 0;
+            padding: 14px 30px 4px;
+            font-size: 24px;
+            line-height: 30px;
+            font-weight: bold;
+            color: #0C1C44;
+        }
+
         /* -- Content Wrapper  */
 
         .content-wrapper {
@@ -403,6 +414,11 @@
     <hr class="header-bottom-divider">
 
     <div class="content-wrapper">
+        {{-- A credit note is already named by the banner below --}}
+        @unless ($invoice->isCreditNote())
+            <h1 class="document-title">@lang('pdf_invoice_label')</h1>
+        @endunless
+
         @include('app.pdf.partials.credit-note-banner')
 
         <div class="main-content">

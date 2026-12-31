@@ -2671,6 +2671,7 @@
     "signing_code_expired": "That code has expired. Please ask for a new one."
   },
   "pdf_estimate_label": "Estimate",
+  "pdf_quotation_label": "Quotation",
   "pdf_estimate_number": "Estimate Number",
   "pdf_estimate_date": "Estimate Date",
   "pdf_estimate_expire_date": "Expiry Date",
