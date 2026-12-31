@@ -15,6 +15,10 @@
       class="font-semibold"
     />
 
+    <p v-if="itemData.is_consumable" class="text-xs font-medium text-muted">
+      {{ $t('invoices.item.consumable') }}
+    </p>
+
     <div class="flex items-start gap-2">
       <BaseItemSelect
         type="Invoice"
@@ -62,6 +66,11 @@
         <BaseDropdownItem @click="toggleDivider">
           <BaseIcon name="MinusIcon" class="w-5 h-5 me-3 text-subtle" />
           {{ itemData.divider_before ? $t('invoices.item.remove_divider') : $t('invoices.item.add_divider') }}
+        </BaseDropdownItem>
+
+        <BaseDropdownItem @click="toggleConsumable">
+          <BaseIcon name="TagIcon" class="w-5 h-5 me-3 text-subtle" />
+          {{ itemData.is_consumable ? $t('invoices.item.unmark_consumable') : $t('invoices.item.mark_consumable') }}
         </BaseDropdownItem>
 
         <BaseDropdownItem v-if="invoiceItems.length > 1" @click="store.removeItem(index)">
@@ -230,6 +239,12 @@
             </td>
           </tr>
 
+          <tr v-if="itemData.is_consumable">
+            <td colspan="5" class="px-5 pt-3 text-xs font-medium text-start text-muted">
+              {{ $t('invoices.item.consumable') }}
+            </td>
+          </tr>
+
           <tr>
             <!-- Item Name + Description -->
             <td class="px-5 py-4 text-start align-top">
@@ -384,6 +399,11 @@
                   <BaseDropdownItem @click="toggleDivider">
                     <BaseIcon name="MinusIcon" class="w-5 h-5 me-3 text-subtle" />
                     {{ itemData.divider_before ? $t('invoices.item.remove_divider') : $t('invoices.item.add_divider') }}
+                  </BaseDropdownItem>
+
+                  <BaseDropdownItem @click="toggleConsumable">
+                    <BaseIcon name="TagIcon" class="w-5 h-5 me-3 text-subtle" />
+                    {{ itemData.is_consumable ? $t('invoices.item.unmark_consumable') : $t('invoices.item.mark_consumable') }}
                   </BaseDropdownItem>
                 </BaseDropdown>
                 <div class="flex items-center justify-center w-8 h-10 mx-1">
@@ -569,6 +589,10 @@ function toggleHeading(): void {
 
 function toggleDivider(): void {
   updateItemAttribute('divider_before', !props.itemData.divider_before)
+}
+
+function toggleConsumable(): void {
+  updateItemAttribute('is_consumable', !props.itemData.is_consumable)
 }
 
 const total = computed<number>(() => {

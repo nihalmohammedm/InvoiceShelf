@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { required, minLength, helpers } from '@vuelidate/validators'
@@ -154,9 +154,17 @@ async function loadUnits(): Promise<void> {
   }
 }
 
-/** A project started from an estimate takes over its customer, currency and total. */
+/** The total of the estimate the project is linked to, in minor units. */
+const estimateTotal = ref<number | null>(null)
+
+/**
+ * A project started from an estimate takes over its customer, currency and
+ * total: the fixed fee and the budget both start at the estimate's amount.
+ */
 async function prefillFromEstimate(id: number): Promise<void> {
   const { data } = await estimateService.get(id)
+
+  estimateTotal.value = data.total
 
   Object.assign(form, {
     name: data.items?.[0]?.name ?? data.estimate_number,
@@ -164,10 +172,42 @@ async function prefillFromEstimate(id: number): Promise<void> {
     estimate_id: data.id,
     billing_type: 'fixed',
     rate: data.total,
+    budget_amount: data.total,
     currency_id: data.currency_id,
     start_date: new Date().toISOString().slice(0, 10),
   })
 }
+
+/** Picking an estimate on the form fills the fee and budget the same way. */
+async function onEstimateChosen(id: number | null): Promise<void> {
+  if (isEdit.value || !id) {
+    estimateTotal.value = null
+    return
+  }
+
+  const { data } = await estimateService.get(id)
+
+  estimateTotal.value = data.total
+
+  Object.assign(form, {
+    customer_id: form.customer_id ?? data.customer_id,
+    name: form.name.trim() ? form.name : (data.items?.[0]?.name ?? data.estimate_number),
+    billing_type: 'fixed',
+    rate: data.total,
+    budget_amount: data.total,
+    currency_id: data.currency_id,
+  })
+}
+
+/** Switching to a fixed fee with an estimate chosen puts its total in the fee. */
+watch(
+  () => form.billing_type,
+  (type) => {
+    if (type === 'fixed' && estimateTotal.value !== null && !form.rate) {
+      form.rate = estimateTotal.value
+    }
+  }
+)
 
 async function loadData(): Promise<void> {
   isFetchingInitialData.value = true
@@ -306,6 +346,7 @@ async function submitProject(): Promise<void> {
               v-if="!isFetchingInitialData"
               v-model="form.estimate_id"
               :customer-id="form.customer_id"
+              @update:model-value="onEstimateChosen"
             />
           </BaseInputGroup>
 

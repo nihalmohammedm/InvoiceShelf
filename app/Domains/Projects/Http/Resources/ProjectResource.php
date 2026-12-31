@@ -44,6 +44,9 @@ class ProjectResource extends JsonResource
             'estimate' => $this->whenLoaded('estimate', fn () => $this->estimate ? [
                 'id' => $this->estimate->id,
                 'estimate_number' => $this->estimate->estimate_number,
+                'total' => (int) $this->estimate->total,
+                // Lines billed at cost (server, domain...): the studio earns nothing on them.
+                'consumables_total' => (int) $this->estimate->items->where('is_consumable', true)->sum('total'),
             ] : null),
             'company_id' => $this->company_id,
             'creator_id' => $this->creator_id,

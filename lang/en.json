@@ -569,7 +569,10 @@
       "multiple_deliverables": "Multiple Deliverables",
       "full_work": "Full Work",
       "custom": "Custom (no preset)"
-    }
+    },
+    "consumables": "Consumables (at cost)",
+    "your_earning": "Your earning",
+    "estimate_breakdown_help": "Consumables are billed at cost and passed on, so you earn nothing on them."
   },
   "time_entries": {
     "title": "Time",
@@ -835,7 +838,10 @@
       "item_actions_for": "Actions for item {position}",
       "discount_type": "Discount type: {type}",
       "reorder": "Move item {position} of {count}. Use the up and down arrow keys",
-      "moved": "Moved to position {position} of {count}"
+      "moved": "Moved to position {position} of {count}",
+      "mark_consumable": "Mark as consumable (at cost)",
+      "unmark_consumable": "Not a consumable",
+      "consumable": "Consumable"
     },
     "payment_attached_message": "One of the selected invoices already have a payment attached to it. Make sure to delete the attached payments first in order to go ahead with the removal",
     "confirm_delete": "This invoice will move to the Deleted tab, where you can restore it. | These invoices will move to the Deleted tab, where you can restore them.",

@@ -24,6 +24,7 @@ export interface EstimateItem {
   unit_name: string | null
   section_heading?: string | null
   divider_before?: boolean
+  is_consumable?: boolean
   discount: number
   discount_val: number
   price: number

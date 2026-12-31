@@ -163,6 +163,19 @@ watch(() => route.params.id, load, { immediate: true })
               </router-link>
             </dd>
           </div>
+          <div v-if="project.estimate && project.estimate.consumables_total > 0">
+            <dt class="text-sm text-muted">{{ $t('projects.consumables') }}</dt>
+            <dd class="font-medium text-heading">
+              <BaseFormatMoney :amount="project.estimate.consumables_total" :currency="project.currency ?? currency" />
+            </dd>
+            <dd class="mt-1 text-sm text-muted">
+              {{ $t('projects.your_earning') }}:
+              <BaseFormatMoney
+                :amount="project.estimate.total - project.estimate.consumables_total"
+                :currency="project.currency ?? currency"
+              />
+            </dd>
+          </div>
           <div v-if="project.start_date">
             <dt class="text-sm text-muted">{{ $t('projects.start_date') }}</dt>
             <dd class="font-medium text-heading">{{ project.start_date }}</dd>

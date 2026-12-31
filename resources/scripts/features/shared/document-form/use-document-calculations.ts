@@ -21,6 +21,7 @@ export interface DocumentItem {
   unit_name?: string | null
   section_heading?: string | null
   divider_before?: boolean
+  is_consumable?: boolean
   invoice_id?: number | null
   estimate_id?: number | null
   [key: string]: unknown

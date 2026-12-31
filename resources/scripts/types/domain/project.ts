@@ -45,7 +45,7 @@ export interface Project {
   /** The stages added up, or the time between the dates without stages. */
   duration_days?: number | null
   milestones?: ProjectMilestone[]
-  estimate?: { id: number; estimate_number: string } | null
+  estimate?: { id: number; estimate_number: string; total: number; consumables_total: number } | null
   company_id: number
   creator_id: number | null
   created_at: string

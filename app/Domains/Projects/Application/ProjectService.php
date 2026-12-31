@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 class ProjectService
 {
     /** What a project is returned with. */
-    public const RELATIONS = ['customer', 'currency', 'unit', 'estimate', 'milestones'];
+    public const RELATIONS = ['customer', 'currency', 'unit', 'estimate.items', 'milestones'];
 
     /**
      * @param  array<string, mixed>  $payload

@@ -34,6 +34,7 @@ class InvoiceItemResource extends JsonResource
             'unit_name' => $item->unit_name,
             'section_heading' => $item->section_heading,
             'divider_before' => (bool) $item->divider_before,
+            'is_consumable' => (bool) $item->is_consumable,
             'discount' => $item->discount,
             'discount_val' => $item->discount_val,
             'tax' => $item->tax,
