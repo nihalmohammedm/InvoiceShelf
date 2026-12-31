@@ -3442,7 +3442,7 @@
   "agreement_duration_days": ":count day|:count days",
   "agreement_duration_weeks": ":count week|:count weeks",
   "agreement_consumables_heading": "Consumables",
-  "agreement_consumables_intro": "The following are billed at the actual cost and passed on to the Client. The Developer earns nothing on them, and they are in addition to the work above.",
+  "agreement_consumables_intro": "The following are billed at the actual cost and passed on to the Client. The Developer earns nothing on them, and they are in addition to the work above. Invoices for that can be submitted separately if needed.",
   "agreement_consumables_item": "Item",
   "agreement_consumables_amount": "Amount (at cost)"
 }
