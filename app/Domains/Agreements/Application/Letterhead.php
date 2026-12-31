@@ -24,7 +24,8 @@ class Letterhead
         ]);
 
         return array_values(array_filter([
-            self::join(', ', [$address?->address_street_1, $address?->address_street_2, $town, $address?->country_name]),
+            self::join(', ', [$address?->address_street_1, $address?->address_street_2]),
+            self::join(', ', [$town, $address?->country_name]),
             trim((string) $address?->phone),
             self::join(' · ', [
                 filled($company->tax_id) ? __('pdf_tax_id').': '.$company->tax_id : null,

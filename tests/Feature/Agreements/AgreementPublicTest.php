@@ -440,7 +440,8 @@ test('an agreement is on the company letterhead, for the customer and for staff'
     $agreement = sentAgreement($this->customer);
 
     $lines = [
-        '4th Floor, Hilite Tower, Kozhikode, Kerala 673014, India',
+        '4th Floor, Hilite Tower',
+        'Kozhikode, Kerala 673014, India',
         '+91 495 123 4567',
         'GSTIN: 32ABCDE1234F1Z5',
     ];
