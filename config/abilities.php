@@ -517,13 +517,13 @@ return [
 
         // Estimate
         [
-            'name' => 'view estimate',
+            'name' => 'view quotation',
             'ability' => 'view-estimate',
             'presets' => ['manager', 'read-only'],
             'model' => Estimate::class,
         ],
         [
-            'name' => 'create estimate',
+            'name' => 'create quotation',
             'ability' => 'create-estimate',
             'presets' => ['manager'],
             'model' => Estimate::class,
@@ -537,7 +537,7 @@ return [
             ],
         ],
         [
-            'name' => 'edit estimate',
+            'name' => 'edit quotation',
             'ability' => 'edit-estimate',
             'presets' => ['manager'],
             'model' => Estimate::class,
@@ -551,7 +551,7 @@ return [
             ],
         ],
         [
-            'name' => 'delete estimate',
+            'name' => 'delete quotation',
             'ability' => 'delete-estimate',
             'presets' => ['manager'],
             'model' => Estimate::class,
@@ -560,7 +560,7 @@ return [
             ],
         ],
         [
-            'name' => 'send estimate',
+            'name' => 'send quotation',
             'ability' => 'send-estimate',
             'presets' => ['manager'],
             'model' => Estimate::class,

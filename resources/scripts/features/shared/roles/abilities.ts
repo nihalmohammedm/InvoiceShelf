@@ -33,7 +33,9 @@ export function groupAbilities(catalogue: AbilityDefinition[]): AbilityGroup[] {
 
   for (const entry of catalogue) {
     const model = entry.model ?? ''
-    const label = model ? model.substring(model.lastIndexOf('\\') + 1) : 'Common'
+    const name = model ? model.substring(model.lastIndexOf('\\') + 1) : 'Common'
+    // Shown as it is, so it follows the name the app uses for an estimate.
+    const label = name === 'Estimate' ? 'Quotation' : name
     groups.set(label, [...(groups.get(label) ?? []), entry])
   }
 

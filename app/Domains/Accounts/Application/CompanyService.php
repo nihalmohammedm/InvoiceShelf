@@ -30,7 +30,7 @@ class CompanyService
     /** Mail bodies quoted into the outgoing document mails. */
     private const INVOICE_MAIL_BODY = 'You have received a new invoice from <b>{COMPANY_NAME}</b>.</br> Please download using the button below:';
 
-    private const ESTIMATE_MAIL_BODY = 'You have received a new estimate from <b>{COMPANY_NAME}</b>.</br> Please download using the button below:';
+    private const ESTIMATE_MAIL_BODY = 'You have received a new quotation from <b>{COMPANY_NAME}</b>.</br> Please download using the button below:';
 
     private const PAYMENT_MAIL_BODY = 'Thank you for the payment.</b></br> Please download your payment receipt using the button below:';
 

@@ -168,7 +168,7 @@ class EstimateService implements EstimatePdfDataProvider
         $data['body'] = filled($data['body'] ?? null)
             ? $data['body']
             : (string) CompanySetting::getSetting('estimate_mail_body', $estimate->company_id);
-        $data['subject'] = filled($data['subject'] ?? null) ? $data['subject'] : 'Estimate {ESTIMATE_NUMBER}';
+        $data['subject'] = filled($data['subject'] ?? null) ? $data['subject'] : 'Quotation {ESTIMATE_NUMBER}';
         $data['from'] = filled($data['from'] ?? null) ? $data['from'] : (string) (config('mail.from.address') ?: 'whatsapp');
 
         try {

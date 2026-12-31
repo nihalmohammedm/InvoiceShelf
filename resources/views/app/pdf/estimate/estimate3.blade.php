@@ -454,7 +454,7 @@
     <hr class="header-bottom-divider">
 
     <div class="wrapper">
-        <h1 class="document-title">@lang('pdf_quotation_label')</h1>
+        <h1 class="document-title">@lang('pdf_estimate_label')</h1>
 
         <div class="main-content">
             <div class="customer-address-container">

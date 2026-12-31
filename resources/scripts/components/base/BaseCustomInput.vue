@@ -164,7 +164,7 @@ function getFields(): void {
 
   if (props.fields.includes('estimate')) {
     fieldList.value.push({
-      label: 'Estimate',
+      label: 'Quotation',
       fields: [
         { label: 'Date', value: 'ESTIMATE_DATE' },
         { label: 'Expiry Date', value: 'ESTIMATE_EXPIRY_DATE' },

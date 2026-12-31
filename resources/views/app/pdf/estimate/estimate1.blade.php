@@ -61,6 +61,18 @@
             padding-bottom: 20px;
         }
 
+        /* -- Document Title -- */
+
+        .document-title {
+            margin: 0;
+            padding: 14px 30px 4px;
+            font-size: 24px;
+            line-height: 30px;
+            font-weight: bold;
+            text-align: center;
+            color: #040405;
+        }
+
         /* -- Company Details -- */
 
         .company-details-container {
@@ -434,6 +446,8 @@
 
     <div class="wrapper">
         <div class="company-details-container">
+            <h1 class="document-title">@lang('pdf_estimate_label')</h1>
+
             <div class="company-address-container company-address">
                 {!! $company_address !!}
             </div>
