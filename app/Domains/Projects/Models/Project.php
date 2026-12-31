@@ -29,6 +29,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * The hour limits, the fees and the weekend and out-of-scope rates are terms
  * for the project's agreement. Nothing is limited or charged because of them.
+ *
+ * The `budget_*` columns besides `budget_amount` are what the budget was worked
+ * out from on the form, kept so the calculation can be opened again. The budget
+ * itself is whatever `budget_amount` says.
  */
 class Project extends Model
 {
@@ -68,6 +72,12 @@ class Project extends Model
         return [
             'rate' => 'integer',
             'budget_amount' => 'integer',
+            'budget_hours' => 'float',
+            'budget_hourly_rate' => 'integer',
+            'budget_costs' => 'integer',
+            'budget_buffer_percent' => 'float',
+            'budget_periods' => 'integer',
+            'budget_exchange_rate' => 'float',
             'daily_hour_limit' => 'float',
             'rush_fee_percent' => 'float',
             'out_of_scope_rate' => 'integer',
@@ -143,6 +153,20 @@ class Project extends Model
         }
 
         return (int) $this->start_date->diffInDays($this->end_date) ?: null;
+    }
+
+    /**
+     * The hours the work is expected to take: the stages added up, or the
+     * figure for the whole project when it has no stages. Null when nobody has
+     * estimated them.
+     */
+    public function estimatedHours(): ?float
+    {
+        $hours = $this->milestones->isNotEmpty()
+            ? (float) $this->milestones->sum('estimated_hours')
+            : (float) $this->budget_hours;
+
+        return $hours > 0 ? $hours : null;
     }
 
     /**

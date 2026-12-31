@@ -89,6 +89,7 @@ class ProjectService
                 'name' => $milestone['name'],
                 'description' => $milestone['description'] ?? null,
                 'duration_days' => $milestone['duration_days'],
+                'estimated_hours' => $milestone['estimated_hours'] ?? null,
             ]);
         }
     }

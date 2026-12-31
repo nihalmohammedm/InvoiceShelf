@@ -23,6 +23,7 @@ class ProjectMilestone extends Model
         return [
             'position' => 'integer',
             'duration_days' => 'integer',
+            'estimated_hours' => 'float',
         ];
     }
 

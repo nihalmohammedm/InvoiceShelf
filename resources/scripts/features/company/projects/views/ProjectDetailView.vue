@@ -39,6 +39,8 @@ const currency = computed(() => companyStore.selectedCompanyCurrency)
 
 const completionDate = computed(() => addDays(project.value?.start_date, project.value?.duration_days))
 
+const estimatedMinutes = computed<number>(() => Math.round((project.value?.estimated_hours ?? 0) * 60))
+
 function durationLabel(days: number): string {
   const { key, count } = workDuration(days)
   return t(key, { count }, count)
@@ -269,11 +271,23 @@ watch(() => route.params.id, load, { immediate: true })
       </BaseCard>
 
       <BaseCard v-if="userStore.hasAbilities(ABILITIES.VIEW_TIME_ENTRY)" class="mb-6" container-class="p-4 md:p-5">
-        <dl class="grid grid-cols-2 gap-4 md:grid-cols-3">
+        <dl class="grid grid-cols-2 gap-4" :class="project.estimated_hours ? 'md:grid-cols-4' : 'md:grid-cols-3'">
+          <div v-if="project.estimated_hours">
+            <dt class="text-sm text-muted">{{ $t('projects.estimated_time') }}</dt>
+            <dd class="text-lg font-semibold tabular-nums text-heading">
+              {{ formatDuration(estimatedMinutes) }}
+            </dd>
+          </div>
           <div>
             <dt class="text-sm text-muted">{{ $t('projects.logged') }}</dt>
             <dd class="text-lg font-semibold tabular-nums text-heading">
               {{ formatDuration(summary.logged_minutes) }}
+            </dd>
+            <dd
+              v-if="estimatedMinutes && summary.logged_minutes > estimatedMinutes"
+              class="mt-1 text-sm text-danger"
+            >
+              {{ $t('projects.over_estimate', { time: formatDuration(summary.logged_minutes - estimatedMinutes) }) }}
             </dd>
           </div>
           <div>

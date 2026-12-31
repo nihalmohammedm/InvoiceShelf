@@ -130,6 +130,47 @@ test('shows a project with its billing summary', function () {
         ]);
 });
 
+test('keeps what a budget was worked out from', function () {
+    $inputs = [
+        'budget_amount' => 14800000,
+        'budget_hourly_rate' => 150000,
+        'budget_costs' => 1000000,
+        'budget_buffer_percent' => 15,
+        'budget_periods' => 3,
+        'budget_exchange_rate' => 83.25,
+    ];
+
+    $id = postJson('api/v1/projects', projectPayload([...$inputs, 'milestones' => [
+        ['name' => 'Design', 'duration_days' => 7, 'estimated_hours' => 30.5],
+        ['name' => 'Build', 'duration_days' => 14, 'estimated_hours' => 49.5],
+        ['name' => 'Launch', 'duration_days' => 1],
+    ]]))->assertOk()->json('data.id');
+
+    $data = getJson("api/v1/projects/{$id}")->assertOk()->json('data');
+
+    expect($data)->toMatchArray($inputs)
+        ->and($data['estimated_hours'])->toEqual(80)
+        ->and($data['milestones'][0]['estimated_hours'])->toEqual(30.5)
+        ->and($data['milestones'][2]['estimated_hours'])->toBeNull();
+});
+
+test('a project without stages has hours of its own, or none', function () {
+    postJson('api/v1/projects', projectPayload(['budget_hours' => 12.5]))
+        ->assertOk()->assertJsonPath('data.estimated_hours', 12.5);
+    postJson('api/v1/projects', projectPayload())
+        ->assertOk()->assertJsonPath('data.estimated_hours', null);
+});
+
+test('refuses impossible budget figures', function (string $field, mixed $value) {
+    postJson('api/v1/projects', projectPayload([$field => $value]))->assertJsonValidationErrors($field);
+})->with([
+    ['budget_hours', -1],
+    ['budget_costs', -1],
+    ['budget_buffer_percent', 501],
+    ['budget_periods', 0],
+    ['budget_exchange_rate', 0],
+]);
+
 test('deletes unbilled projects and refuses billed ones', function () {
     $free = Project::factory()->create();
     $billed = Project::factory()->create();

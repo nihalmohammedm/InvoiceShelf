@@ -10,6 +10,8 @@ import { useGlobalStore } from '../../../../stores/global.store'
 import { useNotificationStore } from '../../../../stores/notification.store'
 import { itemService } from '../../../../api/services/item.service'
 import { estimateService } from '../../../../api/services/estimate.service'
+import { customerService } from '../../../../api/services/customer.service'
+import BudgetCalculator from '../components/BudgetCalculator.vue'
 import { addDays, workDuration } from '../../../../utils/work-duration'
 import { PROJECT_STATUSES, PROJECT_BILLING_TYPES, PROJECT_TYPES, PROJECT_TYPE_STAGES } from '../options'
 import type { ProjectType } from '../options'
@@ -40,6 +42,12 @@ const form = reactive<ProjectPayload & { milestones: ProjectMilestone[] }>({
   currency_id: null,
   unit_id: null,
   budget_amount: null,
+  budget_hours: null,
+  budget_hourly_rate: null,
+  budget_costs: null,
+  budget_buffer_percent: null,
+  budget_periods: null,
+  budget_exchange_rate: null,
   daily_hour_limit: null,
   rush_fee_percent: null,
   out_of_scope_rate: null,
@@ -66,6 +74,32 @@ const projectCurrency = computed(
     globalStore.currencies.find((c) => c.id === form.currency_id) ??
     companyStore.selectedCompanyCurrency
 )
+
+/** Whether the currency was picked by hand, or came with an estimate. */
+const currencyChosen = ref<boolean>(false)
+
+function chooseCurrency(id: number): void {
+  currencyChosen.value = true
+  form.currency_id = id
+}
+
+/**
+ * A new project is saved in its customer's currency unless another is picked,
+ * so the form shows that currency and the budget is worked out in it.
+ */
+async function followCustomerCurrency(): Promise<void> {
+  const customerId = form.customer_id
+  if (isEdit.value || currencyChosen.value || !customerId) return
+
+  try {
+    const { data } = await customerService.get(customerId)
+    if (form.customer_id === customerId && !currencyChosen.value) {
+      form.currency_id = data.currency_id
+    }
+  } catch {
+    // The server falls back to the customer's currency by itself.
+  }
+}
 
 const rate = computed<number>({
   get: () => (form.rate ?? 0) / 100,
@@ -107,7 +141,7 @@ function stageLabel(days: number): string {
 }
 
 function addStage(): void {
-  form.milestones.push({ name: '', description: null, duration_days: null })
+  form.milestones.push({ name: '', description: null, duration_days: null, estimated_hours: null })
 }
 
 function moveStage(index: number, by: number): void {
@@ -185,6 +219,7 @@ async function prefillFromEstimate(id: number): Promise<void> {
   const { data } = await estimateService.get(id)
 
   estimateTotal.value = data.total
+  currencyChosen.value = true
 
   Object.assign(form, {
     name: data.items?.[0]?.name ?? data.estimate_number,
@@ -192,7 +227,8 @@ async function prefillFromEstimate(id: number): Promise<void> {
     estimate_id: data.id,
     billing_type: 'fixed',
     rate: data.total,
-    budget_amount: data.total,
+    // The budget is in the company's currency, the estimate in its own.
+    budget_amount: data.base_total ?? data.total,
     currency_id: data.currency_id,
     start_date: new Date().toISOString().slice(0, 10),
   })
@@ -208,13 +244,15 @@ async function onEstimateChosen(id: number | null): Promise<void> {
   const { data } = await estimateService.get(id)
 
   estimateTotal.value = data.total
+  currencyChosen.value = true
 
   Object.assign(form, {
     customer_id: form.customer_id ?? data.customer_id,
     name: form.name.trim() ? form.name : (data.items?.[0]?.name ?? data.estimate_number),
     billing_type: 'fixed',
     rate: data.total,
-    budget_amount: data.total,
+    // The budget is in the company's currency, the estimate in its own.
+    budget_amount: data.base_total ?? data.total,
     currency_id: data.currency_id,
   })
 }
@@ -251,6 +289,12 @@ async function loadData(): Promise<void> {
         currency_id: data.currency_id,
         unit_id: data.unit_id,
         budget_amount: data.budget_amount,
+        budget_hours: data.budget_hours,
+        budget_hourly_rate: data.budget_hourly_rate,
+        budget_costs: data.budget_costs,
+        budget_buffer_percent: data.budget_buffer_percent,
+        budget_periods: data.budget_periods,
+        budget_exchange_rate: data.budget_exchange_rate,
         daily_hour_limit: data.daily_hour_limit,
         rush_fee_percent: data.rush_fee_percent,
         out_of_scope_rate: data.out_of_scope_rate,
@@ -265,6 +309,8 @@ async function loadData(): Promise<void> {
       })
     } else if (route.query.estimate) {
       await prefillFromEstimate(Number(route.query.estimate))
+    } else {
+      await followCustomerCurrency()
     }
   } catch {
     // The stores have already told the person what failed.
@@ -365,6 +411,7 @@ async function submitProject(): Promise<void> {
               v-if="!isEdit || !isFetchingInitialData"
               v-model="form.customer_id"
               :invalid="v$.customer_id.$error"
+              @update:model-value="followCustomerCurrency"
             />
           </BaseInputGroup>
 
@@ -407,7 +454,7 @@ async function submitProject(): Promise<void> {
               searchable
               :can-deselect="false"
               class="w-full"
-              @update:model-value="(id: number) => (form.currency_id = id)"
+              @update:model-value="chooseCurrency"
             />
           </BaseInputGroup>
 
@@ -508,6 +555,15 @@ async function submitProject(): Promise<void> {
               :content-loading="isFetchingInitialData"
             />
           </BaseInputGroup>
+
+          <BudgetCalculator
+            v-if="!isFetchingInitialData"
+            :form="form"
+            :project-currency="projectCurrency"
+            :company-currency="companyStore.selectedCompanyCurrency"
+            @change="(changes) => Object.assign(form, changes)"
+            @stage-hours="(index, hours) => (form.milestones[index].estimated_hours = hours)"
+          />
 
           <BaseInputGroup :label="$t('projects.status')" :content-loading="isFetchingInitialData">
             <BaseMultiselect

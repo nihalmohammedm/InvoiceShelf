@@ -24,6 +24,8 @@ export interface ProjectMilestone {
   description: string | null
   /** Expected time, in days. */
   duration_days: number | null
+  /** Working hours, for the budget. */
+  estimated_hours?: number | null
 }
 
 export interface Project {
@@ -38,6 +40,13 @@ export interface Project {
   unit_id: number | null
   /** In the company's base currency, minor units. */
   budget_amount: number | null
+  /** What the budget was worked out from; money in the project's currency, minor units. */
+  budget_hours: number | null
+  budget_hourly_rate: number | null
+  budget_costs: number | null
+  budget_buffer_percent: number | null
+  budget_periods: number | null
+  budget_exchange_rate: number | null
   /** Terms for the agreement: hours, percentages, and hourly rates in minor units. */
   daily_hour_limit: number | null
   rush_fee_percent: number | null
@@ -51,6 +60,8 @@ export interface Project {
   estimate_id: number | null
   /** The stages added up, or the time between the dates without stages. */
   duration_days?: number | null
+  /** The stages' hours added up, or the project's own without stages. */
+  estimated_hours?: number | null
   milestones?: ProjectMilestone[]
   estimate?: { id: number; estimate_number: string; total: number; consumables_total: number } | null
   company_id: number
