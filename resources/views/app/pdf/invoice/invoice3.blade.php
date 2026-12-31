@@ -200,9 +200,16 @@
 
         /* Totals beside the notes: plain rows divided by thin lines, no boxed Total */
         .total-display-table.total-display-table-side {
-            float: none;
-            width: 100%;
+            float: right;
+            width: 52%;
             border-collapse: collapse;
+        }
+
+        .notes.notes-side {
+            width: 42%;
+            margin-top: 14px;
+            margin-left: 30px;
+            page-break-inside: auto;
         }
 
         .total-display-table-side td.total-table-attribute-label,
@@ -444,6 +451,12 @@
             @php($sideNotes = true)
             @include('app.pdf.invoice.partials.table')
         </div>
+
+            {{-- Notes, UPI QR, bank details and terms sit left of the floated totals. They flow
+                 as ordinary blocks so a long block can break across pages. --}}
+            <div class="notes notes-side">
+                @include('app.pdf.partials.notes-block')
+            </div>
 
     </div>
     @include('app.pdf.partials.reference-footer', [
