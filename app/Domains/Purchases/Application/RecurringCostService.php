@@ -2,6 +2,8 @@
 
 namespace App\Domains\Purchases\Application;
 
+use App\Domains\Money\Application\ExchangeRateLookup;
+use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Events\RecurringCostFailed;
 use App\Domains\Purchases\Events\RecurringCostGenerated;
 use App\Domains\Purchases\Http\Requests\BillRequest;
@@ -36,7 +38,15 @@ class RecurringCostService
         private readonly ExpenseService $expenses,
         private readonly PurchaseCustomFields $customFields,
         private readonly RecurrenceRunner $runner,
+        private readonly ExchangeRateLookup $exchangeRates,
     ) {}
+
+    /**
+     * Rates already asked for in this run, by company and currency.
+     *
+     * @var array<string, float|null>
+     */
+    private array $currentRates = [];
 
     /**
      * Create a schedule, or change one.
@@ -131,6 +141,8 @@ class RecurringCostService
      */
     public function generateDue(): int
     {
+        $this->currentRates = [];
+
         return $this->runner->run(
             RecurringCost::query(),
             fn (RecurringCost $schedule, string $date, CarbonImmutable $at) => $this->generate($schedule, $date, $at),
@@ -148,6 +160,7 @@ class RecurringCostService
 
         if (! $exists) {
             $template = $this->validateTemplate($schedule->company_id, [...$schedule->toArray(), 'starts_at' => $date], [], true);
+            $template['exchange_rate'] = $this->currentRate($schedule->company_id, (int) $template['currency_id']) ?? $template['exchange_rate'];
             $record = $schedule->mode === RecurringCost::MODE_BILL
                 ? $this->generateBill($schedule, $template, $date)
                 : $this->generateExpense($schedule, $template, $date);
@@ -169,6 +182,33 @@ class RecurringCostService
         }
 
         $schedule->last_error = null;
+    }
+
+    /**
+     * Today's rate from a foreign currency to the company's, or null when none
+     * can be had: the record then takes the rate saved on the schedule, so a
+     * rate service that is down does not hold a bill back.
+     */
+    private function currentRate(int $companyId, int $currencyId): ?float
+    {
+        if ($currencyId === PurchaseInputs::companyCurrency($companyId)) {
+            return null;
+        }
+
+        $key = $companyId.'|'.$currencyId;
+
+        if (! array_key_exists($key, $this->currentRates)) {
+            try {
+                $rate = $this->exchangeRates->rate(Currency::query()->findOrFail($currencyId), $companyId);
+            } catch (Throwable $error) {
+                report($error);
+                $rate = null;
+            }
+
+            $this->currentRates[$key] = $rate > 0 ? $rate : null;
+        }
+
+        return $this->currentRates[$key];
     }
 
     private function generateBill(RecurringCost $schedule, array $template, string $date): Model

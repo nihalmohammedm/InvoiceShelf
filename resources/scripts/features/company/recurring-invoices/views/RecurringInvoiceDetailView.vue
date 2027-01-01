@@ -2,8 +2,7 @@
   <div class="flex min-h-full">
 
     <BasePage class="min-w-0">
-      <!-- The only action is the menu, which reads better on the title row than alone in a bar -->
-      <BasePageHeader :help="$t('page_help.recurring_invoices')" :title="pageTitle" phone-actions="inline">
+      <BasePageHeader :help="$t('page_help.recurring_invoices')" :title="pageTitle" phone-actions="bar">
         <BaseBreadcrumb>
           <BaseBreadcrumbItem :title="$t('recurring_invoices.title')" to="/admin/recurring-invoices" />
         </BaseBreadcrumb>
@@ -29,6 +28,15 @@
                   : 'recurring_invoices.resume',
               )
             }}
+          </BaseButton>
+          <BaseButton
+            v-if="canCreateNow && !isFetching"
+            variant="primary"
+            :loading="isActing"
+            :disabled="isActing"
+            @click="createNow"
+          >
+            {{ $t('recurring_invoices.create_now') }}
           </BaseButton>
           <ExtensionSlot name="entity" entity="recurring-invoice" area="actions:detail" :context="extensionContext" />
 
@@ -274,6 +282,7 @@ import type { CurrencyConfig } from '@/scripts/utils/format-money'
 import { scrollBehavior } from '@/scripts/utils/motion'
 import { recurringInvoiceService } from '@/scripts/api/services/recurring-invoice.service'
 import { getErrorTranslationKey, handleApiError } from '@/scripts/utils/error-handling'
+import { useDialogStore } from '@/scripts/stores/dialog.store'
 import { useNotificationStore } from '@/scripts/stores/notification.store'
 import ExtensionSlot from '@/scripts/extensions/ExtensionSlot.vue'
 import { entityContext } from '@/scripts/extensions/records'
@@ -294,6 +303,7 @@ const ABILITIES = {
   EDIT: 'edit-recurring-invoice',
   VIEW: 'view-recurring-invoice',
   DELETE: 'delete-recurring-invoice',
+  CREATE_INVOICE: 'create-invoice',
 } as const
 
 const recurringInvoiceStore = useRecurringInvoiceStore()
@@ -302,6 +312,7 @@ const recurringInvoiceStore = useRecurringInvoiceStore()
 const extensionContext = entityContext('recurring-invoice', 'detail', () => recurringInvoiceStore.newRecurringInvoice, () => loadRecurringInvoice())
 const userStore = useUserStore()
 const notificationStore = useNotificationStore()
+const dialogStore = useDialogStore()
 const { t } = useI18n()
 const route = useRoute()
 
@@ -351,16 +362,45 @@ const canToggle = computed<boolean>(() =>
   ['ACTIVE', 'ON_HOLD'].includes(recurringInvoice.value.status),
 )
 
+const canCreateNow = computed<boolean>(
+  () => canEdit.value && canToggle.value && userStore.hasAbilities(ABILITIES.CREATE_INVOICE),
+)
+
+async function createNow(): Promise<void> {
+  const confirmed = await dialogStore.openDialog({
+    title: t('recurring_invoices.create_now'),
+    message: t(
+      recurringInvoice.value.send_automatically
+        ? 'recurring_invoices.create_now_confirm_send'
+        : 'recurring_invoices.create_now_confirm_draft',
+      { customer: recurringInvoice.value.customer?.name ?? '' },
+    ),
+    yesLabel: t('recurring_invoices.create_now'),
+    noLabel: t('general.cancel'),
+    variant: 'primary',
+    hideNoButton: false,
+    size: 'lg',
+  })
+  if (confirmed) await runAction('create_now', 'recurring_invoices.create_now_message')
+}
+
 async function toggleStatus(): Promise<void> {
+  const pausing = recurringInvoice.value.status === 'ACTIVE'
+  await runAction(
+    pausing ? 'pause' : 'resume',
+    pausing ? 'recurring_invoices.paused_message' : 'recurring_invoices.resumed_message',
+  )
+}
+
+async function runAction(action: 'pause' | 'resume' | 'create_now', doneMessage: string): Promise<void> {
   if (isActing.value || !recurringInvoice.value.id) return
-  const action = recurringInvoice.value.status === 'ACTIVE' ? 'pause' : 'resume'
   isActing.value = true
   try {
     await recurringInvoiceService.act(Number(recurringInvoice.value.id), action)
     await recurringInvoiceStore.fetchRecurringInvoice(Number(recurringInvoice.value.id))
     notificationStore.showNotification({
       type: 'success',
-      message: t(action === 'pause' ? 'recurring_invoices.paused_message' : 'recurring_invoices.resumed_message'),
+      message: t(doneMessage),
     })
   } catch (err) {
     const { message, validationErrors } = handleApiError(err)

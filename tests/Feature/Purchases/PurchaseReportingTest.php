@@ -36,3 +36,16 @@ test('foreign purchase tax rounding cannot exceed the rounded document value', f
     $report = app(PurchasesQuery::class)->report($this->companyId, '2026-09-01', '2026-09-30');
     expect($report['purchases'])->toBe(['gross' => 1, 'tax' => 1, 'net' => 0]);
 });
+
+test('correcting the exchange rate of an unpaid bill corrects what is owed', function () {
+    $foreign = Currency::where('code', 'EUR')->firstOrFail();
+    $documents = app(PurchaseDocumentService::class);
+    $data = [...purchaseBillPayload($this, 4168), 'currency_id' => $foreign->id, 'exchange_rate' => 1];
+    $bill = $documents->saveBill(null, $this->companyId, $this->user->id, $data);
+    $outstanding = fn (): int => app(PurchasesQuery::class)->report($this->companyId, '2026-09-01', '2026-09-30')['payables']['outstanding'];
+    expect($outstanding())->toBe(4168);
+
+    $documents->saveBill($bill, $this->companyId, $this->user->id, [...$data, 'exchange_rate' => 83.5]);
+
+    expect($outstanding())->toBe(348028);
+});

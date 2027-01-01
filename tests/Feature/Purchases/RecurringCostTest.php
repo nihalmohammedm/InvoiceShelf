@@ -4,6 +4,8 @@ use App\Domains\Accounts\Application\RolePresetService;
 use App\Domains\Accounts\Models\CompanySetting;
 use App\Domains\Accounts\Models\User;
 use App\Domains\Metadata\Models\CustomField;
+use App\Domains\Money\Application\ExchangeRateLookup;
+use App\Domains\Money\Models\Currency;
 use App\Domains\Purchases\Events\RecurringCostFailed;
 use App\Domains\Purchases\Models\Bill;
 use App\Domains\Purchases\Models\Expense;
@@ -494,4 +496,73 @@ test('the interval frequency migration converts recurring bills and moves their 
         ->toBe(['frequency' => '@every 14d', 'next_run_at' => '2026-07-01 00:00:00'])
         ->and(RecurringCost::findOrFail($upcoming)->only('frequency', 'next_run_at'))
         ->toBe(['frequency' => '@every 14d', 'next_run_at' => '2026-06-20 00:00:00']);
+});
+
+/**
+ * A schedule in euros, saved at the given rate, due on 1 June.
+ */
+function euroSchedule($test, array $template = [], array $overrides = []): RecurringCost
+{
+    $payload = recurringBillPayload($test);
+
+    return overdueSchedule($test, [
+        'template' => [
+            ...$payload['template'],
+            'currency_id' => Currency::query()->where('code', 'EUR')->value('id'),
+            'exchange_rate' => 1,
+            ...$template,
+        ],
+        ...$overrides,
+    ], '2026-06-01 00:00:00');
+}
+
+test('each bill takes the rate of the day it is generated', function () {
+    $this->mock(ExchangeRateLookup::class)->shouldReceive('rate')->andReturn(80.0, 90.0);
+    $schedule = euroSchedule($this);
+
+    artisan('recurring-costs:generate')->assertSuccessful();
+    Carbon::setTestNow('2026-07-01 00:01:00');
+    artisan('recurring-costs:generate')->assertSuccessful();
+
+    $bills = Bill::query()->orderBy('document_date')->get();
+    expect($bills->pluck('exchange_rate')->all())->toBe([80.0, 90.0])
+        ->and($bills->pluck('base_total')->all())->toBe([400000, 450000])
+        ->and($bills->pluck('total')->all())->toBe([5000, 5000])
+        ->and((float) $schedule->fresh()->template['exchange_rate'])->toBe(1.0);
+});
+
+test('a recurring expense takes the rate of the day too', function () {
+    $this->mock(ExchangeRateLookup::class)->shouldReceive('rate')->once()->andReturn(80.0);
+    overdueSchedule($this, [
+        'mode' => 'EXPENSE',
+        'template' => ['amount' => 2000, 'currency_id' => Currency::query()->where('code', 'EUR')->value('id'), 'exchange_rate' => 1, 'expense_category_id' => $this->category->id],
+    ], '2026-06-01 00:00:00');
+
+    artisan('recurring-costs:generate')->assertSuccessful();
+
+    expect((float) Expense::query()->sole()->exchange_rate)->toBe(80.0)
+        ->and((int) Expense::query()->sole()->base_amount)->toBe(160000);
+});
+
+test('the saved rate is used when no rate can be had', function (mixed $outcome) {
+    $lookup = $this->mock(ExchangeRateLookup::class)->shouldReceive('rate');
+    $outcome instanceof Throwable ? $lookup->andThrow($outcome) : $lookup->andReturn($outcome);
+    euroSchedule($this, ['exchange_rate' => 75]);
+
+    artisan('recurring-costs:generate')->assertSuccessful();
+
+    expect(Bill::query()->sole()->exchange_rate)->toBe(75.0)
+        ->and(RecurringCost::query()->sole()->last_error)->toBeNull();
+})->with([
+    'none found' => [null],
+    'service down' => [new RuntimeException('down')],
+]);
+
+test('a bill in the company currency asks for no rate', function () {
+    $this->mock(ExchangeRateLookup::class)->shouldNotReceive('rate');
+    overdueSchedule($this, [], '2026-06-01 00:00:00');
+
+    artisan('recurring-costs:generate')->assertSuccessful();
+
+    expect(Bill::query()->sole()->exchange_rate)->toBe(1.0);
 });

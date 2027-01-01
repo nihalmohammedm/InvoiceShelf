@@ -258,11 +258,39 @@ class RecurringInvoiceService
     }
 
     /**
+     * Make one extra invoice now because someone asked for it, dated today
+     * where the company is. It is sent and announced like any other run and
+     * counts toward the limit, but the next run stays where it was. A paused
+     * schedule, or one that has not started yet, can make one too.
+     *
+     * @throws ValidationException when the limit is used up or the template no longer holds
+     */
+    public function createNow(RecurringInvoice $recurringInvoice): RecurringInvoice
+    {
+        return DB::transaction(function () use ($recurringInvoice): RecurringInvoice {
+            $schedule = RecurringInvoice::query()->whereKey($recurringInvoice->id)->lockForUpdate()->firstOrFail();
+            $today = Cadence::localDate(Carbon::now(), $schedule->scheduleTimeZone());
+
+            $this->ensure(
+                $schedule->status !== RecurringInvoice::COMPLETED && ! RecurrenceRunner::limitReached($schedule, $today),
+                'recurring_invoice_limit_reached',
+            );
+
+            $this->createInvoiceFromRecurring($schedule, $today, CarbonImmutable::now());
+            ScheduleState::settle($schedule);
+            $schedule->save();
+
+            return $schedule;
+        });
+    }
+
+    /**
      * The PDF of the next invoice as the schedule stands now, dated its next
      * run (today, once the schedule has completed).
      *
      * It is built exactly as a run builds it and then rolled back, so nothing
-     * is kept, sent or announced and no invoice number is used up.
+     * is kept, sent or announced and no invoice number is used up. The number
+     * is left out: two schedules would both show the same next free one.
      *
      * @throws ValidationException when a run would fail, with the same reason
      */
@@ -274,7 +302,10 @@ class RecurringInvoiceService
         DB::beginTransaction();
 
         try {
-            return $this->invoiceService->getPdfData($this->buildInvoice($recurringInvoice, $date)->fresh());
+            $invoice = $this->buildInvoice($recurringInvoice, $date)->fresh();
+            $invoice->invoice_number = __('pdf_invoice_number_preview');
+
+            return $this->invoiceService->getPdfData($invoice);
         } finally {
             DB::rollBack();
         }
@@ -359,7 +390,7 @@ class RecurringInvoiceService
         $newInvoice['due_amount'] = $recurringInvoice->total;
         $newInvoice['recurring_invoice_id'] = $recurringInvoice->id;
         $newInvoice['discount_val'] = $recurringInvoice->discount_val;
-        $newInvoice['discount'] = $recurringInvoice->discount;
+        $newInvoice['discount'] = $this->invoiceDiscount($recurringInvoice->only(['discount', 'discount_type', 'discount_val']));
         $newInvoice['discount_type'] = $recurringInvoice->discount_type;
         $newInvoice['notes'] = $recurringInvoice->notes;
         $newInvoice['exchange_rate'] = $recurringInvoice->exchange_rate;
@@ -384,7 +415,10 @@ class RecurringInvoiceService
         $invoice->save();
 
         $recurringInvoice->load('items.taxes');
-        $this->documentItemService->createItems($invoice, $recurringInvoice->items->toArray());
+        $this->documentItemService->createItems($invoice, array_map(
+            fn (array $item): array => [...$item, 'discount' => $this->invoiceDiscount($item)],
+            $recurringInvoice->items->toArray(),
+        ));
 
         if ($recurringInvoice->taxes()->exists()) {
             $this->documentItemService->createTaxes($invoice, $recurringInvoice->taxes->toArray());
@@ -401,6 +435,19 @@ class RecurringInvoiceService
         }
 
         return $invoice;
+    }
+
+    /**
+     * A schedule's discount the way an invoice stores it. The schedule keeps a
+     * fixed discount as it was typed (50), an invoice keeps it in minor units
+     * (5000), which is what `discount_val` holds in both. A percentage is the
+     * same number in both.
+     *
+     * @param  array<string, mixed>  $row  a schedule or one of its lines
+     */
+    private function invoiceDiscount(array $row): mixed
+    {
+        return ($row['discount_type'] ?? null) === 'fixed' ? ($row['discount_val'] ?? 0) : ($row['discount'] ?? 0);
     }
 
     /**

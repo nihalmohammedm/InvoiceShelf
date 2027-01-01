@@ -59,8 +59,8 @@ export const recurringInvoiceService = {
     return data
   },
 
-  /** Pause a schedule, or resume it from today. */
-  async act(id: number, action: 'pause' | 'resume'): Promise<ApiResponse<RecurringInvoice>> {
+  /** Pause a schedule, resume it from today, or make one invoice now. */
+  async act(id: number, action: 'pause' | 'resume' | 'create_now'): Promise<ApiResponse<RecurringInvoice>> {
     const { data } = await client.post(`${API.RECURRING_INVOICES}/${id}/actions`, { action })
     return data
   },

@@ -146,3 +146,53 @@ test('a schedule of another company cannot be previewed', function () {
 
     $this->getJson("/api/v1/recurring-invoices/{$schedule->id}/preview")->assertForbidden();
 });
+
+test('schedules that fall due on the same date get their own invoice numbers', function () {
+    $schedules = collect([deliverySchedule($this), deliverySchedule($this), deliverySchedule($this)]);
+
+    artisan('recurring-invoices:generate')->assertSuccessful();
+
+    $invoices = Invoice::query()->whereIn('recurring_invoice_id', $schedules->pluck('id'))->get();
+    expect($invoices)->toHaveCount(3)
+        ->and($invoices->pluck('invoice_number')->unique())->toHaveCount(3)
+        ->and($invoices->pluck('invoice_date')->unique())->toHaveCount(1);
+});
+
+test('an invoice can be created now without moving the next run', function () {
+    $schedule = deliverySchedule($this, ['send_automatically' => true, 'next_invoice_at' => '2026-07-01 00:00:00']);
+
+    $this->postJson("/api/v1/recurring-invoices/{$schedule->id}/actions", ['action' => 'create_now'])
+        ->assertOk()
+        ->assertJsonCount(1, 'data.invoices')
+        ->assertJsonPath('data.status', RecurringInvoice::ACTIVE);
+
+    $invoice = Invoice::query()->where('recurring_invoice_id', $schedule->id)->sole();
+    expect($invoice->invoice_date)->toBe('2026-06-15')
+        ->and($invoice->status)->toBe(Invoice::STATUS_SENT)
+        ->and($schedule->fresh()->next_invoice_at)->toBe('2026-07-01 00:00:00');
+    Http::assertSentCount(1);
+
+    Carbon::setTestNow('2026-07-01 00:01:00');
+    artisan('recurring-invoices:generate')->assertSuccessful();
+    expect(Invoice::query()->where('recurring_invoice_id', $schedule->id)->count())->toBe(2);
+});
+
+test('a paused schedule can create one now and stays paused', function () {
+    $schedule = deliverySchedule($this, ['status' => RecurringInvoice::ON_HOLD]);
+
+    $this->postJson("/api/v1/recurring-invoices/{$schedule->id}/actions", ['action' => 'create_now'])
+        ->assertOk()
+        ->assertJsonPath('data.status', RecurringInvoice::ON_HOLD);
+});
+
+test('creating one now counts toward the limit, and stops at it', function () {
+    $schedule = deliverySchedule($this, ['limit_by' => RecurringInvoice::COUNT, 'limit_count' => 1, 'next_invoice_at' => '2026-07-01 00:00:00']);
+    $url = "/api/v1/recurring-invoices/{$schedule->id}/actions";
+
+    $this->postJson($url, ['action' => 'create_now'])->assertOk()->assertJsonPath('data.status', RecurringInvoice::COMPLETED);
+    $this->postJson($url, ['action' => 'create_now'])
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.recurring_invoice.0', 'recurring_invoice_limit_reached');
+
+    expect(Invoice::query()->where('recurring_invoice_id', $schedule->id)->count())->toBe(1);
+});

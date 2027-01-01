@@ -93,18 +93,13 @@
                 searchable
                 :can-deselect="false"
             /></PurchaseField>
-            <PurchaseField
-              :label="$t('purchases.exchange_rate')"
-              name="exchange_rate"
-              required
-              ><BaseInput
-                v-model.number="form.exchange_rate"
-                type="number"
-                min="0.000001"
-                step="0.000001"
-                required
-                :disabled="locked || linked"
-            /></PurchaseField>
+            <PurchaseExchangeRateField
+              v-model="form.exchange_rate"
+              :currency-id="form.currency_id"
+              :currencies="options.currencies"
+              :saved="!!id"
+              :disabled="locked || linked"
+            />
             <PurchaseField
               v-if="!credit && !locked"
               :label="$t('purchases.status')"
@@ -192,11 +187,12 @@ const lookups = providePurchaseLookups()
 
 import PurchaseAttachments from '../components/PurchaseAttachments.vue'
 import PurchaseFormHeader from '../components/PurchaseFormHeader.vue'
+import PurchaseExchangeRateField from '../components/PurchaseExchangeRateField.vue'
 import PurchaseField from '../components/PurchaseField.vue'
 import { usePurchaseForm } from '../composables/use-purchase-form'
 const { error, setError, clearError } = usePurchaseForm()
 
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { purchaseService } from '@/scripts/api/services/purchase.service'
@@ -208,7 +204,7 @@ import type {
   PurchaseOptions,
   SupplierSnapshot,
 } from '@/scripts/types/domain/purchase'
-import { blankLine, exchangeRateFor, localDate } from '../helpers'
+import { blankLine, localDate } from '../helpers'
 import PurchaseCustomFieldInputs from '../components/PurchaseCustomFieldInputs.vue'
 import {
   purchaseCustomFields,
@@ -233,7 +229,7 @@ const form = reactive({
   document_date: localDate(),
   due_date: localDate(),
   currency_id: company.selectedCompanyCurrency?.id ?? (null as number | null),
-  exchange_rate: 1,
+  exchange_rate: 1 as number | string | null,
   tax_included: false,
   notes: '',
   status: credit ? 'OPEN' : 'DRAFT',
@@ -257,17 +253,6 @@ const options = ref<PurchaseOptions>({
 const loadedSupplier = ref<PurchaseRecord | null>(null),
   supplierSnapshot = ref<SupplierSnapshot | null>(null)
 const linked = computed(() => !!(form.source_bill_id || form.source_expense_id))
-async function syncExchangeRate() {
-  if (locked.value || linked.value) return
-  const rate = await exchangeRateFor(form.currency_id)
-  if (rate) form.exchange_rate = rate
-}
-watch(
-  () => form.currency_id,
-  () => {
-    if (!loading.value) syncExchangeRate()
-  },
-)
 function selectSupplier(supplier: PurchaseRecord, initialize = false) {
   if ((loading.value && !initialize) || locked.value || linked.value) return
   form.currency_id = supplier.currency_id ?? form.currency_id
@@ -355,7 +340,6 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  if (!id) syncExchangeRate()
 })
 async function save() {
   clearError()

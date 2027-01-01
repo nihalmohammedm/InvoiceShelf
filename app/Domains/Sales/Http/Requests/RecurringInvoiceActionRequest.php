@@ -21,7 +21,7 @@ class RecurringInvoiceActionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'action' => ['required', Rule::in(['pause', 'resume'])],
+            'action' => ['required', Rule::in(['pause', 'resume', 'create_now'])],
         ];
     }
 }

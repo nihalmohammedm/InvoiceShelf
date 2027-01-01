@@ -73,17 +73,11 @@
                 kind="method"
                 :options="options.payment_methods"
             /></PurchaseField>
-            <PurchaseField
-              :label="$t('purchases.exchange_rate')"
-              name="exchange_rate"
-              required
-              ><BaseInput
-                v-model.number="form.exchange_rate"
-                type="number"
-                min="0.000001"
-                step="0.000001"
-                required
-            /></PurchaseField>
+            <PurchaseExchangeRateField
+              v-model="form.exchange_rate"
+              :currency-id="form.currency_id"
+              :currencies="options.currencies"
+            />
             <PurchaseField
               class="md:col-span-2"
               :label="$t('purchases.reference')"
@@ -161,11 +155,12 @@ const lookups = providePurchaseLookups()
 
 import PurchaseFormHeader from '../components/PurchaseFormHeader.vue'
 import PurchaseMoney from '../components/PurchaseMoney.vue'
+import PurchaseExchangeRateField from '../components/PurchaseExchangeRateField.vue'
 import PurchaseField from '../components/PurchaseField.vue'
 import { usePurchaseForm } from '../composables/use-purchase-form'
 const { error, setError, clearError } = usePurchaseForm()
 
-import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useCompanyStore } from '@/scripts/stores/company.store'
 import { purchaseService } from '@/scripts/api/services/purchase.service'
@@ -174,7 +169,7 @@ import type {
   PurchaseRecord,
 } from '@/scripts/types/domain/purchase'
 import SupplierPicker from '../components/SupplierPicker.vue'
-import { exchangeRateFor, localDate } from '../helpers'
+import { localDate } from '../helpers'
 const route = useRoute(),
   router = useRouter(),
   company = useCompanyStore()
@@ -184,7 +179,7 @@ const form = reactive({
   amount: 0,
   payment_date: localDate(),
   payment_method_id: null as number | null,
-  exchange_rate: 1,
+  exchange_rate: 1 as number | string | null,
   reference: '',
   notes: '',
 })
@@ -199,17 +194,6 @@ const options = ref<PurchaseOptions>({
   saving = ref(false),
   loading = ref(true)
 const loadedSupplier = ref<PurchaseRecord | null>(null)
-async function syncExchangeRate() {
-  const currencyId = form.currency_id
-  const rate = await exchangeRateFor(currencyId)
-  if (rate && currencyId === form.currency_id) form.exchange_rate = rate
-}
-watch(
-  () => form.currency_id,
-  () => {
-    if (!loading.value) syncExchangeRate()
-  },
-)
 let billRequest = 0
 onUnmounted(() => billRequest++)
 const currency = computed(
@@ -290,7 +274,6 @@ onMounted(async () => {
   } finally {
     loading.value = false
   }
-  syncExchangeRate()
 })
 async function save() {
   saving.value = true

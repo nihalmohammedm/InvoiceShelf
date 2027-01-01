@@ -171,17 +171,13 @@
               searchable
               :can-deselect="false"
           /></PurchaseField>
-          <PurchaseField
-            :label="$t('purchases.exchange_rate')"
-            name="exchange_rate"
-            required
-            ><BaseInput
-              v-model.number="exchangeRate"
-              type="number"
-              min="0.000001"
-              step="0.000001"
-              required
-          /></PurchaseField>
+          <PurchaseExchangeRateField
+            v-model="exchangeRate"
+            :currency-id="currencyId"
+            :currencies="options.currencies"
+            :saved="!!id"
+            :help="$t('purchases.recurring_rate_help')"
+          />
           <PurchaseField
             v-if="form.mode === 'BILL'"
             :label="$t('purchases.supplier_reference')"
@@ -309,6 +305,7 @@ import PurchaseLookupModals from '../components/PurchaseLookupModals.vue'
 import PurchaseLookupSelect from '../components/PurchaseLookupSelect.vue'
 import PurchaseFormHeader from '../components/PurchaseFormHeader.vue'
 import PurchaseMoney from '../components/PurchaseMoney.vue'
+import PurchaseExchangeRateField from '../components/PurchaseExchangeRateField.vue'
 import PurchaseField from '../components/PurchaseField.vue'
 import PurchaseCustomFieldInputs from '../components/PurchaseCustomFieldInputs.vue'
 import SupplierPicker from '../components/SupplierPicker.vue'
@@ -346,7 +343,7 @@ const form = reactive({
 const currencyId = ref<number | null>(
     company.selectedCompanyCurrency?.id ?? null,
   ),
-  exchangeRate = ref(1),
+  exchangeRate = ref<number | string | null>(1),
   notes = ref(''),
   status = ref<string>('ACTIVE'),
   generated = ref(false)

@@ -6,6 +6,7 @@ use App\Domains\Sales\Application\RecurringInvoiceService;
 use App\Domains\Sales\Http\Requests\RecurringInvoiceActionRequest;
 use App\Domains\Sales\Http\Requests\RecurringInvoiceRequest;
 use App\Domains\Sales\Http\Resources\RecurringInvoiceResource;
+use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\RecurringInvoice;
 use App\Platform\Http\Controller;
 use Illuminate\Http\Request;
@@ -108,15 +109,22 @@ class RecurringInvoiceController extends Controller
     }
 
     /**
-     * Pause a schedule, or resume one from today.
+     * Pause a schedule, resume one from today, or make one invoice now.
      */
     public function action(RecurringInvoiceActionRequest $request, RecurringInvoice $recurringInvoice)
     {
         $this->authorize('update', $recurringInvoice);
 
-        $schedule = $this->recurringInvoiceService->act($recurringInvoice, $request->validated('action'));
+        $action = $request->validated('action');
 
-        return new RecurringInvoiceResource($schedule);
+        if ($action === 'create_now') {
+            $this->authorize('create', Invoice::class);
+
+            // Sending happens after the commit, so read back what it changed.
+            return new RecurringInvoiceResource($this->recurringInvoiceService->createNow($recurringInvoice)->fresh());
+        }
+
+        return new RecurringInvoiceResource($this->recurringInvoiceService->act($recurringInvoice, $action));
     }
 
     /**
