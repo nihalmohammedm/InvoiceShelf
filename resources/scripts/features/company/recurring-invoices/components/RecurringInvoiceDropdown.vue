@@ -19,7 +19,7 @@
     </BaseDropdownItem>
 
     <!-- View Recurring Invoice -->
-    <BaseDropdownItem v-if="!isDetailView && canView" :to="`recurring-invoices/${row.id}/view`">
+    <BaseDropdownItem v-if="!isDetailView && canView" :to="`/admin/recurring-invoices/${row.id}/view`">
       <BaseIcon
         name="EyeIcon"
         class="w-5 h-5 me-3 text-subtle group-hover:text-muted"

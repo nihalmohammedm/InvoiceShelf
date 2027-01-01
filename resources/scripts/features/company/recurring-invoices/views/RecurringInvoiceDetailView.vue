@@ -63,6 +63,15 @@
           </div>
         </div>
 
+        <!-- Drafts get no payment reminders, which is easy to miss -->
+        <div
+          v-if="!recurringInvoice.send_automatically && recurringInvoice.status !== 'COMPLETED'"
+          class="flex gap-3 rounded-lg bg-alert-warning-bg p-4 text-sm text-alert-warning-text"
+        >
+          <BaseIcon name="ExclamationTriangleIcon" class="h-5 w-5 shrink-0" aria-hidden="true" />
+          <p>{{ $t('recurring_invoices.kept_as_drafts') }}</p>
+        </div>
+
         <!-- What each invoice will be, and when the next one goes out -->
         <BaseStatStrip :columns="4">
           <BaseStat :label="$t('recurring_invoices.amount')" emphasis>
@@ -173,6 +182,18 @@
                 <BaseInvoiceStatusLabel :status="row.data.status" />
               </BaseInvoiceStatusBadge>
             </template>
+            <template #cell-pdf="{ row }">
+              <BaseButton
+                variant="white"
+                size="sm"
+                :loading="downloadingId === row.data.id"
+                :disabled="downloadingId !== null"
+                :aria-label="`${$t('general.download_pdf')} ${row.data.invoice_number}`"
+                @click.stop.prevent="downloadInvoice(row.data)"
+              >
+                {{ $t('general.download') }}
+              </BaseButton>
+            </template>
             <!-- The schedule has not run yet -->
             <template #empty>
               <BaseEmptyPlaceholder
@@ -183,6 +204,19 @@
               />
             </template>
           </BaseTable>
+        </section>
+
+        <section v-if="recurringInvoice.id" class="flex flex-col gap-3">
+          <div>
+            <BaseHeading>{{ $t('recurring_invoices.next_invoice_preview') }}</BaseHeading>
+            <p class="mt-1 text-sm text-muted">
+              {{ $t('recurring_invoices.next_invoice_preview_help') }}
+            </p>
+          </div>
+          <BasePdfPreview
+            :src="`/api/v1/recurring-invoices/${recurringInvoice.id}/preview`"
+            :title="$t('recurring_invoices.next_invoice_preview')"
+          />
         </section>
       </template>
     </BasePage>
@@ -230,6 +264,8 @@ import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useRecurringInvoiceStore } from '../store'
 import RecurringInvoiceDropdown from '../components/RecurringInvoiceDropdown.vue'
+import BasePdfPreview from '@/scripts/components/base/BasePdfPreview.vue'
+import { downloadDocument } from '@/scripts/utils/documents'
 import RecordListPane from '@/scripts/components/layout/RecordListPane.vue'
 import RecordListItem from '@/scripts/components/layout/RecordListItem.vue'
 import { useUserStore } from '../../../../stores/user.store'
@@ -402,8 +438,22 @@ const invoiceColumns = computed(() => {
     { key: 'customer.name', label: t('invoices.customer') },
     { key: 'status', label: t('invoices.status'), mobile: 'badge' as const },
     { key: 'total', label: t('invoices.total'), align: 'end' as const, mobile: 'trailing' as const },
+    { key: 'pdf', label: '', align: 'end' as const, mobile: 'actions' as const },
   ]
 })
+
+const downloadingId = ref<number | null>(null)
+
+async function downloadInvoice(invoice: { id: number; unique_hash: string; invoice_number: string }): Promise<void> {
+  downloadingId.value = invoice.id
+  try {
+    await downloadDocument(`/invoices/pdf/${invoice.unique_hash}`, {}, `${invoice.invoice_number}.pdf`)
+  } catch {
+    notificationStore.showNotification({ type: 'error', message: t('pdf.download_failed') })
+  } finally {
+    downloadingId.value = null
+  }
+}
 
 function invoiceRoute(row: { id?: number | string }): string | null {
   return row.id ? `/admin/invoices/${row.id}/view` : null

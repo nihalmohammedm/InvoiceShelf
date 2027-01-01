@@ -983,7 +983,7 @@
     "new_invoice": "New Recurring Invoice",
     "recurring": "Recurring",
     "send_automatically": "Send Automatically",
-    "send_automatically_desc": "Enable this, if you would like to send the invoice automatically to the customer when its created.",
+    "send_automatically_desc": "Send each invoice to the customer as soon as it is created, on WhatsApp if WhatsApp Delivery is on and by email otherwise. When this is off, invoices are kept as drafts and get no payment reminders.",
     "notify_creator": "Notify me",
     "notify_creator_help": "Tell me in the notification bell when an invoice is generated. A failed run or a failed send is always reported.",
     "last_run_failed": "The last run failed",
@@ -1063,6 +1063,9 @@
       "count": "Count"
     },
     "make_recurring": "Make Recurring",
+    "kept_as_drafts": "Send Automatically is off, so each invoice is kept as a draft until you send it. Payment reminders only go out for sent invoices.",
+    "next_invoice_preview": "Next invoice",
+    "next_invoice_preview_help": "How the next invoice will look. It is created on the next invoice date, and its number may change.",
     "no_generated_invoices": "No invoices yet",
     "no_generated_invoices_description": "Invoices this schedule creates show up here."
   },
@@ -2645,7 +2648,7 @@
     "recurring_invoice_custom_field_required": "A required invoice custom field has no answer. Open the recurring invoice and fill it in.",
     "recurring_invoice_template_invalid": "This recurring invoice no longer passes validation. Open it and save it to see what needs fixing.",
     "recurring_invoice_failed": "The invoice could not be generated. The schedule will try again.",
-    "recurring_invoice_send_failed": "The invoice was created but could not be emailed to the customer. It was kept as a draft.",
+    "recurring_invoice_send_failed": "The invoice was created but could not be sent to the customer. It was kept as a draft. Check the customer's phone number or email, and that WhatsApp or email is set up.",
     "purchase_recurring_template_invalid": "This schedule no longer passes validation. Open it and save it to see what needs fixing.",
     "purchase_recurring_tax_exceeds_amount": "Purchase tax cannot exceed the expense amount.",
     "invoice_reminder_not_due": "Reminders are only sent for invoices that were sent and are not paid yet.",

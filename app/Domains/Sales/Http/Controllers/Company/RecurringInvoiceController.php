@@ -77,6 +77,16 @@ class RecurringInvoiceController extends Controller
     }
 
     /**
+     * The PDF of the next invoice this schedule will make. Nothing is saved.
+     */
+    public function preview(RecurringInvoice $recurringInvoice)
+    {
+        $this->authorize('view', $recurringInvoice);
+
+        return $this->recurringInvoiceService->preview($recurringInvoice)->stream('next-invoice-preview.pdf');
+    }
+
+    /**
      * Restate a schedule, template and all.
      *
      * Items and taxes are replaced wholesale rather than reconciled, so the

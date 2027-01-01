@@ -12,6 +12,7 @@ use App\Domains\Sales\Events\RecurringInvoiceFailed;
 use App\Domains\Sales\Events\RecurringInvoiceGenerated;
 use App\Domains\Sales\Models\Invoice;
 use App\Domains\Sales\Models\RecurringInvoice;
+use App\Platform\Pdf\Rendering\ResponseStream;
 use App\Support\MoneyConversion;
 use App\Support\PublicToken;
 use App\Support\Recurrence\Cadence;
@@ -257,13 +258,34 @@ class RecurringInvoiceService
     }
 
     /**
-     * The invoice for one run, dated the given day, with its due date counted
-     * from that day, inside the runner's transaction.
+     * The PDF of the next invoice as the schedule stands now, dated its next
+     * run (today, once the schedule has completed).
      *
-     * A run already logged for its moment is not made again. The template is
-     * checked first, so a customer or a required field that went away fails
-     * the run with a reason instead of writing an invoice. The run is logged,
-     * so it counts toward the limit even if its invoice is deleted later.
+     * It is built exactly as a run builds it and then rolled back, so nothing
+     * is kept, sent or announced and no invoice number is used up.
+     *
+     * @throws ValidationException when a run would fail, with the same reason
+     */
+    public function preview(RecurringInvoice $recurringInvoice): ResponseStream
+    {
+        $upcoming = $recurringInvoice->status === RecurringInvoice::COMPLETED ? null : $recurringInvoice->next_invoice_at;
+        $date = Cadence::localDate($upcoming ?? Carbon::now(), $recurringInvoice->scheduleTimeZone());
+
+        DB::beginTransaction();
+
+        try {
+            return $this->invoiceService->getPdfData($this->buildInvoice($recurringInvoice, $date)->fresh());
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    /**
+     * Make and log the invoice for one run, inside the runner's transaction.
+     *
+     * A run already logged for its moment is not made again. The run is
+     * logged, so it counts toward the limit even if its invoice is deleted
+     * later.
      */
     private function createInvoiceFromRecurring(RecurringInvoice $recurringInvoice, string $date, CarbonImmutable $at): void
     {
@@ -273,6 +295,37 @@ class RecurringInvoiceService
             return;
         }
 
+        $invoice = $this->buildInvoice($recurringInvoice, $date);
+
+        $recurringInvoice->occurrences()->create([
+            'company_id' => $recurringInvoice->company_id,
+            'scheduled_for' => $date,
+            'scheduled_at' => $scheduledAt,
+            'record_type' => $invoice->getMorphClass(),
+            'record_id' => $invoice->getKey(),
+        ]);
+
+        $recurringInvoice->last_error = null;
+
+        // Sent once the invoice is committed, so a rolled-back run mails nothing.
+        if ($recurringInvoice->send_automatically) {
+            DB::afterCommit(fn () => $this->sendToCustomer($recurringInvoice, $invoice));
+        }
+
+        DB::afterCommit(fn () => RecurringInvoiceGenerated::dispatch(
+            (int) $recurringInvoice->id,
+            (int) $invoice->id,
+            (int) $recurringInvoice->company_id,
+        ));
+    }
+
+    /**
+     * The invoice for one run, dated the given day, with its due date counted
+     * from that day. The template is checked first, so a customer or a required
+     * field that went away fails with a reason instead of writing an invoice.
+     */
+    private function buildInvoice(RecurringInvoice $recurringInvoice, string $date): Invoice
+    {
         $customer = $this->checkTemplate($recurringInvoice);
 
         $serial = (new SerialNumberService)
@@ -347,31 +400,12 @@ class RecurringInvoiceService
             $this->customFieldValueWriter->attach($invoice, $customField);
         }
 
-        $recurringInvoice->occurrences()->create([
-            'company_id' => $recurringInvoice->company_id,
-            'scheduled_for' => $date,
-            'scheduled_at' => $scheduledAt,
-            'record_type' => $invoice->getMorphClass(),
-            'record_id' => $invoice->getKey(),
-        ]);
-
-        $recurringInvoice->last_error = null;
-
-        // Sent once the invoice is committed, so a rolled-back run mails nothing.
-        if ($recurringInvoice->send_automatically) {
-            DB::afterCommit(fn () => $this->sendToCustomer($recurringInvoice, $invoice));
-        }
-
-        DB::afterCommit(fn () => RecurringInvoiceGenerated::dispatch(
-            (int) $recurringInvoice->id,
-            (int) $invoice->id,
-            (int) $recurringInvoice->company_id,
-        ));
+        return $invoice;
     }
 
     /**
-     * Email a generated invoice to the customer. The invoice is already saved,
-     * so a mail server that is down does not fail the run: the invoice stays
+     * Send a generated invoice to the customer, on WhatsApp when that is on and
+     * by email otherwise. The invoice is already saved, so a server that is down does not fail the run: the invoice stays
      * a draft and the schedule shows why.
      */
     private function sendToCustomer(RecurringInvoice $recurringInvoice, Invoice $invoice): void
